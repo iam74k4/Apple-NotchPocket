@@ -14,6 +14,9 @@ enum SettingsKey {
 }
 
 enum AppSettings {
+    /// 設定が変わったら Coordinator が読み直す
+    static let didChange = UserDefaults.didChangeNotification
+
     static var slam: SlamSensitivity {
         get { SlamSensitivity(rawValue: UserDefaults.standard.string(forKey: SettingsKey.slam) ?? "") ?? .medium }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: SettingsKey.slam) }

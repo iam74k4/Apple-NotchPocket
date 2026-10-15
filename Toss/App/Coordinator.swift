@@ -15,6 +15,7 @@ final class Coordinator {
     private var copyHotKey: HotKey?
     private var geometry: NotchGeometry?
     private var residentTimer: Timer?
+    private var mic: MicMonitor?
     private var understander: any Understander = NoUnderstander()
 
     init() {
@@ -48,6 +49,21 @@ final class Coordinator {
         residentTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tickResident() }
         }
+        let mic = MicMonitor()
+        mic.onChange = { [weak self] live in self?.notchModel.micLive = live }
+        mic.start()
+        self.mic = mic
+        NotificationCenter.default.addObserver(forName: AppSettings.didChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applySettings() }
+        }
+        applySettings()
+    }
+
+    /// 設定の変更をその場で反映する。
+    private func applySettings() {
+        slam?.enabled = AppSettings.slam.threshold != nil
+        notchModel.showGlyphs = AppSettings.glyphs
+        if !AppSettings.resident { notchModel.residentVisible = false }
     }
 
     // MARK: 配置
