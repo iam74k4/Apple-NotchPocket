@@ -12,7 +12,7 @@ struct FoundationModelsUnderstander: Understander {
     @Generable
     struct Reading {
         @Guide(description: "投げられた物の種類。request（返事が要る依頼）, info, document, image, memo, link のどれか") var kind: String
-        @Guide(description: "20 文字以内の見出し") var title: String
+        @Guide(description: "20 文字以内の見出し。ファイルは中身の要点（金額、期日、相手、結論）を入れる") var title: String
         @Guide(description: "いちばん役に立つ行き先。copy, translate, airdrop, zip, jpeg, resize, reveal のどれか、または空") var destination: String
         @Guide(description: "入力が人からの依頼や質問のときだけ、こちらから相手に返す返事の下書きを 2 文以内で。入力の言い換えではなく返事。ファイル名だけの入力や説明の文なら空") var draft: String
     }
@@ -45,7 +45,11 @@ struct FoundationModelsUnderstander: Understander {
         case .text, .url:
             body = String((item.text ?? item.title).prefix(3000))
         case .file, .image:
-            body = "ファイル名: \(item.title)（\(item.subtitle)）"
+            if let text = item.extractedText {
+                body = "ファイル名: \(item.title)（\(item.subtitle)）\n--- 中身 ---\n" + String(text.prefix(2500))
+            } else {
+                body = "ファイル名: \(item.title)（\(item.subtitle)）"
+            }
         }
         let session = LanguageModelSession(instructions: """
             You read things a person dropped into a pocket on their Mac and help them act on it. \

@@ -321,8 +321,14 @@ final class Coordinator {
     private func understand(_ item: Item) async {
         notchModel.thinking += 1
         defer { notchModel.thinking -= 1 }
-        guard let result = try? await understander.understand(item) else { return }
         var updated = item
+        // まず中身の文字を取り出す（PDF、文書、画像の OCR）。取り出せたら保存して「文字をコピー」が出る
+        if updated.extractedText == nil, let text = await ContentExtractor.extract(updated) {
+            updated.extractedText = text
+            let pocket = await store.update(updated)
+            pocketModel.apply(pocket)
+        }
+        guard let result = try? await understander.understand(updated) else { return }
         updated.understanding = result
         let pocket = await store.update(updated)
         pocketModel.apply(pocket)

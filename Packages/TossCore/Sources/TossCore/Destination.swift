@@ -24,8 +24,10 @@ public enum Destinations {
     public static let reveal = Destination(id: "reveal", name: "Finder", accepts: [.file, .image])
     public static let remove = Destination(id: "remove", name: "消す", accepts: [.text, .url, .file, .image])
     public static let pin = Destination(id: "pin", name: "ピン留め", accepts: [.text, .url, .file, .image])
+    /// 取り出した文字をコピーする。文字が取り出せたファイルと画像にだけ出る。
+    public static let copyText = Destination(id: "copyText", name: "文字をコピー", accepts: [.file, .image])
 
-    public static let all: [Destination] = [copy, airdrop, imageToJPEG, imageResize, zip, translate, reveal, pin, remove]
+    public static let all: [Destination] = [copy, airdrop, imageToJPEG, imageResize, zip, translate, reveal, pin, remove, copyText]
 
     /// 見えるのは 3 つまで。残りは「その他」。
     public static let visibleLimit = 3
@@ -39,9 +41,11 @@ public enum Destinations {
         }
     }
 
-    /// 固定の順に、モデルの提案があれば先頭へ。見える分と「その他」に分ける。
-    public static func split(for kind: ItemKind, suggested: String? = nil) -> (visible: [Destination], more: [Destination]) {
+    /// 固定の順に、モデルの提案があれば先頭へ。文字が取り出せた画像は「文字をコピー」が先頭、ファイルは 2 番目。見える分と「その他」に分ける。
+    public static func split(for kind: ItemKind, suggested: String? = nil, hasText: Bool = false) -> (visible: [Destination], more: [Destination]) {
         var list = order(for: kind)
+        if hasText, kind == .image { list.insert(copyText, at: 0) }
+        if hasText, kind == .file { list.insert(copyText, at: 1) }
         if let suggested, let i = list.firstIndex(where: { $0.id == suggested }), i > 0 {
             let d = list.remove(at: i)
             list.insert(d, at: 0)

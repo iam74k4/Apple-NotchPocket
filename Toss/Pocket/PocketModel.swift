@@ -44,7 +44,7 @@ final class PocketModel {
 
     func activateSelection() {
         guard let item = items.first(where: { $0.id == selectedID }) else { return }
-        let split = Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination)
+        let split = Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination, hasText: item.extractedText != nil)
         if let first = split.visible.first { press(first, on: item) }
     }
 

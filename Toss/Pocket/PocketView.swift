@@ -102,7 +102,7 @@ struct PocketRow: View {
     var isPast = false
 
     private var destinations: (visible: [Destination], more: [Destination]) {
-        Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination)
+        Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination, hasText: item.extractedText != nil)
     }
 
     var body: some View {

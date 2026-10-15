@@ -39,6 +39,12 @@ enum DestinationRunner {
             guard let path = item.path else { return .unavailable("ファイルではない") }
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
             return .done("Finder で表示")
+        case "copyText":
+            guard let text = item.extractedText else { return .unavailable("文字がない") }
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            pb.setString(text, forType: .string)
+            return .done("文字をコピーしました（\(text.count) 文字）")
         case "remove":
             return .removed("消しました")
         case "pin":

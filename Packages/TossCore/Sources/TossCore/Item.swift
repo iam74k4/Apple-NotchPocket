@@ -20,6 +20,8 @@ public struct Item: Identifiable, Codable, Sendable, Equatable {
     public var understanding: Understanding?
     /// 翻訳した文。翻訳していなければ nil。
     public var translated: String?
+    /// ファイルや画像から取り出した文字（PDF の本文、OCR の結果）。なければ nil。
+    public var extractedText: String?
 
     public init(id: UUID = UUID(), kind: ItemKind, title: String, text: String? = nil, path: String? = nil,
                 byteCount: Int64? = nil, createdAt: Date = Date(), pinned: Bool = false, understanding: Understanding? = nil) {

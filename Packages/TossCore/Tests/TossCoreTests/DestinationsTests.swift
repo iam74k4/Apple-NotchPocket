@@ -18,6 +18,13 @@ final class DestinationsTests: XCTestCase {
         XCTAssertEqual(s.visible.map(\.id), ["copy", "translate", "pin"])
     }
 
+    func test文字が取り出せた画像は文字をコピーが先頭() {
+        let s = Destinations.split(for: .image, hasText: true)
+        XCTAssertEqual(s.visible.map(\.id), ["copyText", "jpeg", "resize"])
+        let f = Destinations.split(for: .file, hasText: true)
+        XCTAssertEqual(f.visible.map(\.id), ["airdrop", "copyText", "zip"])
+    }
+
     func test行き先は受け取れる種類を持つ() {
         for kind in ItemKind.allCases {
             for d in Destinations.order(for: kind) {
