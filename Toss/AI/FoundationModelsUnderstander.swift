@@ -12,7 +12,7 @@ struct FoundationModelsUnderstander: Understander {
     @Generable
     struct FactReading {
         @Guide(description: "2〜3 文字のラベル。金額、期日、相手、件名、場所、数量 など") var label: String
-        @Guide(description: "短い値。例: 1,284,000 円、11/30、田中さん") var value: String
+        @Guide(description: "短い値。20 文字以内。例: 1,284,000 円、11/30、田中さん。一覧や文は不可") var value: String
     }
 
     @Generable
@@ -20,9 +20,9 @@ struct FoundationModelsUnderstander: Understander {
         @Guide(description: "投げられた物の種類。request（返事が要る依頼）, info, document, image, memo, link のどれか") var kind: String
         @Guide(description: "20 文字以内の見出し。中身の要点（何の、誰から、いくら、いつ）。ファイル名の繰り返しは不可") var title: String
         @Guide(description: "重要な事実を 3 つまで。入力にある数字と固有名詞だけ", .count(0...3)) var facts: [FactReading]
-        @Guide(description: "文書なら中身の要約を 1 文。依頼やメモなら空") var summary: String
+        @Guide(description: "文書なら中身の要約を 1 文、60 文字以内。依頼やメモなら空") var summary: String
         @Guide(description: "期限や日時が入力にあれば ISO 8601 で（例 2026-11-30 または 2026-11-30T17:00）。なければ空") var dueDate: String
-        @Guide(description: "いちばん役に立つ行き先。copy, translate, airdrop, zip, jpeg, resize, reveal, reminder, calendar, copyText のどれか、または空") var destination: String
+        @Guide(description: "いちばん役に立つ行き先。copy, open, translate, airdrop, zip, jpeg, resize, reveal, reminder, calendar, copyText のどれか、または空") var destination: String
     }
 
     /// モデルが返す英語の種類を、カードに出す日本語のラベルに。

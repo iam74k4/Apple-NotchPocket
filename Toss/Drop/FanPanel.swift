@@ -71,7 +71,7 @@ final class FanTileView: NSView {
     private let icon = NSImageView()
 
     static let symbols: [String: String] = [
-        "copy": "doc.on.doc", "airdrop": "airplane.circle", "jpeg": "photo", "resize": "arrow.down.right.and.arrow.up.left", "zip": "archivebox",
+        "copy": "doc.on.doc", "open": "arrow.up.forward.app", "airdrop": "airplane.circle", "jpeg": "photo", "resize": "arrow.down.right.and.arrow.up.left", "zip": "archivebox",
         "translate": "character.bubble", "reveal": "folder", "pin": "pin", "copyText": "text.viewfinder", "reminder": "checklist", "calendar": "calendar",
     ]
 

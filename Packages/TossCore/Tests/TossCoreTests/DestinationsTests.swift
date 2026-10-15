@@ -5,12 +5,12 @@ final class DestinationsTests: XCTestCase {
     func test画像は変換が先頭で見えるのは3つ() {
         let s = Destinations.split(for: .image)
         XCTAssertEqual(s.visible.map(\.id), ["jpeg", "resize", "airdrop"])
-        XCTAssertEqual(s.more.map(\.id), ["zip", "reveal", "copy", "pin", "remove"])
+        XCTAssertEqual(s.more.map(\.id), ["zip", "open", "reveal", "copy", "pin", "remove"])
     }
 
     func test提案があれば先頭に来るが他の順は変わらない() {
         let s = Destinations.split(for: .file, suggested: "zip")
-        XCTAssertEqual(s.visible.map(\.id), ["zip", "airdrop", "reveal"])
+        XCTAssertEqual(s.visible.map(\.id), ["zip", "airdrop", "open"])
     }
 
     func test受け取れない提案は無視する() {
@@ -32,6 +32,13 @@ final class DestinationsTests: XCTestCase {
         XCTAssertEqual(c.visible.first?.id, "reminder", "提案が copy なら期限を優先")
         let z = Destinations.split(for: .file, suggested: "zip", hasDue: true)
         XCTAssertEqual(z.visible.map(\.id), ["zip", "airdrop", "reminder"], "はっきりした提案はそのまま")
+    }
+
+    func testリンクは開くが先頭でファイルは3番目() {
+        XCTAssertEqual(Destinations.split(for: .url).visible.map(\.id), ["open", "copy", "translate"])
+        XCTAssertEqual(Destinations.split(for: .file).visible.map(\.id), ["airdrop", "zip", "open"])
+        XCTAssertEqual(Destinations.split(for: .url, suggested: "copy").visible.map(\.id), ["copy", "open", "translate"], "提案があればそれが先頭")
+        XCTAssertFalse(Destinations.order(for: .text).contains(Destinations.open), "文は開けない")
     }
 
     func test古い保存の理解も読める() throws {

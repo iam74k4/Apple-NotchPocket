@@ -8,6 +8,7 @@ struct TossApp: App {
     var body: some Scene {
         MenuBarExtra("Toss", image: "MenuBarIcon") {
             Button("ポケットを開く") { delegate.togglePocket() }
+            Button("コピーした物を投げる　⌃⌥T") { delegate.tossClipboard() }
             if case .licensed = LicenseManager.shared.state {} else {
                 Text(LicenseManager.shared.label)
             }

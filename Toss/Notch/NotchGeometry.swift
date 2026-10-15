@@ -13,7 +13,8 @@ struct NotchGeometry {
 
     let screen: NSScreen
 
-    var hasNotch: Bool { screen.safeAreaInsets.top > 0 }
+    /// TOSS_PILL=1 で起動すると、ノッチがあっても非搭載機の的（ピル）で動く。確認用
+    var hasNotch: Bool { screen.safeAreaInsets.top > 0 && ProcessInfo.processInfo.environment["TOSS_PILL"] == nil }
 
     /// スクリーン座標（y は上が正）。
     var notchRect: CGRect {

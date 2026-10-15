@@ -19,6 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         coordinator?.togglePocket()
     }
 
+    func tossClipboard() {
+        coordinator?.tossClipboard()
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         coordinator?.restoreAllWindows()
     }

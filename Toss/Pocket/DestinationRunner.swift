@@ -39,12 +39,22 @@ enum DestinationRunner {
             guard let path = item.path else { return .unavailable("ファイルではない") }
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
             return .done("Finder で表示")
+        case "open":
+            if let path = item.path {
+                NSWorkspace.shared.open(URL(fileURLWithPath: path))
+                return .done("開きました")
+            }
+            if let s = item.text, let url = URL(string: s), url.scheme != nil {
+                NSWorkspace.shared.open(url)
+                return .done("ブラウザで開きました")
+            }
+            return .unavailable("開ける物ではない")
         case "reminder":
             let title = item.understanding?.title ?? item.title
-            do { return .done(try await EventKitDestinations.addReminder(title: title, notes: item.text ?? item.extractedText, due: item.understanding?.dueDate)) }
+            do { return .done(try await EventKitDestinations.addReminder(title: title, notes: item.text ?? item.extractedText, due: item.understanding?.dueDate ?? DateResolver.resolve(in: item.text ?? "")?.date)) }
             catch { return .unavailable("リマインダーに入れられませんでした。システム設定で許可を確認してください") }
         case "calendar":
-            guard let date = item.understanding?.dueDate else { return .unavailable("日時が読めていない") }
+            guard let date = item.understanding?.dueDate ?? DateResolver.resolve(in: item.text ?? "")?.date else { return .unavailable("日時が読めていない") }
             let title = item.understanding?.title ?? item.title
             do { return .done(try await EventKitDestinations.addEvent(title: title, notes: item.text ?? item.extractedText, start: date)) }
             catch { return .unavailable("予定に入れられませんでした。システム設定で許可を確認してください") }

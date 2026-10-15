@@ -4,7 +4,7 @@ import TossCore
 /// 初回の 30 秒。案内は 1 枚だけ。投げる文がその場にあり、つまんで上のノッチへ投げると消える。二度と出ない。
 struct FirstRunView: View {
     static let sentence = "田中です。見積の期限、金曜まで延ばせますか？木曜に更新版をもらえると助かります。"
-    static let size = CGSize(width: 360, height: 236)
+    static let size = CGSize(width: 360, height: 258)
 
     @AppStorage(SettingsKey.resident) private var resident: Bool = true
     var onClose: () -> Void
@@ -27,6 +27,11 @@ struct FirstRunView: View {
                 Text("開くキー").font(.system(size: 12))
                 Spacer()
                 Text("⌃ ⌥ Space").font(.system(size: 12, design: .monospaced)).foregroundStyle(.white.opacity(0.85))
+            }
+            HStack {
+                Text("コピーした物を投げる").font(.system(size: 12))
+                Spacer()
+                Text("⌃ ⌥ T").font(.system(size: 12, design: .monospaced)).foregroundStyle(.white.opacity(0.85))
             }
             Toggle(isOn: $resident) {
                 Text("住人（10 分放置するとノッチの下から覗きます）").font(.system(size: 12))

@@ -280,7 +280,14 @@ final class Coordinator {
         switch kind {
         case .image: destinations = [Destinations.imageToJPEG, Destinations.imageResize, Destinations.airdrop, Destinations.copy]
         case .file: destinations = [Destinations.airdrop, Destinations.zip, Destinations.copy, Destinations.reveal]
-        case .text, .url: destinations = [Destinations.copy, Destinations.translate, Destinations.pin]
+        case .text, .url:
+            // 文に日付があれば、読む前からリマインダーと予定を先に出す（DateResolver は決定的で速い）
+            let text = NSPasteboard(name: .drag).string(forType: .string) ?? ""
+            if kind == .text, DateResolver.resolve(in: text) != nil {
+                destinations = [Destinations.reminder, Destinations.calendar, Destinations.copy, Destinations.translate]
+            } else {
+                destinations = [Destinations.copy, Destinations.translate, Destinations.pin]
+            }
         }
         fan.show(destinations: destinations, below: geometry.notchRect) { [weak self] destination, dropped in
             guard let self else { return }
@@ -313,7 +320,14 @@ final class Coordinator {
                 // 開発用: toss://ask?q=…
                 if let q = query.first(where: { $0.name == "q" })?.value { openPocket(); ask(q) }
             case "fan":
-                if let geometry {
+                // 開発用: toss://fan で固定の扇、toss://fan?text=… でその文をドラッグしている体で扇
+                if let text = query.first(where: { $0.name == "text" })?.value {
+                    let pb = NSPasteboard(name: .drag)
+                    pb.clearContents()
+                    pb.setString(text, forType: .string)
+                    showFan()
+                    Task { try? await Task.sleep(for: .seconds(4)); fan.hide() }
+                } else if let geometry {
                     let ds = [Destinations.airdrop, Destinations.zip, Destinations.copy, Destinations.reveal]
                     fan.show(destinations: ds, below: geometry.notchRect) { _, _ in }
                     Task { try? await Task.sleep(for: .seconds(4)); fan.hide() }
@@ -333,7 +347,7 @@ final class Coordinator {
     }
 
     /// ⌃⌥T。コピーした物（文、ファイル、URL）をそのまま投げる。ドラッグできない場所からの口。
-    private func tossClipboard() {
+    func tossClipboard() {
         let pb = NSPasteboard.general
         if pb.changeCount == tossedChangeCount {
             pocketModel.toast = "それはもう投げました"
@@ -598,7 +612,7 @@ final class Coordinator {
             pocketModel.toast = outcome.message
             updateWings(pocket)
             // 送る系（コピー、AirDrop、Finder、リマインダー、予定、文字をコピー）は、やることが済んだので少し見せて閉じる
-            let closing: Set<String> = ["copy", "airdrop", "reveal", "reminder", "calendar", "copyText"]
+            let closing: Set<String> = ["copy", "airdrop", "reveal", "open", "reminder", "calendar", "copyText"]
             if case .done = outcome, closing.contains(destination.id) {
                 try? await Task.sleep(for: .milliseconds(700))
                 if pocketModel.toast == outcome.message { closePocket() }
