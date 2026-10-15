@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// ポケットのカード。ノッチの下 6pt に落ちてくる。閉じるときは上に吸い込まれる。
-final class PocketPanel: NSPanel {
+/// ノッチの下に落ちてくるカード（ポケットと初回の案内）。閉じるときは上に吸い込まれる。
+final class CardPanel: NSPanel {
     var onClose: (() -> Void)?
     private(set) var isShown = false
     private var hosting: NSView?

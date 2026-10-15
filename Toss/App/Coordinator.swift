@@ -8,7 +8,8 @@ final class Coordinator {
     let pocketModel: PocketModel
     private let store: PocketStore
     private var notchPanel: NotchPanel?
-    private var pocketPanel: PocketPanel?
+    private var pocketPanel: CardPanel?
+    private var firstRunPanel: CardPanel?
     private var slam: SlamMonitor?
     private var hotKey: HotKey?
     private var copyHotKey: HotKey?
@@ -33,6 +34,12 @@ final class Coordinator {
         copyHotKey = HotKey(keyCode: HotKey.v, modifiers: HotKey.controlOption, id: 2) { [weak self] in self?.copyFirst() }
         pocketModel.onAction = { [weak self] item, destination in self?.run(destination, on: item) }
         Task { await reload() }
+        if !AppSettings.firstRunShown {
+            Task {
+                try? await Task.sleep(for: .milliseconds(800))
+                showFirstRun()
+            }
+        }
         residentTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tickResident() }
         }
@@ -68,7 +75,7 @@ final class Coordinator {
         if let pocket = pocketPanel {
             pocket.setFrame(pocketFrame, display: true)
         } else {
-            let pocket = PocketPanel(frame: pocketFrame)
+            let pocket = CardPanel(frame: pocketFrame)
             pocket.host(PocketView(model: pocketModel))
             pocket.onClose = { [weak self] in self?.closePocket() }
             pocketPanel = pocket
@@ -126,13 +133,41 @@ final class Coordinator {
         notchModel.armed = false
         notchModel.gulp()
         notchModel.flashHalo()
+        let firstThrow = !AppSettings.firstThrowDone
+        if firstThrow {
+            AppSettings.firstThrowDone = true
+            AppSettings.firstRunShown = true
+            firstRunPanel?.hide()
+        }
         Task {
             var pocket = await store.snapshot()
             for item in items { pocket = await store.add(item) }
             pocketModel.apply(pocket)
             updateWings(pocket)
+            if firstThrow {
+                try? await Task.sleep(for: .milliseconds(650))
+                pocketModel.toast = "ここに入ります。ノッチをクリックすると開きます"
+                openPocket()
+            }
             for item in items { await understand(item) }
         }
+    }
+
+    // MARK: 初回の 30 秒
+
+    private func showFirstRun() {
+        guard let geometry else { return }
+        let frame = NotchGeometry.pocketFrame(below: geometry.notchRect, width: FirstRunView.size.width, height: FirstRunView.size.height)
+        let panel = CardPanel(frame: frame)
+        panel.host(FirstRunView { [weak self] in self?.closeFirstRun() })
+        panel.onClose = { }   // 外をクリックしても消さない。投げるか、閉じるまで出ている
+        firstRunPanel = panel
+        panel.show()
+    }
+
+    private func closeFirstRun() {
+        AppSettings.firstRunShown = true
+        firstRunPanel?.hide()
     }
 
     private func understand(_ item: Item) async {
@@ -167,6 +202,7 @@ final class Coordinator {
 
     private func openPocket() {
         guard let pocketPanel, let geometry else { return }
+        firstRunPanel?.hide()
         notchModel.residentVisible = false
         pocketPanel.setFrame(NotchGeometry.pocketFrame(below: geometry.notchRect, width: 470, height: 320), display: false)
         pocketPanel.show()
