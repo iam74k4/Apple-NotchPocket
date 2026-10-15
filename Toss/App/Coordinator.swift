@@ -16,6 +16,8 @@ final class Coordinator {
     private var geometry: NotchGeometry?
     private var residentTimer: Timer?
     private var mic: MicMonitor?
+    private let stash = WindowStash()
+    private var restoreHotKey: HotKey?
     private var understander: any Understander = NoUnderstander()
 
     init() {
@@ -36,6 +38,12 @@ final class Coordinator {
         }
         hotKey = HotKey(keyCode: HotKey.space, modifiers: HotKey.controlOption) { [weak self] in self?.togglePocket() }
         copyHotKey = HotKey(keyCode: HotKey.v, modifiers: HotKey.controlOption, id: 2) { [weak self] in self?.copyFirst() }
+        restoreHotKey = HotKey(keyCode: HotKey.space, modifiers: HotKey.controlOptionShift, id: 3) { [weak self] in self?.stash.restoreLast() }
+        stash.onChange = { [weak self] in self?.stashChanged() }
+        notchModel.onRestoreTab = { [weak self] id in self?.stash.restore(id: id) }
+        pocketModel.onRestoreWindow = { [weak self] id in self?.stash.restore(id: id) }
+        pocketModel.onCloseWindow = { [weak self] id in self?.stash.close(id: id) }
+        pocketModel.onRestoreAll = { [weak self] in self?.stash.restoreAll() }
         pocketModel.onAction = { [weak self] item, destination in self?.run(destination, on: item) }
         pocketModel.onClose = { [weak self] in self?.closePocket() }
         pocketModel.onBringBack = { [weak self] id in
@@ -82,6 +90,7 @@ final class Coordinator {
     /// 設定の変更をその場で反映する。
     private func applySettings() {
         slam?.enabled = AppSettings.slam.threshold != nil
+        slam?.swipeEnabled = AppSettings.swipe
         notchModel.showGlyphs = AppSettings.glyphs
         if !AppSettings.resident { notchModel.residentVisible = false }
     }
@@ -139,8 +148,10 @@ final class Coordinator {
         }
 
         let target = SlamDetector.Target(minX: geometry.notchRect.minX, maxX: geometry.notchRect.maxX, bottomY: geometry.notchRect.minY)
+        let mouth = geometry.notchRect.insetBy(dx: -(NotchGeometry.wingWidth + NotchView.fillet + 10), dy: -20)
         if let slam {
             slam.target = target
+            slam.mouthRect = mouth
         } else {
             let monitor = SlamMonitor(target: target) { [weak self] velocity in
                 guard let self else { return }
@@ -152,6 +163,21 @@ final class Coordinator {
             }
             monitor.onMove = { [weak self] point in self?.cursorMoved(to: point) }
             monitor.onDragSession = { [weak self] on in self?.notchModel.dragging = on }
+            monitor.mouthRect = mouth
+            monitor.onWindowDragging = { [weak self] moving, over in
+                guard let self else { return }
+                notchModel.dragging = moving
+                if over != notchModel.hovering {
+                    notchModel.hovering = over
+                    if over { Feedback.hover() }
+                }
+            }
+            monitor.onWindowThrow = { [weak self] id in self?.stashWindow(id) }
+            monitor.onSwipe = { [weak self] down in
+                guard let self, let pocketPanel else { return }
+                if down, !pocketPanel.isShown { Feedback.open(); openPocket() }
+                if !down, pocketPanel.isShown { closePocket() }
+            }
             monitor.start()
             slam = monitor
         }
@@ -227,6 +253,41 @@ final class Coordinator {
         }
     }
 
+    // MARK: ウインドウを仕舞う
+
+    private func stashWindow(_ id: CGWindowID) {
+        notchModel.hovering = false
+        notchModel.dragging = false
+        guard WindowStash.isTrusted else {
+            WindowStash.promptForTrust()
+            pocketModel.toast = "ウインドウを仕舞うには、アクセシビリティで Toss をオンにしてください"
+            openPocket()
+            return
+        }
+        do {
+            let entry = try stash.stash(windowNumber: id)
+            if let geometry {
+                WindowGhost.play(from: entry.frame, into: NSPoint(x: geometry.notchRect.midX, y: geometry.notchRect.midY))
+            }
+            notchModel.gulp()
+            notchModel.flashHalo()
+            Feedback.gulp()
+        } catch {
+            pocketModel.toast = "このウインドウは仕舞えませんでした"
+        }
+    }
+
+    private func stashChanged() {
+        notchModel.tabs = stash.entries.map { NotchModel.Tab(id: $0.id, icon: $0.icon, name: $0.appName) }
+        pocketModel.windows = stash.entries
+        fitPocket(animated: true)
+    }
+
+    /// 終了するときは、仕舞ったウインドウを全部戻す。
+    func restoreAllWindows() {
+        stash.restoreAll()
+    }
+
     // MARK: 初回の 30 秒
 
     private func showFirstRun() {
@@ -274,16 +335,16 @@ final class Coordinator {
 
     func togglePocket() {
         guard let pocketPanel else { return }
-        if pocketPanel.isShown { closePocket() } else { openPocket() }
+        if pocketPanel.isShown { closePocket() } else { Feedback.open(); openPocket() }
     }
 
     private func openPocket() {
         guard let pocketPanel, let geometry else { return }
-        Feedback.open()
         firstRunPanel?.hide()
         notchModel.residentVisible = false
         fitPocket(animated: false)
         pocketPanel.show()
+        slam?.pocketRect = pocketPanel.frame
     }
 
     /// ポケットの高さを、SwiftUI が測った中身の高さに合わせる。開いている間に増えたら、上を固定したまま下に伸びる。
@@ -300,6 +361,7 @@ final class Coordinator {
         } else {
             pocketPanel.setFrame(frame, display: false)
         }
+        slam?.pocketRect = frame
     }
 
     private func closePocket() {

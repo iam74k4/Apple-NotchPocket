@@ -7,6 +7,7 @@ final class HotKey {
     static let space = UInt32(kVK_Space)
     static let v = UInt32(kVK_ANSI_V)
     static let controlOption = UInt32(controlKey | optionKey)
+    static let controlOptionShift = UInt32(controlKey | optionKey | shiftKey)
 
     private static var handlers: [UInt32: () -> Void] = [:]
     private static var installed = false

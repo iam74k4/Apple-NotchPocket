@@ -15,6 +15,15 @@ final class NotchModel {
     var textCount = 0
     var fileCount = 0
     var showGlyphs = true
+    /// 仕舞ったウインドウのタブ（左の翼）。新しい物が先頭。
+    struct Tab: Identifiable, Equatable {
+        let id: CGWindowID
+        let icon: NSImage?
+        let name: String
+        static func == (a: Tab, b: Tab) -> Bool { a.id == b.id }
+    }
+    var tabs: [Tab] = []
+    var onRestoreTab: ((CGWindowID) -> Void)?
 
     /// 机のどこかでドラッグが始まっている（ドラッグ用ペーストボードの changeCount で検知）
     var dragging = false
@@ -66,7 +75,7 @@ final class NotchModel {
         return .none
     }
 
-    var hasItems: Bool { textCount + fileCount > 0 }
+    var hasItems: Bool { textCount + fileCount + tabs.count > 0 }
 
     /// 一度だけ呑み込む。きゅっと縮んで、ぷくっと膨らんで、揺れて戻る。
     func gulp() {

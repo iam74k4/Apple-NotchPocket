@@ -14,6 +14,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         coordinator?.togglePocket()
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        coordinator?.restoreAllWindows()
+    }
+
     /// toss:// で外から投げる。開発中の確認用で、1.2 の CLI の土台。
     func application(_ application: NSApplication, open urls: [URL]) {
         coordinator?.handle(urls)

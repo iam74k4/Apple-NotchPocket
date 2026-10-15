@@ -23,7 +23,31 @@ struct PocketView: View {
             }
             .padding(.horizontal, 4)
 
-            if model.items.isEmpty {
+            if !model.windows.isEmpty {
+                VStack(spacing: 5) {
+                    ForEach(model.windows) { w in
+                        HStack(spacing: 10) {
+                            Group {
+                                if let icon = w.icon { Image(nsImage: icon).resizable().interpolation(.high) }
+                                else { RoundedRectangle(cornerRadius: 7).fill(Color(red: 0.11, green: 0.44, blue: 0.94)) }
+                            }
+                            .frame(width: 28, height: 28)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(w.title.isEmpty ? w.appName : w.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                                Text("\(w.appName) · 仕舞ったウインドウ").font(.system(size: 11)).foregroundStyle(.white.opacity(0.62))
+                            }
+                            Spacer(minLength: 8)
+                            HStack(spacing: 4) {
+                                Button("戻す") { model.onRestoreWindow?(w.id) }.buttonStyle(PillButtonStyle(plain: false, accent: true))
+                                Button("閉じる") { model.onCloseWindow?(w.id) }.buttonStyle(PillButtonStyle(plain: true))
+                            }
+                        }
+                        .padding(.vertical, 7).padding(.horizontal, 8)
+                        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                    }
+                }
+            }
+            if model.items.isEmpty && model.windows.isEmpty {
                 Text("まだ空です。\n机の上の物を投げてください。壁には投げないでください。")
                     .font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.62))
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 14)
@@ -47,8 +71,11 @@ struct PocketView: View {
 
             HStack {
                 TranslationRunner(model: model)
-                Text(model.toast ?? "").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Color(red: 0.30, green: 0.78, blue: 0.83))
+                Text(model.toast ?? "").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Color(red: 0.30, green: 0.78, blue: 0.83)).lineLimit(1)
                 Spacer()
+                if model.windows.count > 1 {
+                    Button("全部戻す") { model.onRestoreAll?() }.buttonStyle(PillButtonStyle(plain: true))
+                }
                 Text("Esc で閉じる").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(.white.opacity(0.4))
             }
             .padding(.top, 4)

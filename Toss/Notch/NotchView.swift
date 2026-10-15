@@ -56,13 +56,50 @@ struct NotchView: View {
 
     private var wings: some View {
         HStack(spacing: 0) {
-            WingGlyph(kind: .text, count: model.textCount, bump: model.countBump)
-                .frame(width: model.wingWidth, height: model.hardwareHeight)
+            Group {
+                if model.tabs.isEmpty {
+                    WingGlyph(kind: .text, count: model.textCount, bump: model.countBump)
+                } else {
+                    WingTabs(tabs: model.tabs, onRestore: model.onRestoreTab)
+                }
+            }
+            .frame(width: model.wingWidth, height: model.hardwareHeight)
             Spacer().frame(width: model.hardwareWidth)
-            WingGlyph(kind: .file, count: model.fileCount, bump: model.countBump)
-                .frame(width: model.wingWidth, height: model.hardwareHeight)
+            HStack(spacing: 6) {
+                if !model.tabs.isEmpty { WingGlyph(kind: .text, count: model.textCount, bump: model.countBump) }
+                WingGlyph(kind: .file, count: model.fileCount, bump: model.countBump)
+            }
+            .frame(width: model.wingWidth, height: model.hardwareHeight)
         }
         .opacity(model.hasItems && model.showGlyphs ? 1 : 0)
+    }
+}
+
+/// 左の翼のタブ。仕舞ったウインドウのアプリのアイコン。クリックで戻す。3 枚を超えたら数字。
+struct WingTabs: View {
+    let tabs: [NotchModel.Tab]
+    var onRestore: ((CGWindowID) -> Void)?
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(tabs.prefix(3)) { tab in
+                Button { onRestore?(tab.id) } label: {
+                    Group {
+                        if let icon = tab.icon {
+                            Image(nsImage: icon).resizable().interpolation(.high)
+                        } else {
+                            RoundedRectangle(cornerRadius: 4).fill(Color(red: 0.11, green: 0.44, blue: 0.94))
+                        }
+                    }
+                    .frame(width: 16, height: 16)
+                }
+                .buttonStyle(.plain)
+                .help("\(tab.name) を戻す")
+            }
+            if tabs.count > 3 {
+                Text("+\(tabs.count - 3)").font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white)
+            }
+        }
     }
 }
 

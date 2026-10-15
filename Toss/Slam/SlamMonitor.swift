@@ -13,6 +13,23 @@ final class SlamMonitor {
     var onMove: ((NSPoint) -> Void)?
     /// ドラッグ＆ドロップの開始（true）と終了（false）
     var onDragSession: ((Bool) -> Void)?
+    /// 口の範囲（Cocoa 座標）。ウインドウの投げ込みの判定に使う。
+    var mouthRect: NSRect = .zero
+    /// ウインドウを動かしている（moving）、口に乗っている（over）
+    var onWindowDragging: ((Bool, Bool) -> Void)?
+    /// ウインドウを口の中で離した
+    var onWindowThrow: ((CGWindowID) -> Void)?
+    /// 二本指で下へ引いた（true）、上へ払った（false）。ノッチの上か、ポケットの上で。
+    var onSwipe: ((Bool) -> Void)?
+    /// ポケットの枠（Cocoa 座標）。上へ払って閉じる判定に使う。
+    var pocketRect: NSRect = .zero
+    var swipeEnabled = true
+    private var swipeMonitors: [Any] = []
+    private var swipeTotal: CGFloat = 0
+    private var swipeFired = false
+    private var candidate: (id: CGWindowID, bounds: CGRect)?
+    private var candidateMoved = false
+    private var lastBoundsCheck: TimeInterval = 0
 
     private var globalMonitor: Any?
     private var localMonitor: Any?
@@ -46,6 +63,44 @@ final class SlamMonitor {
             MainActor.assumeIsolated { self.handleDrag(event) }
             return event
         }) { dragMonitors.append(m) }
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: { event in
+            MainActor.assumeIsolated { self.handleSwipe(event) }
+        }) { swipeMonitors.append(m) }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel, handler: { event in
+            MainActor.assumeIsolated { self.handleSwipe(event) }
+            return event
+        }) { swipeMonitors.append(m) }
+    }
+
+    /// トラックパッドの二本指。ノッチの上で 24pt 下へ引くと開く。ノッチかポケットの上で 24pt 上へ払うと閉じる。
+    /// 1 回のジェスチャで 1 回だけ。マウスのホイールは数えない。
+    private func handleSwipe(_ event: NSEvent) {
+        guard swipeEnabled, event.hasPreciseScrollingDeltas else { return }
+        let location = NSEvent.mouseLocation
+        let overNotch = mouthRect.contains(location)
+        let overPocket = pocketRect.contains(location)
+        guard overNotch || overPocket else { swipeTotal = 0; return }
+        switch event.phase {
+        case .began:
+            swipeTotal = 0
+            swipeFired = false
+        case .changed:
+            guard !swipeFired else { return }
+            // 自然なスクロールでは、指を下へ動かすと scrollingDeltaY は正
+            swipeTotal += event.scrollingDeltaY
+            if swipeTotal > 24, overNotch {
+                swipeFired = true
+                onSwipe?(true)
+            } else if swipeTotal < -24 {
+                swipeFired = true
+                onSwipe?(false)
+            }
+        case .ended, .cancelled:
+            swipeTotal = 0
+            swipeFired = false
+        default:
+            break
+        }
     }
 
     /// 何かをつまんで動かし始めると、ドラッグ用ペーストボードの changeCount が変わる。
@@ -55,8 +110,11 @@ final class SlamMonitor {
         switch event.type {
         case .leftMouseDown:
             dragBaseline = pasteboard.changeCount
+            candidate = WindowStash.window(at: WindowStash.cgPoint(NSEvent.mouseLocation)).map { ($0.id, $0.bounds) }
+            candidateMoved = false
         case .leftMouseDragged:
             lastDragEvent = event.timestamp
+            trackWindowDrag(event)
             if !inDragSession, pasteboard.changeCount != dragBaseline {
                 inDragSession = true
                 onDragSession?(true)
@@ -67,9 +125,31 @@ final class SlamMonitor {
                 }
             }
         case .leftMouseUp:
+            if candidateMoved, !inDragSession, let candidate, mouthRect.contains(NSEvent.mouseLocation) {
+                onWindowThrow?(candidate.id)
+            }
+            if candidateMoved { onWindowDragging?(false, false) }
+            candidate = nil
+            candidateMoved = false
             endDragSession()
         default:
             break
+        }
+    }
+
+    /// 押したときに下にあったウインドウが 20pt 以上動いたら「ウインドウを動かしている」。50ms に 1 回だけ見る。
+    private func trackWindowDrag(_ event: NSEvent) {
+        guard let candidate, !inDragSession else { return }
+        if !candidateMoved {
+            guard event.timestamp - lastBoundsCheck > 0.05 else { return }
+            lastBoundsCheck = event.timestamp
+            guard let now = WindowStash.currentBounds(candidate.id) else { return }
+            if hypot(now.minX - candidate.bounds.minX, now.minY - candidate.bounds.minY) > 20 {
+                candidateMoved = true
+            }
+        }
+        if candidateMoved {
+            onWindowDragging?(true, mouthRect.contains(NSEvent.mouseLocation))
         }
     }
 

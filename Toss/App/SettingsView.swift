@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.glyphs) private var glyphs: Bool = true
     @AppStorage(SettingsKey.sound) private var sound: Bool = true
     @AppStorage(SettingsKey.haptics) private var haptics: Bool = true
+    @AppStorage(SettingsKey.swipe) private var swipe: Bool = true
 
     var body: some View {
         Form {
@@ -20,6 +21,7 @@ struct SettingsView: View {
                 Text("オフ").tag(SlamSensitivity.off.rawValue)
             }
             .pickerStyle(.segmented)
+            Toggle("ノッチの上で二本指で引いて開く", isOn: $swipe)
             Toggle("翼のグリフ", isOn: $glyphs)
             Toggle("呑み込む音", isOn: $sound)
             Toggle("トラックパッドの触覚", isOn: $haptics)

@@ -21,6 +21,11 @@ final class PocketModel {
     static let width: CGFloat = 470
     static let maxHeight: CGFloat = 480
     var pastItems: [Item] = []
+    /// 仕舞ったウインドウ
+    var windows: [WindowStash.Entry] = []
+    var onRestoreWindow: ((CGWindowID) -> Void)?
+    var onCloseWindow: ((CGWindowID) -> Void)?
+    var onRestoreAll: (() -> Void)?
     var pastCount: Int { pastItems.count }
     /// 過去を開いているか
     var showPast = false
