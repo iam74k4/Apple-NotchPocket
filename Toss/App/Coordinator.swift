@@ -550,6 +550,12 @@ final class Coordinator {
             fitPocket(animated: true)
             pocketModel.toast = outcome.message
             updateWings(pocket)
+            // 送る系（コピー、AirDrop、Finder、リマインダー、予定、文字をコピー）は、やることが済んだので少し見せて閉じる
+            let closing: Set<String> = ["copy", "airdrop", "reveal", "reminder", "calendar", "copyText"]
+            if case .done = outcome, closing.contains(destination.id) {
+                try? await Task.sleep(for: .milliseconds(700))
+                if pocketModel.toast == outcome.message { closePocket() }
+            }
         }
     }
 

@@ -20,8 +20,10 @@ struct PocketView: View {
                     .font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.62))
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 14)
             } else if !model.items.isEmpty || model.showPast {
+                ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 5) {
+                        Color.clear.frame(height: 0).id("top")
                         ForEach(model.items) { item in PocketRow(item: item, model: model) }
                         if model.showPast {
                             Text("過去 · 30 日で消える").font(.system(size: 10.5, design: .monospaced)).tracking(1).foregroundStyle(.white.opacity(0.5))
@@ -31,6 +33,8 @@ struct PocketView: View {
                     }
                 }
                 .frame(maxHeight: PocketModel.maxHeight - 150)
+                .onChange(of: model.visible) { _, shown in if shown { proxy.scrollTo("top", anchor: .top) } }
+                }
             }
             askField
             footer

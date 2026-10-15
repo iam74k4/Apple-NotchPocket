@@ -31,6 +31,14 @@ struct FoundationModelsUnderstander: Understander {
         "image": "画像", "memo": "メモ", "link": "リンク",
     ]
 
+    static func cleanReply(_ raw: String) -> String {
+        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        for prefix in ["返事：", "返事:", "返信：", "返信:"] where s.hasPrefix(prefix) { s = String(s.dropFirst(prefix.count)) }
+        s = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("「") && s.hasSuffix("」") { s = String(s.dropFirst().dropLast()) }
+        return s
+    }
+
     /// 入力の言い換えや、問いのままの文は下書きとして出さない。
     static func looksLikeReply(_ draft: String, to input: String) -> Bool {
         guard !draft.isEmpty else { return false }
@@ -150,6 +158,7 @@ struct FoundationModelsUnderstander: Understander {
         // 種類はモデルの答えを、入力の形で確かめる。URL はリンク。頼みの言葉がなければ依頼ではない。短い箇条書きはメモ
         if item.kind == .url { modelKind = "link" }
         else if item.kind == .image { modelKind = "image" }
+        else if item.kind == .file, modelKind != "request" { modelKind = "document" }
         else if ["response", "reply", "answer", "acknowledgement", "thanks"].contains(modelKind) { modelKind = "info" }
         else if item.kind == .text {
             if modelKind == "request", !Self.looksLikeRequest(body) { modelKind = "info" }
@@ -168,8 +177,14 @@ struct FoundationModelsUnderstander: Understander {
                 例: 入力「鈴木です。見積の期限、10/24 まで延ばせますか？」→ 返事「鈴木さん、10/24 までで問題ありません。更新版をお待ちしています。」
                 """)
             if let reply = try? await replySession.respond(to: body, options: GenerationOptions(maximumResponseTokens: 120)) {
-                draft = reply.content.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "返事：", with: "").replacingOccurrences(of: "返事:", with: "")
-                if draft.hasPrefix("「") && draft.hasSuffix("」") { draft = String(draft.dropFirst().dropLast()) }
+                draft = Self.cleanReply(reply.content)
+            }
+            if !Self.looksLikeReply(draft, to: body) {
+                let again = LanguageModelSession(instructions: "あなたは次のメッセージを受け取った人です。送り主に返す承諾の返事を、相手の名前で始めて 1 文だけ書いてください。日本語。")
+                if let reply = try? await again.respond(to: body, options: GenerationOptions(maximumResponseTokens: 80)) {
+                    let second = Self.cleanReply(reply.content)
+                    if Self.looksLikeReply(second, to: body) { draft = second }
+                }
             }
         }
         let destination = Destinations.destination(id: r.destination)?.id
