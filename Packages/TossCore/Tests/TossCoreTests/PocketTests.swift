@@ -1,0 +1,59 @@
+import XCTest
+@testable import TossCore
+
+final class PocketTests: XCTestCase {
+    func test新しい物が先頭に入る() {
+        var p = Pocket()
+        p.add(Item(kind: .text, title: "a"))
+        p.add(Item(kind: .text, title: "b"))
+        XCTAssertEqual(p.items.map(\.title), ["b", "a"])
+    }
+
+    func test50件を超えた古い物は過去に沈む() {
+        var p = Pocket()
+        for i in 0..<53 { p.add(Item(kind: .text, title: "\(i)")) }
+        XCTAssertEqual(p.recent.count, 50)
+        XCTAssertEqual(p.past.map(\.title), ["2", "1", "0"])
+    }
+
+    func test過去の30日たった物は消えるがピン留めは残る() {
+        var p = Pocket()
+        let old = Date(timeIntervalSinceNow: -40 * 24 * 3600)
+        p.add(Item(kind: .text, title: "pinned", createdAt: old, pinned: true))
+        p.add(Item(kind: .text, title: "old", createdAt: old))
+        for i in 0..<50 { p.add(Item(kind: .text, title: "\(i)")) }
+        p.purge()
+        XCTAssertEqual(p.past.map(\.title), ["pinned"])
+        XCTAssertEqual(p.count, 51)
+    }
+
+    func test押した行き先を数える() {
+        var p = Pocket()
+        p.pressed(destination: "airdrop")
+        p.pressed(destination: "airdrop")
+        XCTAssertEqual(p.pressCounts["airdrop"], 2)
+    }
+
+    func testテキストの見出しは先頭行の40文字() {
+        let item = Item.text("田中です。見積の期限、金曜まで延ばせますか？木曜に更新版をもらえると助かります。よろしく。\n2 行目")
+        XCTAssertEqual(item?.title, "田中です。見積の期限、金曜まで延ばせますか？木曜に更新版をもらえると助かります。…")
+        XCTAssertEqual(Item.text("短い")?.title, "短い")
+        XCTAssertNil(Item.text("   \n  "))
+    }
+
+    func test拡張子で画像とファイルを分ける() {
+        XCTAssertEqual(Item.file(path: "/tmp/写真.HEIC").kind, .image)
+        XCTAssertEqual(Item.file(path: "/tmp/提案書.pdf").kind, .file)
+        XCTAssertEqual(Item.file(path: "/tmp/提案書.pdf", byteCount: 2_300_000).subtitle, "PDF · 2.3 MB")
+    }
+
+    func test保存して読み直せる() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("toss-test-\(UUID().uuidString)/pocket.json")
+        let store = PocketStore(url: url)
+        _ = await store.add(Item(kind: .text, title: "x", text: "x"))
+        let again = PocketStore(url: url)
+        let pocket = await again.snapshot()
+        XCTAssertEqual(pocket.items.map(\.title), ["x"])
+        try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+    }
+}

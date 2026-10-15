@@ -1,0 +1,58 @@
+name: build
+
+# ビルドとテスト（コアとアプリ）が通ることを見る CI。ジョブ名 build が status check の名前。
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # Xcode はパスで固定する。上げるときは意図的な PR で。
+  DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+  # XcodeGen はランナーに入っていないので、版を固定した公式の zip を取ってくる。
+  XCODEGEN_VERSION: "2.46.0"
+  XCODEGEN_SHA256: 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
+
+jobs:
+  build:
+    # macOS 26 SDK と Xcode 27 が要る。Apple-SaifuLog と同じイメージ。
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: ツールチェーンを表示
+        run: |
+          if [ ! -d "$DEVELOPER_DIR" ]; then
+            echo "::error::$DEVELOPER_DIR がありません。"; ls -d /Applications/Xcode*.app || true; exit 1
+          fi
+          xcodebuild -version
+          swift --version
+
+      - name: XcodeGen を入れる
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          echo "$RUNNER_TEMP/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: コアのテスト
+        run: make test
+
+      - name: アプリのビルド
+        run: make build
+
+      - name: アプリのテスト
+        run: make test-app
+
+      - name: バージョンの整合
+        run: make check-version

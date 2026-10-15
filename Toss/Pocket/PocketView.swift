@@ -1,0 +1,159 @@
+import SwiftUI
+import TossCore
+import UniformTypeIdentifiers
+
+/// 1 項目 1 行、新しい物が上。行き先は 3 つまで、残りは「その他」。理解カードは上に 1 行。
+struct PocketView: View {
+    var model: PocketModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("POCKET").font(.system(size: 10.5, weight: .medium, design: .monospaced)).tracking(1.5).foregroundStyle(.white.opacity(0.62))
+                Text("\(model.items.count)").font(.system(size: 10.5, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
+                Spacer()
+                if model.pastCount > 0 {
+                    Text("過去 \(model.pastCount)").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(.white.opacity(0.62))
+                }
+            }
+            .padding(.horizontal, 4)
+
+            if model.items.isEmpty {
+                Text("まだ空です。\n机の上の物を投げてください。壁には投げないでください。")
+                    .font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.62))
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 14)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 5) {
+                        ForEach(model.items) { item in
+                            PocketRow(item: item, model: model)
+                        }
+                    }
+                }
+            }
+
+            HStack {
+                Text(model.toast ?? "").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Color(red: 0.30, green: 0.78, blue: 0.83))
+                Spacer()
+                Text("Esc で閉じる").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(.white.opacity(0.4))
+            }
+            .padding(.top, 4)
+            .padding(.horizontal, 2)
+        }
+        .padding(12)
+        .frame(width: 470, height: 320, alignment: .top)
+        .background(.black.opacity(0.9), in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.13)))
+        .colorScheme(.dark)
+    }
+}
+
+struct PocketRow: View {
+    let item: Item
+    var model: PocketModel
+
+    private var destinations: (visible: [Destination], more: [Destination]) {
+        Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination)
+    }
+
+    var body: some View {
+        let split = destinations
+        let expanded = model.expanded.contains(item.id)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                glyph
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(item.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                    Text(item.subtitle).font(.system(size: 11)).foregroundStyle(.white.opacity(0.62))
+                }
+                Spacer(minLength: 8)
+                HStack(spacing: 4) {
+                    ForEach(split.visible) { d in button(d, suggested: d.id == item.understanding?.suggestedDestination) }
+                    if !split.more.isEmpty {
+                        Button(expanded ? "閉じる" : "その他 \(split.more.count)") { toggleExpanded() }
+                            .buttonStyle(PillButtonStyle(plain: true))
+                    }
+                }
+            }
+            if expanded {
+                HStack(spacing: 4) {
+                    ForEach(split.more) { d in button(d, suggested: false) }
+                }
+                .padding(.leading, 38)
+            }
+            if let u = item.understanding {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        Text(u.kind).font(.system(size: 10, design: .monospaced)).tracking(0.8).foregroundStyle(Color(red: 0.30, green: 0.78, blue: 0.83))
+                        Text(u.title).font(.system(size: 12)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
+                    }
+                    if let draft = u.draft, !draft.isEmpty {
+                        Text(draft).font(.system(size: 12)).foregroundStyle(.white).lineLimit(2)
+                    }
+                }
+                .padding(.vertical, 6).padding(.horizontal, 10)
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+                .overlay(alignment: .leading) { Rectangle().fill(Color(red: 0.30, green: 0.78, blue: 0.83)).frame(width: 2) }
+                .padding(.leading, 38)
+            }
+        }
+        .padding(.vertical, 7).padding(.horizontal, 8)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+        .onDrag { dragProvider() }
+    }
+
+    private var glyph: some View {
+        RoundedRectangle(cornerRadius: 7)
+            .fill(glyphColor)
+            .frame(width: 28, height: 28)
+            .overlay(Text(glyphText).font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(.white))
+    }
+
+    private var glyphText: String {
+        switch item.kind {
+        case .text: return "T"
+        case .url: return "↗"
+        case .image: return "IMG"
+        case .file: return String(((item.path ?? item.title) as NSString).pathExtension.uppercased().prefix(3))
+        }
+    }
+
+    private var glyphColor: Color {
+        switch item.kind {
+        case .text: return Color(red: 0.12, green: 0.50, blue: 0.55)
+        case .url: return Color(red: 0.35, green: 0.25, blue: 0.75)
+        case .image: return Color(red: 0.18, green: 0.50, blue: 0.84)
+        case .file: return Color(red: 0.23, green: 0.54, blue: 0.36)
+        }
+    }
+
+    private func button(_ d: Destination, suggested: Bool) -> some View {
+        Button(d.name) { model.press(d, on: item) }
+            .buttonStyle(PillButtonStyle(plain: false, accent: suggested))
+    }
+
+    private func toggleExpanded() {
+        if model.expanded.contains(item.id) { model.expanded.remove(item.id) } else { model.expanded.insert(item.id) }
+    }
+
+    private func dragProvider() -> NSItemProvider {
+        if let path = item.path {
+            return NSItemProvider(contentsOf: URL(fileURLWithPath: path)) ?? NSItemProvider()
+        }
+        return NSItemProvider(object: (item.text ?? item.title) as NSString)
+    }
+}
+
+struct PillButtonStyle: ButtonStyle {
+    var plain: Bool
+    var accent: Bool = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(accent ? Color(red: 0.02, green: 0.16, blue: 0.17) : (plain ? .white.opacity(0.62) : .white))
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(accent ? Color(red: 0.30, green: 0.78, blue: 0.83) : (plain ? .clear : .white.opacity(0.12)), in: Capsule())
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}

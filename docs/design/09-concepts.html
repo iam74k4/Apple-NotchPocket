@@ -1,0 +1,1208 @@
+<title>Toss 構想の経緯</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: a hardware spec sheet. The live notch simulator leads, then the differentiation axes and the pick,
+   then the foundation; the first seven concepts become an appendix. Mono eyebrows, 1040px measure,
+   cool aluminium neutrals with a viewfinder teal accent. */
+:root{
+  --bg:#f2f3f5; --surface:#ffffff; --surface-2:#e8eaee; --fg:#16181d; --fg-2:#5f6572; --line:#d5d8df;
+  --accent:#0d8a96; --accent-ink:#ffffff; --accent-soft:#d8eff1; --ok:#17803d; --warn:#b4530a;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a;
+    --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; --ok:#4ade80; --warn:#fb923c; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a;
+  --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; --ok:#4ade80; --warn:#fb923c; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:20px;padding-block:44px 88px;display:flex;flex-direction:column;gap:72px}
+section{min-width:0}
+h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.015em;line-height:1.2}
+h1{font-size:clamp(34px,5.4vw,54px);font-weight:700;margin-top:14px}
+h2{font-size:clamp(22px,3vw,28px);font-weight:700;margin-top:10px}
+h3{font-size:17px;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.lead{font-size:17px;color:var(--fg-2);max-width:38em;margin-top:16px}
+.note{color:var(--fg-2);font-size:14px;max-width:46em}
+code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding:1px 6px;border-radius:5px}
+pre{font-family:var(--mono);font-size:13px;line-height:1.65;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;overflow-x:auto;margin:0}
+pre code{background:none;padding:0;font-size:inherit}
+pre .c{color:var(--fg-2)}
+pre .k{color:var(--accent);font-weight:500}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font-family:inherit}
+
+/* ---------- simulator ---------- */
+.sim{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:22px}
+.frame{position:relative;width:100%;overflow:hidden;background:#0b1620}
+.stage{position:absolute;left:0;top:0;width:900px;height:300px;transform-origin:top left;overflow:hidden;user-select:none;-webkit-user-select:none;
+  --n-fg:#ffffff; --n-fg2:rgba(255,255,255,.62); --n-teal:#4dc8d3; --n-ok:#34d058; --n-amber:#f5b740; --n-red:#ff5f57; --n-line:rgba(255,255,255,.14);
+  background:radial-gradient(60% 70% at 78% 92%,rgba(127,203,214,.55) 0%,transparent 60%),radial-gradient(50% 60% at 12% 70%,rgba(32,138,160,.5) 0%,transparent 60%),linear-gradient(172deg,#0a2a44 0%,#11506c 48%,#1d7f95 78%,#6fc3cf 100%);
+  font-family:var(--sans)}
+.menubar{position:absolute;inset:0 0 auto 0;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;z-index:1;
+  background:rgba(8,20,30,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#fff;font-size:14px;font-weight:500}
+.menubar .l,.menubar .r{display:flex;align-items:center;gap:18px}
+.menubar .l b{font-weight:700}
+.menubar svg{width:17px;height:17px;fill:#fff;display:block}
+.menubar .clock{font-variant-numeric:tabular-nums}
+.win{position:absolute;left:56px;top:86px;width:470px;height:260px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.win::before{content:"";position:absolute;left:14px;top:12px;width:12px;height:12px;border-radius:50%;background:#ff5f57;box-shadow:20px 0 0 #febc2e,40px 0 0 #28c840}
+.win::after{content:"";position:absolute;left:0;right:0;top:36px;height:1px;background:rgba(255,255,255,.18)}
+.win .ttl{position:absolute;left:0;right:0;top:8px;text-align:center;font-size:12px;font-weight:500;color:rgba(255,255,255,.75)}
+.win2{left:560px;top:120px;width:300px;height:220px}
+.stage[data-scene="catch"] .win2{display:none}
+.stage[data-scene="catch"] .win{cursor:grab;touch-action:none}
+.hw{position:absolute;top:0;left:50%;translate:-50% 0;width:300px;height:48px;z-index:5;pointer-events:none;border:1.5px dashed var(--n-teal);border-top:0;border-radius:0 0 18px 18px}
+.hw span{position:absolute;left:50%;bottom:-24px;translate:-50% 0;white-space:nowrap;font-family:var(--mono);font-size:11px;color:var(--n-teal);background:rgba(0,0,0,.55);padding:2px 8px;border-radius:999px}
+
+.notch{position:absolute;top:0;left:50%;translate:-50% 0;z-index:3;width:300px;height:48px;cursor:pointer;transition:width .55s cubic-bezier(.3,1.25,.45,1),height .55s cubic-bezier(.3,1.25,.45,1)}
+.notch:not(.open){transition-duration:.32s;transition-timing-function:cubic-bezier(.4,0,.2,1)}
+.notch::before,.notch::after{content:"";position:absolute;top:0;width:14px;height:14px}
+.notch::before{left:-14px;background:radial-gradient(circle at 0 100%,transparent 13.5px,#000 14px)}
+.notch::after{right:-14px;background:radial-gradient(circle at 100% 100%,transparent 13.5px,#000 14px)}
+.notch .body{position:absolute;inset:0;background:#000;border-radius:0 0 18px 18px;overflow:hidden;color:var(--n-fg);transform-origin:top center}
+.notch .body.gulp{animation:gulp .5s cubic-bezier(.3,.8,.4,1.2)}
+@keyframes gulp{0%{scale:1}35%{scale:.94 .9}70%{scale:1.03 1.06}100%{scale:1}}
+.cam{position:absolute;top:10px;left:50%;translate:-50% 0;width:11px;height:11px;border-radius:50%;background:#15161b;box-shadow:inset 0 0 0 2px #0b0c10;z-index:2}
+.cam::after{content:"";position:absolute;left:17px;top:3px;width:4px;height:4px;border-radius:50%;background:#262930}
+.notch[data-scene="eyeline2"] .cam::after{background:var(--n-ok);box-shadow:0 0 6px var(--n-ok)}
+
+/* halo: the light along the edge */
+.halo{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:4;display:none}
+.notch[data-scene="halo"] .halo,.notch[data-scene="eyeline2"] .halo{display:block}
+.hp{fill:none;stroke:transparent;stroke-width:2.5;stroke-linecap:round;transition:stroke .3s}
+.pillp{display:none}
+.notch.h-mic .hp{stroke:var(--n-ok);filter:drop-shadow(0 0 5px var(--n-ok))}
+.notch.h-rec .hp{stroke:var(--n-red);filter:drop-shadow(0 0 5px var(--n-red));animation:hpulse 1.6s ease-in-out infinite}
+.notch.h-focus .hp{stroke:var(--n-teal);filter:drop-shadow(0 0 5px var(--n-teal))}
+.notch.h-build .hp{stroke:var(--n-amber);filter:drop-shadow(0 0 5px var(--n-amber));stroke-dasharray:7 93;animation:comet 1.5s linear infinite}
+.notch.h-done .hp{stroke:var(--n-ok);filter:drop-shadow(0 0 7px var(--n-ok));animation:flash .5s ease-out 2}
+.notch.h-notify .hp{stroke:#fff;filter:drop-shadow(0 0 6px #fff);animation:flash .45s ease-in-out 2}
+@keyframes hpulse{50%{opacity:.3}}
+@keyframes comet{to{stroke-dashoffset:-100}}
+@keyframes flash{0%{opacity:0}40%{opacity:1}100%{opacity:.2}}
+
+/* non-notch Mac */
+.stage.nonotch .notch::before,.stage.nonotch .notch::after,.stage.nonotch .cam,.stage.nonotch .hw{display:none}
+.stage.nonotch .notch[data-scene="halo"] .body,.stage.nonotch .notch[data-scene="catch"] .body,.stage.nonotch .notch[data-scene="eyeline2"] .body{inset:9px auto auto 50%;translate:-50% 0;width:200px;height:30px;border-radius:15px;background:rgba(0,0,0,.42)}
+.stage.nonotch .notch[data-scene="catch"].has .body{width:280px}
+.stage.nonotch .notch[data-scene="catch"] .closed{height:30px}
+.stage.nonotch .notch[data-scene="catch"] .wing{width:44px;height:30px}
+.stage.nonotch .notchp{display:none}
+.stage.nonotch .pillp{display:block}
+
+/* per-scene sizes */
+.notch[data-scene="halo"],.notch[data-scene="eyeline2"]{width:300px;cursor:pointer}
+.notch[data-scene="catch"]{width:300px;cursor:default}
+.notch[data-scene="catch"].has{width:380px}
+.notch[data-scene="island"]{width:380px}
+.notch[data-scene="island"].open{width:540px;height:204px}
+.notch[data-scene="activities"]{width:460px}
+.notch[data-scene="activities"].open{width:540px;height:222px}
+.notch[data-scene="capture"]{width:340px}
+.notch[data-scene="capture"].open{width:520px;height:128px}
+.notch[data-scene="mode"]{width:380px}
+.notch[data-scene="mode"].open{width:460px;height:112px}
+.notch[data-scene="mixer"]{width:380px}
+.notch[data-scene="mixer"].open{width:520px;height:216px}
+.notch[data-scene="pet"]{width:300px;height:64px}
+.notch[data-scene="pet"].open{width:420px;height:176px}
+
+.scene{display:none;position:absolute;inset:0}
+.scene.active{display:block}
+.closed{position:absolute;inset:0 0 auto 0;height:48px;display:flex;justify-content:space-between}
+.openv{position:absolute;inset:0;opacity:0;transition:opacity .22s .12s;pointer-events:none}
+.notch.open .closed{display:none}
+.notch.open .openv{opacity:1;pointer-events:auto}
+.notch:not(.open) .openv{display:none}
+.wing{width:calc((100% - 300px) / 2);height:48px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;font-family:var(--mono);font-size:12px;font-weight:500;white-space:nowrap}
+.top{display:flex;justify-content:space-between;height:48px}
+.pane{padding:4px 18px 14px}
+.thumb{width:20px;height:20px;border-radius:5px;background:linear-gradient(135deg,#f6a56f,#c94b7b 55%,#4b2c8f);flex:none}
+.thumb.lg{width:28px;height:28px;border-radius:7px}
+.wave{display:flex;align-items:flex-end;gap:2px;height:16px}
+.wave i{width:3px;height:100%;background:var(--n-teal);border-radius:2px;transform-origin:bottom;animation:wave 1s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}
+@keyframes wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--n-ok);display:inline-block}
+.dot.amber{background:var(--n-amber);animation:pulse 1.2s ease-in-out infinite}
+.dot.red{background:var(--n-red)}
+@keyframes pulse{50%{opacity:.25}}
+.bar{height:4px;border-radius:3px;background:var(--n-line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--n-teal);border-radius:3px;transition:width .14s linear}
+.bar.indet i{width:30%;animation:indet 1.4s ease-in-out infinite}
+@keyframes indet{0%{transform:translateX(-110%)}100%{transform:translateX(350%)}}
+.nbtn{font-family:var(--sans);font-size:12px;font-weight:600;color:var(--n-fg);background:rgba(255,255,255,.12);border:0;border-radius:999px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.nbtn.pri{background:var(--n-teal);color:#06282c}
+.nbtn.off{background:var(--n-red);color:#fff}
+.nbtn svg{width:13px;height:13px;fill:currentColor}
+.mono{font-family:var(--mono)}
+.sub{color:var(--n-fg2);font-size:12px}
+
+/* catch: wings, throwables, pocket */
+.tabw{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.16);font-family:var(--mono);font-size:11px;font-weight:600}
+.cnt{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:11px}
+.gl{width:10px;height:13px;border-radius:2px;background:var(--n-fg2);display:inline-block}
+.gl.t{width:13px;height:13px;border-radius:3px;background:transparent;border:1.5px solid var(--n-fg2);font-size:9px;line-height:10px;text-align:center;font-weight:700;color:var(--n-fg2)}
+.throwables{display:none}
+.stage[data-scene="catch"] .throwables{display:block}
+.tw{position:absolute;cursor:grab;touch-action:none;user-select:none;transition:translate .28s cubic-bezier(.2,.9,.3,1.2),scale .3s,opacity .3s;z-index:2}
+.tw.dragging,.win.dragging{transition:none;cursor:grabbing;z-index:8}
+.tw.file{left:620px;top:150px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:13px;font-weight:500;backdrop-filter:blur(8px)}
+.tw.file::before{content:"";width:14px;height:18px;border-radius:3px;background:#fff;opacity:.9}
+.tw.text{left:596px;top:214px;max-width:262px;padding:6px 10px;border-radius:6px;background:rgba(77,200,211,.38);color:#fff;font-size:13px;line-height:1.5;box-shadow:inset 0 0 0 1px rgba(77,200,211,.7)}
+.tw .tip,.win .tip{position:absolute;left:0;top:-20px;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:rgba(255,255,255,.75);white-space:nowrap}
+.win .tip{left:14px;top:-22px;display:none}
+.stage[data-scene="catch"] .win .tip{display:block}
+.win.back,.tw.back{animation:dropin .4s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes dropin{from{opacity:0;translate:0 -50px;scale:.85}to{opacity:1;translate:0 0;scale:1}}
+.pocket,.pcard{position:absolute;top:56px;left:50%;translate:-50% -10px;z-index:6;color:#fff;background:rgba(14,16,22,.9);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.13);border-radius:16px;box-shadow:0 22px 50px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:translate .35s cubic-bezier(.3,1.2,.45,1),opacity .25s}
+.pocket.show,.pcard.show{translate:-50% 0;opacity:1;pointer-events:auto}
+.pocket{width:470px;padding:12px 14px 14px}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ph .pe{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--n-fg2)}
+.ph .x{width:22px;height:22px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-size:14px;line-height:1;display:grid;place-items:center}
+.pl{display:flex;flex-direction:column;gap:6px}
+.pi{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06)}
+.pi .pg{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:600;background:rgba(255,255,255,.14)}
+.pi .pg.file{background:#3a8a5c}.pi .pg.text{background:#1e7f8c}.pi .pg.win{background:#1b6ff0}
+.pi b{display:block;font-size:12.5px;line-height:1.25}
+.pi span{display:block;font-size:11px;color:var(--n-fg2)}
+.pi .pa{display:flex;gap:5px}
+.pi .pa button{font-family:var(--sans);font-size:11px;font-weight:600;color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:999px;padding:4px 9px;cursor:pointer}
+.pi .pa button.done{background:var(--n-ok);color:#06282c}
+.pempty{font-size:12.5px;color:var(--n-fg2);padding:10px 4px 6px;text-align:center}
+
+/* eyeline card */
+.pcard{width:600px;padding:12px 16px 12px}
+.pc-top{display:flex;justify-content:space-between;align-items:center}
+.pc-top .r{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px}
+.prompter{position:relative;height:96px;overflow:hidden;margin-top:4px;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.prompter .band{position:absolute;left:-8px;right:-8px;top:36px;height:26px;border-radius:6px;background:rgba(77,200,211,.16)}
+.prompter .lines{animation:scroll 26s linear infinite}
+.prompter p{font-size:13.5px;line-height:26px;white-space:nowrap;text-align:center;color:var(--n-fg)}
+@keyframes scroll{to{transform:translateY(-50%)}}
+.pbar{display:flex;gap:16px;justify-content:center;margin-top:6px;font-family:var(--mono);font-size:10.5px;color:var(--n-fg2)}
+.pbar b{color:var(--n-teal);font-weight:500}
+
+/* island */
+.np{display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center}
+.np .art{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#f6a56f,#c94b7b 55%,#4b2c8f)}
+.np .meta{display:flex;flex-direction:column;gap:4px;min-width:0}
+.np b{font-size:14px;line-height:1.2}
+.np .ctl{display:flex;gap:6px;margin-top:2px}
+.np .ctl button{width:28px;height:24px;border:0;border-radius:6px;background:rgba(255,255,255,.1);color:#fff;cursor:pointer;display:grid;place-items:center}
+.np .ctl svg{width:12px;height:12px;fill:#fff}
+.shelf{display:flex;flex-direction:column;gap:6px;align-items:flex-end;padding-left:12px;border-left:1px solid var(--n-line)}
+.shelf .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--n-fg2)}
+.file{font-family:var(--mono);font-size:11px;background:rgba(255,255,255,.1);border-radius:6px;padding:4px 8px;display:inline-flex;align-items:center;gap:6px}
+.file::before{content:"";width:9px;height:11px;border-radius:2px;background:var(--n-fg2)}
+/* activities */
+.ring{width:15px;height:15px;border-radius:50%;flex:none;background:conic-gradient(var(--n-teal) calc(var(--p) * 1%),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(circle,transparent 4.2px,#000 4.8px);mask:radial-gradient(circle,transparent 4.2px,#000 4.8px)}
+.acts-list{display:flex;flex-direction:column;gap:9px;padding-top:2px}
+.act{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start}
+.act .ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-family:var(--mono);font-size:10px;font-weight:600;color:#fff}
+.act .ic.xc{background:#1b6ff0}.act .ic.gh{background:#5a3fc0}.act .ic.cc{background:#c9683a}.act .ic.dl{background:#3a8a5c}
+.act b{font-size:12.5px;line-height:1.2;display:block}
+.act .sub{display:block;line-height:1.3;margin:2px 0 4px;font-size:11.5px}
+.act.done .sub{color:var(--n-ok)}
+.act.done .bar i{background:var(--n-ok)}
+/* capture */
+.capform{display:flex;flex-direction:column;gap:8px}
+.capform input{width:100%;font-family:var(--sans);font-size:14px;color:#fff;background:rgba(255,255,255,.1);border:1px solid var(--n-line);border-radius:9px;padding:8px 12px;outline:none}
+.capform input::placeholder{color:var(--n-fg2)}
+.capform input:focus{border-color:var(--n-teal)}
+.dest{display:flex;gap:6px;align-items:center}
+.chipn{font-family:var(--sans);font-size:11.5px;color:var(--n-fg2);background:transparent;border:1px solid var(--n-line);border-radius:999px;padding:3px 10px;cursor:pointer}
+.chipn.on{color:#06282c;background:var(--n-teal);border-color:var(--n-teal);font-weight:600}
+.toast{position:absolute;left:50%;bottom:12px;translate:-50% 0;font-size:12px;font-weight:600;color:#06282c;background:var(--n-teal);padding:5px 12px;border-radius:999px;white-space:nowrap}
+/* mode */
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding-top:6px}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;color:#fff;background:rgba(255,255,255,.1);border:0;border-radius:999px;padding:6px 12px 6px 7px;cursor:default}
+button.pill{cursor:pointer}
+.ime{width:22px;height:22px;border-radius:6px;background:var(--n-teal);color:#06282c;font-weight:700;font-size:13px;display:grid;place-items:center;flex:none}
+.moon{width:14px;height:14px;border-radius:50%;background:#b39ddb;box-shadow:inset -4px -2px 0 0 #000;flex:none;margin-left:4px}
+/* mixer */
+.mxl{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.mx{display:grid;grid-template-columns:64px 1fr 32px;gap:12px;align-items:center;font-size:12.5px}
+.mx .val{font-family:var(--mono);font-size:11px;color:var(--n-fg2);text-align:right;font-variant-numeric:tabular-nums}
+.mx input[type=range]{width:100%;height:4px;appearance:none;-webkit-appearance:none;background:var(--n-line);border-radius:3px;outline:none;cursor:pointer;margin:0}
+.mx input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;border:0}
+.mx input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:0}
+/* pet */
+.eyes{position:absolute;left:50%;translate:-50% 0;display:flex;gap:14px}
+.closed .eyes{bottom:5px}
+.eye{width:16px;height:12px;border-radius:50%;background:#fff;position:relative;overflow:hidden;animation:blink 5s infinite}
+.eye i{position:absolute;left:5px;top:3px;width:6px;height:6px;border-radius:50%;background:#111;transition:transform .08s linear}
+.eye.lg{width:26px;height:20px}
+.eye.lg i{left:9px;top:6px;width:9px;height:9px}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+.pet{position:relative;height:118px}
+.pet .blob{position:absolute;left:50%;translate:-50% 0;top:0;width:150px;height:118px;border-radius:70px 70px 22px 22px;background:#1a1d24;border:1px solid rgba(255,255,255,.08)}
+.pet .eyes{top:38px}
+.pet .mouth{position:absolute;left:50%;translate:-50% 0;top:72px;width:22px;height:9px;border-radius:0 0 12px 12px;border:2px solid #fff;border-top:0}
+.pet .bub{position:absolute;right:18px;top:10px;font-size:12px;color:#06282c;background:var(--n-teal);padding:5px 10px;border-radius:12px 12px 12px 3px;white-space:nowrap}
+
+/* controls */
+.controls{display:flex;flex-direction:column;gap:12px;padding:16px 18px 18px;border-top:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips .grp{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-2);margin-right:2px}
+.chips .sep{width:1px;height:22px;background:var(--line);margin:0 6px}
+.chip{font-family:var(--sans);font-size:13px;font-weight:500;color:var(--fg);background:var(--surface-2);border:1px solid transparent;border-radius:999px;padding:6px 12px 6px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;line-height:1.2}
+.chip .tag{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--fg-2);background:var(--surface);border-radius:999px;padding:2px 7px}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip.on .tag{color:var(--accent);background:var(--accent-ink)}
+.crow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.crow .r{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font-size:13px;font-weight:600;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+.btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+label.ck{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--fg-2);cursor:pointer}
+label.ck input{accent-color:var(--accent);width:15px;height:15px;margin:0}
+label.ck.dis{opacity:.45}
+.hint{font-size:13px;color:var(--fg-2)}
+
+/* ---------- tables / facts ---------- */
+.tscroll{overflow-x:auto;margin-top:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+th{text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-2);font-weight:500;padding:12px 16px;border-bottom:1px solid var(--line)}
+td{padding:11px 16px;border-top:1px solid var(--line);vertical-align:top;line-height:1.6}
+tr:first-child td{border-top:0}
+td.k{font-family:var(--mono);font-size:13px;white-space:nowrap;font-weight:500}
+td.price{white-space:nowrap;color:var(--fg-2)}
+td.was{color:var(--fg-2)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:22px}
+.fact{background:var(--surface);padding:18px 20px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.fact dt{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-2)}
+.fact dd{margin:0;font-size:14px;line-height:1.7}
+.fact .big{font-size:22px;font-weight:700;letter-spacing:-.01em;line-height:1.2;font-variant-numeric:tabular-nums}
+
+/* ---------- cards ---------- */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card.pick{border-color:var(--accent)}
+.card.wide{grid-column:1 / -1}
+.card .ch{display:flex;align-items:center;gap:10px}
+.badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;padding:3px 8px;border-radius:999px;background:var(--surface-2);color:var(--fg-2)}
+.badge.pick{background:var(--accent);color:var(--accent-ink)}
+.card h3{font-size:22px;letter-spacing:-.01em}
+.card .tag-line{font-size:15px;line-height:1.65}
+.kv{display:grid;grid-template-columns:5.5em 1fr;gap:6px 12px;font-size:13.5px;line-height:1.6;margin:0}
+.kv dt{color:var(--fg-2);font-weight:500}
+.kv dd{margin:0;min-width:0}
+.scores{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--mono);font-size:11px;color:var(--fg-2);padding-top:12px;border-top:1px solid var(--line);margin-top:auto}
+.scores span{display:inline-flex;align-items:center;gap:7px}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.verdict{font-size:13.5px;line-height:1.6;color:var(--fg-2)}
+.verdict b{color:var(--fg);font-weight:600}
+.cfoot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cfoot .btn{padding:6px 12px;font-size:12.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}
+@media (max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.cards{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
+.others{margin-top:18px}
+
+/* ---------- pick detail ---------- */
+.states{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.state{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.state .n{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent)}
+.state h3{font-size:16px}
+.state p{font-size:13.5px;line-height:1.65}
+.state .trig{font-family:var(--mono);font-size:11px;color:var(--fg-2);padding-top:8px;border-top:1px solid var(--line);margin-top:auto}
+@media (max-width:820px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.states{grid-template-columns:1fr}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:28px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.two .tscroll{margin-top:12px}
+.risks{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:10px}
+.risks li{font-size:14px;line-height:1.65;padding-left:14px;position:relative}
+.risks li::before{content:"";position:absolute;left:0;top:.7em;width:6px;height:6px;border-radius:50%;background:var(--warn)}
+.risks b{font-weight:600}
+.names{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.names span{font-family:var(--mono);font-size:13px;border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.names span.on{border-color:var(--accent);color:var(--accent)}
+.found{margin-top:22px;display:flex;flex-direction:column;gap:18px}
+.bul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 24px}
+.bul li{font-size:14px;line-height:1.65;padding-left:14px;position:relative}
+.bul li::before{content:"";position:absolute;left:0;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.bul b{font-weight:600}
+.steps{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:s}
+.steps li{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;font-size:14px;line-height:1.65;min-width:0;counter-increment:s}
+.steps li::before{content:"STEP " counter(s);display:block;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent);margin-bottom:6px}
+.steps b{display:block;font-size:16px;margin-bottom:4px}
+@media (max-width:760px){.steps{grid-template-columns:1fr}}
+
+@media (prefers-reduced-motion: reduce){
+  .notch,.openv,.pocket,.pcard,.tw{transition:none}
+  .wave i,.prompter .lines,.eye,.bar.indet i,.dot.amber,.hp,.body.gulp,.back{animation:none !important}
+}
+</style>
+
+<div class="wrap">
+
+<div class="statusbar" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--fg-2);margin-bottom:-48px"><span style="border:1px solid var(--line);color:var(--fg-2);border-radius:999px;padding:3px 10px;font-weight:600">経緯 · 更新しない</span><span>TOSS 09 · 構想の経緯 · 2026.10.15</span><a href="https://claude.ai/artifact/3Ecazn3giWEp9NE2PRYSn8" target="_blank" rel="noopener" style="margin-left:auto;color:var(--accent)">00 ハブへ →</a></div>
+<header class="head">
+  <div class="eyebrow">macOS · Notch app concepts · 2026.10.14 · rev 2</div>
+  <h1>ノッチアプリ構想</h1>
+  <p class="lead">MacBook のノッチは、いつも見えていて、いつも空いている。最初に 7 案を並べ、次に「ノッチアプリらしさ」から距離を取る 3 つの軸で作り直した。まずは下のシミュレータで、開かないノッチの感触を確かめてほしい。</p>
+</header>
+
+<section style="margin-top:-40px"><p class="note" style="padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);max-width:none">この構想は <b>Toss</b> に収束した。最新の決定は <a href="https://claude.ai/artifact/3TbQbn2iuVoTcF3tUptXzK" target="_blank" rel="noopener">Toss 機能設計 v2</a>、AI の中身は <a href="https://claude.ai/artifact/5KbuF7xZXDpTyqzQ4Ep9Qx" target="_blank" rel="noopener">Apple Intelligence の設計</a>、動きは <a href="https://claude.ai/artifact/GUokPEs1e7ct92Se3GV9Zm" target="_blank" rel="noopener">モック</a> と <a href="https://claude.ai/artifact/JEfS57KRL2vztH2a6ToR95" target="_blank" rel="noopener">イメージ図</a>。このページは経緯として残す。</p></section>
+
+<section id="sim">
+  <div class="eyebrow">Simulator</div>
+  <h2>触って確かめる</h2>
+  <p class="note">画面上部の切り抜きを約 1.5 倍で表示。「差別化」の 3 場面はホバーでは開かない。Halo はクリックで状態が変わり、Toss は机の上のものをノッチへ投げる。「最初の案」は従来どおりホバーで開く。中央の黒い帯には画素がない。</p>
+
+  <div class="sim">
+    <div class="frame" id="frame">
+      <div class="stage" id="stage" data-scene="catch">
+        <div class="menubar">
+          <div class="l"><b>Finder</b><span>ファイル</span><span>編集</span><span>表示</span><span>移動</span><span>ウインドウ</span><span>ヘルプ</span></div>
+          <div class="r">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Zm-4.2-3.6 1.5 1.5a3.8 3.8 0 0 1 5.4 0l1.5-1.5a5.9 5.9 0 0 0-8.4 0Zm-3-3 1.5 1.5a8.1 8.1 0 0 1 11.4 0l1.5-1.5a10.2 10.2 0 0 0-14.4 0ZM1.8 8.9l1.5 1.5a12.3 12.3 0 0 1 17.4 0l1.5-1.5a14.4 14.4 0 0 0-20.4 0Z"/></svg>
+            <svg viewBox="0 0 28 16" aria-hidden="true"><rect x="1" y="2" width="22" height="12" rx="3" fill="none" stroke="#fff" stroke-width="1.6"/><rect x="3" y="4" width="15" height="8" rx="1.5"/><rect x="24.5" y="5.5" width="2.5" height="5" rx="1"/></svg>
+            <span class="clock">10月14日(水) 10:14</span>
+          </div>
+        </div>
+        <div class="win" id="win"><span class="ttl">Safari</span><span class="tip">ウインドウをノッチへ投げる</span></div>
+        <div class="win win2"></div>
+        <div class="throwables">
+          <div class="tw file" id="tw-file"><span class="tip">ファイルを投げる</span>report.pdf</div>
+          <div class="tw text" id="tw-text"><span class="tip">選択したテキストを投げる</span>画面の上端は、カーソルにとって高さが無限の壁になる。</div>
+        </div>
+        <div class="hw" id="hw" hidden><span>実機のノッチ 約 200 × 32 pt</span></div>
+
+        <div class="notch" id="notch" data-scene="catch">
+          <svg class="halo" viewBox="0 0 300 48" aria-hidden="true">
+            <path class="hp notchp" id="hp1" pathLength="100" d="M0 0 V30 A18 18 0 0 0 18 48 H282 A18 18 0 0 0 300 30 V0"/>
+            <rect class="hp pillp" id="hp2" pathLength="100" x="50" y="9" width="200" height="30" rx="15"/>
+          </svg>
+          <div class="body" id="nbody">
+            <div class="cam"></div>
+
+            <!-- Halo: closed only; state lives in the light -->
+            <div class="scene" data-scene="halo"><div class="closed"><div class="wing l"></div><div class="wing r"></div></div></div>
+
+            <!-- Toss: closed only; wings fill with what was thrown -->
+            <div class="scene" data-scene="catch"><div class="closed"><div class="wing l" id="cw-l"></div><div class="wing r" id="cw-r"></div></div></div>
+
+            <!-- Eyeline rev: closed only; the card is detached -->
+            <div class="scene" data-scene="eyeline2"><div class="closed"><div class="wing l"></div><div class="wing r"></div></div></div>
+
+            <!-- Island -->
+            <div class="scene" data-scene="island">
+              <div class="closed"><div class="wing l"><span class="thumb"></span></div><div class="wing r"><span class="wave"><i></i><i></i><i></i><i></i></span></div></div>
+              <div class="openv">
+                <div class="top"><div class="wing l"><span class="thumb lg"></span></div><div class="wing r"><span class="wave"><i></i><i></i><i></i><i></i></span></div></div>
+                <div class="pane">
+                  <div class="np">
+                    <div class="art"></div>
+                    <div class="meta">
+                      <b>Night Drive</b><span class="sub">Komorebi Collective</span>
+                      <div class="bar"><i style="width:38%"></i></div>
+                      <div class="ctl">
+                        <button type="button" aria-label="前の曲"><svg viewBox="0 0 12 12"><path d="M1 1h2v10H1zM11 1 4 6l7 5z"/></svg></button>
+                        <button type="button" aria-label="一時停止"><svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg></button>
+                        <button type="button" aria-label="次の曲"><svg viewBox="0 0 12 12"><path d="M9 1h2v10H9zM1 1l7 5-7 5z"/></svg></button>
+                      </div>
+                    </div>
+                    <div class="shelf"><span class="lbl">棚</span><span class="file">report.pdf</span><span class="file">IMG_0142.jpg</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Activities -->
+            <div class="scene" data-scene="activities">
+              <div class="closed"><div class="wing l"><span class="ring" id="ring" style="--p:42"></span><span id="ring-txt">42%</span></div><div class="wing r">CI<span class="dot amber"></span></div></div>
+              <div class="openv">
+                <div class="top"><div class="wing l"><span class="ring" id="ring2" style="--p:42"></span><span id="ring-txt2">42%</span></div><div class="wing r">CI<span class="dot amber"></span></div></div>
+                <div class="pane">
+                  <div class="acts-list">
+                    <div class="act" id="act-xc"><i class="ic xc">XC</i><div><b>xcodebuild · NotchApp</b><span class="sub" id="xc-status">Compiling Swift sources · 42%</span><div class="bar"><i id="xc-bar" style="width:42%"></i></div></div></div>
+                    <div class="act"><i class="ic gh">CI</i><div><b>GitHub Actions · ci.yml</b><span class="sub">test (macos-15) · 3分12秒 経過</span><div class="bar indet"><i></i></div></div></div>
+                    <div class="act"><i class="ic cc">AI</i><div><b>Claude Code · notch-app</b><span class="sub">NotchPanel.swift を編集中…</span></div></div>
+                    <div class="act"><i class="ic dl">DL</i><div><b>iOS シミュレータ ランタイム</b><span class="sub">2.4 / 3.1 GB</span><div class="bar"><i style="width:77%"></i></div></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Capture -->
+            <div class="scene" data-scene="capture">
+              <div class="closed"><div class="wing l"></div><div class="wing r" style="color:rgba(255,255,255,.4)">+</div></div>
+              <div class="openv">
+                <div class="top"><div class="wing l"></div><div class="wing r"></div></div>
+                <div class="pane">
+                  <form class="capform" id="capture-form">
+                    <input id="capture-input" type="text" placeholder="何でもここに。Enter で送る" autocomplete="off">
+                    <div class="dest"><span class="sub">送り先</span><button type="button" class="chipn on" data-dest="リマインダー">リマインダー</button><button type="button" class="chipn" data-dest="メモ">メモ</button><button type="button" class="chipn" data-dest="Obsidian">Obsidian</button></div>
+                  </form>
+                  <div class="toast" id="capture-toast" hidden>リマインダーに追加しました</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode -->
+            <div class="scene" data-scene="mode">
+              <div class="closed"><div class="wing l"></div><div class="wing r"><span class="ime" id="ime-closed">あ</span></div></div>
+              <div class="openv">
+                <div class="top"><div class="wing l"></div><div class="wing r"></div></div>
+                <div class="pane">
+                  <div class="pills">
+                    <button type="button" class="pill" id="ime-toggle"><span class="ime" id="ime-open">あ</span><span id="ime-label">日本語 ひらがな</span></button>
+                    <span class="pill"><span class="moon"></span>集中: 仕事</span>
+                    <span class="pill"><span class="dot" style="margin-left:5px"></span>VPN 接続中</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mixer -->
+            <div class="scene" data-scene="mixer">
+              <div class="closed"><div class="wing l"><span class="thumb"></span></div><div class="wing r"><span class="wave"><i></i><i></i><i></i><i></i></span></div></div>
+              <div class="openv">
+                <div class="top"><div class="wing l"><span class="thumb lg"></span></div><div class="wing r"><span class="wave"><i></i><i></i><i></i><i></i></span></div></div>
+                <div class="pane">
+                  <div class="mxl">
+                    <label class="mx"><span>Music</span><input type="range" id="mx-music" min="0" max="100" value="70"><span class="val">70</span></label>
+                    <label class="mx"><span>Safari</span><input type="range" id="mx-safari" min="0" max="100" value="45"><span class="val">45</span></label>
+                    <label class="mx"><span>Zoom</span><input type="range" id="mx-zoom" min="0" max="100" value="100"><span class="val">100</span></label>
+                    <label class="mx"><span>Slack</span><input type="range" id="mx-slack" min="0" max="100" value="30"><span class="val">30</span></label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pet -->
+            <div class="scene" data-scene="pet">
+              <div class="closed"><div class="eyes"><span class="eye"><i></i></span><span class="eye"><i></i></span></div></div>
+              <div class="openv">
+                <div class="top"><div class="wing l"></div><div class="wing r"></div></div>
+                <div class="pane">
+                  <div class="pet">
+                    <div class="blob"></div>
+                    <div class="eyes"><span class="eye lg"><i></i></span><span class="eye lg"><i></i></span></div>
+                    <div class="mouth"></div>
+                    <div class="bub">ビルド、通った？</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toss: the pocket card, detached below the notch -->
+        <div class="pocket" id="pocket">
+          <div class="ph"><span class="pe">POCKET</span><button type="button" class="x" id="pocket-close" aria-label="閉じる">×</button></div>
+          <div class="pl" id="pocket-list"></div>
+        </div>
+
+        <!-- Eyeline rev: the prompter card, detached below the camera -->
+        <div class="pcard" id="pcard">
+          <div class="pc-top">
+            <button type="button" class="nbtn" id="mute2"><svg viewBox="0 0 12 14"><rect x="3.5" y="0" width="5" height="8" rx="2.5"/><path d="M1 6.5a5 5 0 0 0 10 0h-1.2a3.8 3.8 0 0 1-7.6 0H1ZM5.4 11.5h1.2V14H5.4z"/></svg><span id="mute2-label">ミュート</span></button>
+            <span class="sub">Daily Standup · 5人</span>
+            <span class="r"><span class="dot red"></span>12:34</span>
+          </div>
+          <div class="prompter">
+            <div class="band"></div>
+            <div class="lines">
+              <p>本日は時間をいただきありがとうございます。</p>
+              <p>まず、先週リリースした 2.3 の結果から共有します。</p>
+              <p>クラッシュ率は 0.8% から 0.3% まで下がりました。</p>
+              <p>一方で、起動時間は 0.2 秒ほど悪化しています。</p>
+              <p>原因は初回のデータ移行で、修正は今週中に入ります。</p>
+              <p>次に、今週の優先事項を 2 つ。</p>
+              <p>一つ目はオンボーディングの改善。</p>
+              <p>二つ目は決済まわりの不具合対応です。</p>
+              <p>本日は時間をいただきありがとうございます。</p>
+              <p>まず、先週リリースした 2.3 の結果から共有します。</p>
+              <p>クラッシュ率は 0.8% から 0.3% まで下がりました。</p>
+              <p>一方で、起動時間は 0.2 秒ほど悪化しています。</p>
+              <p>原因は初回のデータ移行で、修正は今週中に入ります。</p>
+              <p>次に、今週の優先事項を 2 つ。</p>
+              <p>一つ目はオンボーディングの改善。</p>
+              <p>二つ目は決済まわりの不具合対応です。</p>
+            </div>
+          </div>
+          <div class="pbar"><span><b>Space</b> 停止</span><span><b>↑↓</b> 速度</span><span><b>声に追従</b> ON</span><span><b>Esc</b> 閉じる</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="chips" id="chips">
+        <span class="grp">差別化</span>
+        <button type="button" class="chip" data-scene="halo"><span class="tag">形</span>Halo</button>
+        <button type="button" class="chip on" data-scene="catch"><span class="tag">操作</span>Toss</button>
+        <button type="button" class="chip" data-scene="eyeline2"><span class="tag">中身</span>Eyeline 改</button>
+        <span class="sep"></span>
+        <span class="grp">最初の案</span>
+        <button type="button" class="chip" data-scene="island"><span class="tag">王道</span>Island</button>
+        <button type="button" class="chip" data-scene="activities"><span class="tag">開発者</span>Activities</button>
+        <button type="button" class="chip" data-scene="capture"><span class="tag">小粒</span>Capture</button>
+        <button type="button" class="chip" data-scene="mode"><span class="tag">小粒</span>Mode</button>
+        <button type="button" class="chip" data-scene="mixer"><span class="tag">差別化</span>Mixer</button>
+        <button type="button" class="chip" data-scene="pet"><span class="tag">遊び</span>Pet</button>
+      </div>
+      <div class="crow">
+        <div class="r">
+          <div class="sctl" id="ctl-halo" hidden>
+            <span class="hint">状態:</span>
+            <button type="button" class="btn sm on" data-halo="idle">待機</button>
+            <button type="button" class="btn sm" data-halo="mic">マイク</button>
+            <button type="button" class="btn sm" data-halo="rec">録画</button>
+            <button type="button" class="btn sm" data-halo="focus">集中</button>
+            <button type="button" class="btn sm" data-halo="build">ビルド</button>
+            <button type="button" class="btn sm" data-halo="notify">通知</button>
+          </div>
+          <div class="sctl" id="ctl-catch">
+            <button type="button" class="btn sm" id="pocket-btn">⌥ Space でポケット</button>
+            <button type="button" class="btn sm" id="toss-reset">机の上に戻す</button>
+          </div>
+          <div class="sctl" id="ctl-eyeline2" hidden>
+            <button type="button" class="btn sm" id="pcard-btn">⌥ Space で原稿</button>
+          </div>
+          <div class="sctl" id="ctl-legacy" hidden>
+            <button type="button" class="btn sm" id="pin-btn">展開して固定</button>
+          </div>
+          <label class="ck"><input type="checkbox" id="hw-toggle">実機ノッチの範囲</label>
+          <label class="ck" id="nn-label"><input type="checkbox" id="nn-toggle">ノッチ非搭載 Mac で見る</label>
+        </div>
+        <span class="hint" id="scene-hint">ノッチにカーソルを勢いよく当てるとポケットが開く。ゆっくり乗せても何も起きない。</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="axes">
+  <div class="eyebrow">Differentiation</div>
+  <h2>ノッチアプリの型を外す</h2>
+  <p class="lead">既存のノッチアプリは、形も操作も中身も似ている。型を 5 つに分け、それぞれ外し方を決めた。外した型の組み合わせが、そのまま次の 3 案になる。</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>型</th><th>みんなこうしている</th><th>外し方</th></tr></thead>
+      <tbody>
+        <tr><td class="k">形</td><td class="was">黒い島が伸びる</td><td>伸ばさない。縁の光と翼のグリフだけ。開くときは島ではなく、隙間を空けてカードが落ちてくる</td></tr>
+        <tr><td class="k">操作</td><td class="was">ホバーで開く</td><td>ホバーでは何も起きない。投げる、叩く、押す。意図のある操作にだけ応える</td></tr>
+        <tr><td class="k">中身</td><td class="was">再生中、棚、HUD</td><td>再生中を出さない。ウインドウ、テキスト、カメラ、時間。「上端中央にある理由」があるものだけ</td></tr>
+        <tr><td class="k">依存</td><td class="was">ノッチ機専用</td><td>上端中央はどの Mac でも空いている。ノッチは背景に過ぎず、非搭載機でも同じ操作</td></tr>
+        <tr><td class="k">名前</td><td class="was">〜Notch</td><td>ノッチと言わない。何ができるかで名付ける</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cards">
+    <article class="card">
+      <div class="ch"><span class="badge">形で外す</span><h3>Halo</h3></div>
+      <p class="tag-line">ノッチは伸びない。縁が光るだけ。色と動きで状態を伝え、文字は出さない。</p>
+      <dl class="kv">
+        <dt>誰に</dt><dd>うるさい UI が嫌いな人。視界の端で状態だけ知りたい人</dd>
+        <dt>外した型</dt><dd>形と中身。Dynamic Island が「情報」を見せるのに対し、Halo は「状態」だけを見せる</dd>
+        <dt>状態の例</dt><dd>マイク使用中は緑、録画は赤の鼓動、集中タイマーは両端から縮む導火線、ビルド中は走る点、通知は白く二度瞬く</dd>
+        <dt>技術</dt><dd>描画は SwiftUI の Shape 一つ。難しいのは信号源。マイク検知、タイマー、CLI</dd>
+      </dl>
+      <p class="verdict"><b>単体では機能で、製品ではない。</b> Toss と Eyeline の「肌」として使う。</p>
+      <div class="scores"><span>独自性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span><span>有用性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></i></span><span>作りやすさ <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></i></span></div>
+      <div class="cfoot"><span></span><button type="button" class="btn" data-go="halo">シミュレータで見る</button></div>
+    </article>
+
+    <article class="card pick">
+      <div class="ch"><span class="badge pick">推し · 操作で外す</span><h3>Toss</h3></div>
+      <p class="tag-line">ノッチは的。ウインドウ、ファイル、テキストを投げると受け取る。カーソルを叩きつけるとポケットが開く。</p>
+      <dl class="kv">
+        <dt>誰に</dt><dd>Dock を隠している人、ウインドウが散らかる人、ファイルを右から左へ動かす人</dd>
+        <dt>外した型</dt><dd>操作と依存。ホバーでは開かない。上端中央は画面で一番当てやすい的で、ノッチがなくても的は作れる</dd>
+        <dt>投げた先</dt><dd>ウインドウは仕舞われ、翼にタブで並ぶ。ファイルは AirDrop、圧縮、変換へ。テキストは翻訳、検索、メモへ</dd>
+        <dt>技術</dt><dd>ドロップは NSView の標準機能。ウインドウは Accessibility API で最小化と復帰。スラムはグローバルなマウス監視で速度を見る</dd>
+      </dl>
+      <p class="verdict"><b>操作の原理が違うので、既存アプリと同じ土俵に立たない。</b> 仕舞う先として Dock の代わりになる。</p>
+      <div class="scores"><span>独自性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></i></span><span>有用性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span><span>作りやすさ <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></i></span></div>
+      <div class="cfoot"><span class="hint">詳細は下の「推し: Toss」</span><button type="button" class="btn" data-go="catch">シミュレータで見る</button></div>
+    </article>
+
+    <article class="card">
+      <div class="ch"><span class="badge">中身で外す</span><h3>Eyeline 改</h3></div>
+      <p class="tag-line">カメラの真下に原稿を出す。改案では、ホバーで開かず、状態は光で、原稿は投げて渡す。</p>
+      <dl class="kv">
+        <dt>誰に</dt><dd>リモート会議の多い人、収録・配信者、登壇者</dd>
+        <dt>外した型</dt><dd>中身と依存。ノッチの位置ではなく中身（カメラ）を使う。外部ウェブカムの下にも置ける</dd>
+        <dt>操作</dt><dd>マイクが使われ始めると縁が緑に。テキストを投げるか ⌥Space で原稿カードが落ちてくる。Space でスクロール、声に追従</dd>
+        <dt>技術</dt><dd>Speech、EventKit、CoreAudio。<code>sharingType = .none</code> で画面共有から除外</dd>
+      </dl>
+      <p class="verdict"><b>価値は一番はっきりしている。</b> Toss の「テキストを投げる」の行き先として同居できる。</p>
+      <div class="scores"><span>独自性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></i></span><span>有用性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span><span>作りやすさ <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span></div>
+      <div class="cfoot"><span></span><button type="button" class="btn" data-go="eyeline2">シミュレータで見る</button></div>
+    </article>
+  </div>
+</section>
+
+<section id="pick">
+  <div class="eyebrow">Pick · rev 2</div>
+  <h2>推し: Toss を体に、Halo を肌に、Eyeline を行き先に</h2>
+  <p class="lead">ノッチを「開くもの」から「投げる的」に変える。ホバーでは何も起きない。投げた物を受け取り、叩けばポケットが開き、状態は光で伝える。マイクが入っているときにテキストを投げれば、それは原稿になる。</p>
+
+  <div class="states">
+    <div class="state"><span class="n">01 · Idle</span><h3>待機</h3><p>素のノッチ。仕舞った物があれば翼に小さなグリフ。マイクが入れば縁が緑に光る。文字は出さない。</p><span class="trig">常時</span></div>
+    <div class="state"><span class="n">02 · Toss</span><h3>受け取り</h3><p>投げられた物が吸い込まれ、ノッチが一瞬だけ呑み込む動きをする。翼のグリフが増える。</p><span class="trig">ドロップ</span></div>
+    <div class="state"><span class="n">03 · Pocket</span><h3>ポケット</h3><p>隙間を空けてカードが落ちてくる。仕舞った物と行き先が並ぶ。島は伸びない。</p><span class="trig">スラム / ⌥Space</span></div>
+    <div class="state"><span class="n">04 · Prompt</span><h3>原稿</h3><p>マイク使用中にテキストを投げると、カードが原稿になる。現在行を強調し、声に追従する。</p><span class="trig">マイク + テキスト</span></div>
+  </div>
+
+  <div class="two">
+    <div>
+      <h3>投げる物と行き先</h3>
+      <div class="tscroll"><table style="min-width:0">
+        <thead><tr><th>投げる物</th><th>受け取り</th><th>行き先</th></tr></thead>
+        <tbody>
+          <tr><td class="k">ウインドウ</td><td>翼にタブ</td><td>クリックで戻す。Dock の代わり</td></tr>
+          <tr><td class="k">ファイル</td><td>ポケット</td><td>AirDrop、圧縮、画像変換、別アプリへドラッグ出し</td></tr>
+          <tr><td class="k">テキスト</td><td>ポケット</td><td>翻訳、検索、メモに保存。マイク使用中なら原稿</td></tr>
+          <tr><td class="k">カーソル</td><td>ポケットを開く</td><td>速度で判定。ゆっくり触れても何も起きない</td></tr>
+          <tr><td class="k">⌥ Space</td><td>ポケットを開く</td><td>キーボード派のため</td></tr>
+        </tbody>
+      </table></div>
+      <h3 style="margin-top:28px">名前の候補</h3>
+      <p class="note" style="margin-top:6px">ノッチと言わない。投げると受け取る、で名付ける。</p>
+      <div class="names"><span class="on">Toss</span><span>Toss</span><span>Pocket</span><span>Hop</span></div>
+    </div>
+    <div>
+      <h3>段階</h3>
+      <div class="tscroll"><table style="min-width:0">
+        <tbody>
+          <tr><td class="k">MVP<br><span style="font-weight:400;color:var(--fg-2)">1〜2 週</span></td><td>的（ホバー無反応）、ファイルとテキストのドロップ、スラム、ポケットのカード、Halo の緑と赤</td></tr>
+          <tr><td class="k">v1.1</td><td>ウインドウを仕舞う（Accessibility）、翼のタブ、Dock 非表示との相性</td></tr>
+          <tr><td class="k">v1.2</td><td>テキストを原稿に（Eyeline）、非搭載 Mac の仮想の的、CLI から Halo を光らせる</td></tr>
+        </tbody>
+      </table></div>
+      <h3 style="margin-top:28px">リスクと対策</h3>
+      <ul class="risks">
+        <li><b>スラムの誤爆。</b> メニューが長いアプリでは上端中央に項目がある。Accessibility でメニューバーの項目位置を見て、重なるなら的を狭める。</li>
+        <li><b>最小化は Dock へ飛ぶ。</b> <code>AXMinimized</code> の演出は Dock に向かう。ノッチへ吸い込む動きは、ウインドウの画像を自前で縮めて重ねる。</li>
+        <li><b>「開かない」の学習コスト。</b> 初回だけ、投げられる物を矢印で教える。3 回投げたら消す。</li>
+        <li><b>非搭載 Mac では的が見えない。</b> 細いピルを常時置く。Halo の光はピルの縁に出る。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Foundation</div>
+  <h2>共通の土台</h2>
+  <p class="note">どの案でも最初に書くのはこれ。ノッチの矩形を求めて、その上に非アクティブ化パネルを浮かべる。Toss はそこに「受け取り口」を足す。</p>
+  <div class="found">
+<pre><code><span class="c">// ノッチの矩形を求める（macOS 12+）。本番では safeAreaInsets.top > 0 の画面（内蔵ディスプレイ）を選ぶ</span>
+<span class="k">let</span> screen = NSScreen.main!
+<span class="k">let</span> notchHeight = screen.safeAreaInsets.top                 <span class="c">// 0 なら非搭載 → 上端中央 200×24pt を的にする</span>
+<span class="k">let</span> left  = screen.auxiliaryTopLeftArea  ?? .zero
+<span class="k">let</span> right = screen.auxiliaryTopRightArea ?? .zero
+<span class="k">let</span> notchWidth = screen.frame.width - left.width - right.width
+
+<span class="c">// 常に最前面、全スペース、フルスクリーンの上にも出る。フォーカスは奪わない</span>
+<span class="k">let</span> panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: <span class="k">false</span>)
+panel.level = .screenSaver
+panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+panel.isOpaque = <span class="k">false</span>; panel.backgroundColor = .clear; panel.hasShadow = <span class="k">false</span>
+panel.sharingType = .none                                   <span class="c">// 画面共有・収録に映さない</span>
+
+<span class="c">// 的: 何を受け取るか</span>
+catchView.registerForDraggedTypes([.fileURL, .string])
+
+<span class="c">// 投げられたウインドウを仕舞う（アクセシビリティ権限）</span>
+<span class="k">let</span> app = AXUIElementCreateApplication(pid)
+<span class="k">var</span> win: CFTypeRef?
+AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute <span class="k">as</span> CFString, &amp;win)
+AXUIElementSetAttributeValue(win <span class="k">as!</span> AXUIElement, kAXMinimizedAttribute <span class="k">as</span> CFString, kCFBooleanTrue)</code></pre>
+    <ul class="bul">
+      <li><b>スラム。</b> <code>NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved)</code> で直近 3 点の速度を取り、上端中央の矩形に入った瞬間の上向き速度が閾値を超えたら発火。</li>
+      <li><b>ウインドウの投げ込み。</b> 左ドラッグ中にカーソルが的に入って離されたら、直前までフォーカスされていたウインドウを仕舞う。移動が無かったときは何もしない。</li>
+      <li><b>ポケットのカード。</b> 別の NSPanel。ノッチの下 6pt に出し、同じ collectionBehavior。閉じるときは上に吸い込む。</li>
+      <li><b>Halo。</b> ノッチの輪郭を Path にして stroke。状態は enum 一つ。CLI からは URL スキーム <code>catch://halo?state=build</code> で変えられるようにする。</li>
+      <li><b>マイク使用検知。</b> CoreAudio の <code>kAudioDevicePropertyDeviceIsRunningSomewhere</code>。権限不要。ミュートは入力スコープの音量を 0 に。</li>
+      <li><b>権限。</b> Toss はアクセシビリティ（ウインドウ用）だけ。Eyeline を足すときにマイク、音声認識、カレンダー。</li>
+      <li><b>参考 OSS。</b> <a href="https://github.com/MrKai77/DynamicNotchKit" target="_blank" rel="noopener">DynamicNotchKit</a>（矩形の土台だけ借りる）、<a href="https://github.com/Lakr233/NotchDrop" target="_blank" rel="noopener">NotchDrop</a>（ドロップの実装例）。</li>
+      <li><b>配布。</b> Developer ID と Notarization で直販。アクセシビリティとグローバル監視は sandbox と相性が悪く、App Store は後回し。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Next</div>
+  <h2>次の一手</h2>
+  <ol class="steps">
+    <li><b>半日のスパイク</b>ノッチの上に「開かない」パネルを置き、ファイルを投げて受け取る。ここで「呑み込む」動きを作り、気持ちよさの基準を決める。</li>
+    <li><b>スラムとポケット</b>速度判定とカード。自分で 1 日使って、誤爆と空振りの回数を数える。閾値はここで決める。</li>
+    <li><b>ウインドウを仕舞う</b>Accessibility で最小化と復帰。Dock を隠して 1 週間使う。ここまでで「売れる形」になる。</li>
+  </ol>
+</section>
+
+<section id="more">
+  <div class="eyebrow">More</div>
+  <h2>さらに外す: 追加の 10 案</h2>
+  <p class="note">ノッチの「位置」以外の性質から出した案。時間の流れ、センサーとしてのカメラとマイク、物が消えて後ろを通る「穴」、macOS にない小さな手応え。点は独自性 / 有用性 / 作りやすさ。</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>角度</th><th>案</th><th>一言</th><th>点</th></tr></thead>
+      <tbody>
+        <tr><td class="was">時間</td><td class="k">Horizon</td><td>ノッチを「今」にする。予定の点が右の翼から近づき、ノッチに触れた瞬間が開始時刻。過ぎた予定は左へ去る。文字なし</td><td class="k">5 / 4 / 4</td></tr>
+        <tr><td class="was">センサー</td><td class="k">Unmute</td><td>ミュート中に喋ると縁が赤く点滅する。自分がミュートのスイッチになれば、状態は確実に分かる</td><td class="k">5 / 5 / 3</td></tr>
+        <tr><td class="was">センサー</td><td class="k">Posture</td><td>カメラで顔の位置と大きさを見て、近づきすぎや猫背で縁が琥珀色に。録画も送信もしない</td><td class="k">4 / 4 / 3</td></tr>
+        <tr><td class="was">センサー</td><td class="k">Lamp</td><td>会議中、ノッチの周りの帯を柔らかく白くして顔を照らす。カメラの真横なので目に光が入る</td><td class="k">4 / 4 / 5</td></tr>
+        <tr><td class="was">穴</td><td class="k">Marquee</td><td>曲名や株価や通知が右の翼からノッチの裏へ消え、左から出てくる。ノッチが物に見える</td><td class="k">3 / 3 / 5</td></tr>
+        <tr><td class="was">穴</td><td class="k">Vault</td><td>穴に落としたファイルは暗号化されて見えなくなる。Touch ID で呼び戻す。Toss の兄弟</td><td class="k">4 / 3 / 3</td></tr>
+        <tr><td class="was">手応え</td><td class="k">Copied</td><td>⌘C の瞬間、翼にコピーした物の切れ端が 2 秒だけ出る。macOS にはこの手応えがない</td><td class="k">4 / 5 / 5</td></tr>
+        <tr><td class="was">手応え</td><td class="k">Spaces</td><td>翼にデスクトップの点。今いる場所が明るく、クリックで移動。macOS には表示がない</td><td class="k">4 / 4 / 2</td></tr>
+        <tr><td class="was">チーム</td><td class="k">Beacon</td><td>自分の状態を縁の色で出し、チームメイトの状態を翼の点で見る。Slack の状態より速く、静か</td><td class="k">4 / 3 / 2</td></tr>
+        <tr><td class="was">遊び</td><td class="k">Hurdle</td><td>メニューバーを走るランナーがノッチを跳び越える。Space でジャンプ。ビルド待ちの 30 秒用</td><td class="k">3 / 1 / 4</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note" style="margin-top:14px">市場の合図: macOS 26 から iPhone の Live Activity がメニューバーに出る。Island 系はさらに苦しくなり、Apple がやらないセンサー系に余地が残る。候補として残すなら Unmute、Copied、Horizon。Copied と Marquee と Vault は Toss に同居でき、Unmute と Posture と Lamp は Eyeline の家族になる。</p>
+</section>
+
+<section>
+  <div class="eyebrow">Appendix · Facts</div>
+  <h2>ノッチの事実</h2>
+  <dl class="facts">
+    <div class="fact"><dt>サイズ</dt><dd class="big">約 200 × 32 pt</dd><dd>機種で違う。<code>NSScreen.safeAreaInsets.top</code> と <code>auxiliaryTopLeftArea / RightArea</code> から実行時に求める。</dd></div>
+    <div class="fact"><dt>画素</dt><dd class="big">中には描けない</dd><dd>ノッチの内側に画素はない。描けるのは左右と下。黒い形を広げて「ノッチが伸びた」ように見せるのが既存アプリ共通の手口。</dd></div>
+    <div class="fact"><dt>位置</dt><dd class="big">常に同じ場所</dd><dd>画面最上部の中央。どのアプリの上でも、フルスクリーン中でも、視界の同じ位置にある。カーソルにとっては高さ無限の的。</dd></div>
+    <div class="fact"><dt>中身</dt><dd class="big">カメラとマイク</dd><dd>FaceTime カメラ、マイク、使用中 LED がここにある。つまり「カメラ目線の先」がノッチ。</dd></div>
+    <div class="fact"><dt>非搭載 Mac</dt><dd class="big">上端中央は空いている</dd><dd>Mac mini / Studio / 外部ディスプレイでも、メニューバーの中央は空白。同じ場所を的にすれば同じ操作が成り立つ。</dd></div>
+  </dl>
+</section>
+
+<section>
+  <div class="eyebrow">Appendix · Landscape</div>
+  <h2>すでにあるもの</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>アプリ</th><th>主な機能</th><th>形態</th></tr></thead>
+      <tbody>
+        <tr><td class="k">NotchNook</td><td>再生中の曲、ファイル棚、カレンダー、ミラー</td><td class="price">有料</td></tr>
+        <tr><td class="k">boring.notch</td><td>再生中の曲、棚、カレンダー、音量と明るさの HUD</td><td class="price">無料・OSS</td></tr>
+        <tr><td class="k">NotchDrop</td><td>ファイル棚、AirDrop への送り口</td><td class="price">無料・OSS</td></tr>
+        <tr><td class="k">Alcove</td><td>再生中の曲、バッテリー、通知風の HUD</td><td class="price">有料</td></tr>
+        <tr><td class="k">TopNotch</td><td>メニューバーを黒くしてノッチを隠す</td><td class="price">無料</td></tr>
+        <tr><td class="k">Notchmeister</td><td>光る、目が動く、雪が降る。おもちゃ</td><td class="price">無料</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note" style="margin-top:14px">どれも黒い島がホバーで伸び、中身は再生中と棚と HUD。この型を外すのが上の 3 案。</p>
+</section>
+
+<section id="concepts">
+  <div class="eyebrow">Appendix · First pass</div>
+  <h2>最初の 7 案</h2>
+  <p class="note">「ノッチを開く」前提で考えた最初の案。比較用に残す。点は 5 段階。独自性は「既存アプリと被らないか」、有用性は「毎日使うか」、作りやすさは「1 人で MVP まで行けるか」。</p>
+  <div class="cards">
+    <article class="card wide">
+      <div class="ch"><span class="badge">改案あり</span><h3>Eyeline</h3></div>
+      <p class="tag-line">カメラの真下に原稿とメモを出す。読んでいるだけで、カメラ目線になる。</p>
+      <div class="grid2">
+        <dl class="kv">
+          <dt>誰に</dt><dd>リモート会議の多い人、収録・配信者、登壇者、オンライン授業</dd>
+          <dt>なぜノッチ</dt><dd>ノッチ＝カメラの位置。ここに視線を集めれば、相手には目を合わせているように見える</dd>
+          <dt>技術</dt><dd>Speech（声に追従）、EventKit（次の会議）、CoreAudio（マイク検知・ミュート）、<code>sharingType = .none</code></dd>
+        </dl>
+        <p class="verdict"><b>価値の発想は残す。</b> ただし最初の案はホバーで大きなパネルが伸びる「ノッチアプリの型」のままだった。上の Eyeline 改で、形と操作を外した。</p>
+      </div>
+      <div class="scores"><span>独自性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></i></span><span>有用性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span><span>作りやすさ <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span></div>
+      <div class="cfoot"><span class="hint">改案は上の「ノッチアプリの型を外す」</span><button type="button" class="btn" data-go="eyeline2">改案をシミュレータで見る</button></div>
+    </article>
+    <article class="card">
+      <div class="ch"><span class="badge">王道</span><h3>Island</h3></div>
+      <p class="tag-line">iPhone の Dynamic Island を Mac に。再生中の曲、ファイルの一時置き場、音量 HUD。</p>
+      <dl class="kv"><dt>誰に</dt><dd>全員</dd><dt>なぜノッチ</dt><dd>iPhone で学習済みのメタファーをそのまま使える</dd><dt>技術</dt><dd>再生中の情報は私的 API（MediaRemote）頼みで、macOS 15.4 以降は取得が不安定</dd></dl>
+      <p class="verdict"><b>無料の良作が既にある。</b> 単体では戦えない。</p>
+      <div class="scores"><span>独自性 <i class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></i></span><span>有用性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span><span>作りやすさ <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span></div>
+      <div class="cfoot"><span></span><button type="button" class="btn" data-go="island">シミュレータで見る</button></div>
+    </article>
+    <article class="card">
+      <div class="ch"><span class="badge">開発者</span><h3>Activities</h3></div>
+      <p class="tag-line">ビルド、テスト、CI、ダウンロード、AI エージェントの進捗をノッチに集約する。</p>
+      <dl class="kv"><dt>誰に</dt><dd>開発者。長い処理を待ちながら別のことをする人</dd><dt>なぜノッチ</dt><dd>どのアプリの上でも同じ場所で進捗が見える</dd><dt>技術</dt><dd><code>notch</code> CLI から UNIX ソケットか URL スキームで送る</dd></dl>
+      <p class="verdict"><b>自分用には最高。</b> Halo の「ビルド」状態として吸収できる。</p>
+      <div class="scores"><span>独自性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span><span>有用性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span><span>作りやすさ <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></i></span></div>
+      <div class="cfoot"><span></span><button type="button" class="btn" data-go="activities">シミュレータで見る</button></div>
+    </article>
+    <article class="card">
+      <div class="ch"><span class="badge">差別化</span><h3>Mixer</h3></div>
+      <p class="tag-line">アプリごとの音量をノッチで調整。会議の音を下げて音楽は残す。</p>
+      <dl class="kv"><dt>誰に</dt><dd>音楽を流しながら会議や作業をする人</dd><dt>なぜノッチ</dt><dd>音量操作は「一瞬出して、すぐ消える」UI が合う</dd><dt>技術</dt><dd>CoreAudio のプロセスタップ（macOS 14.2 以降）でアプリの音を取り込み、音量を変えて出し直す</dd></dl>
+      <p class="verdict"><b>Island と同じ入口から一歩出られる。</b> 実装は骨太。</p>
+      <div class="scores"><span>独自性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></i></span><span>有用性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span><span>作りやすさ <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></i></span></div>
+      <div class="cfoot"><span></span><button type="button" class="btn" data-go="mixer">シミュレータで見る</button></div>
+    </article>
+    <article class="card">
+      <div class="ch"><span class="badge">小粒</span><h3>Capture</h3></div>
+      <p class="tag-line">ホットキーでノッチが入力欄になる。一行書いて Enter、リマインダーやメモへ。</p>
+      <dl class="kv"><dt>誰に</dt><dd>思いついたことをすぐ逃がしたい人</dd><dt>なぜノッチ</dt><dd>ウインドウを出さず、視線を動かさずに書ける</dd><dt>技術</dt><dd>EventKit。メモは AppleScript、Obsidian は URL スキーム</dd></dl>
+      <p class="verdict"><b>Raycast や Drafts と正面衝突。</b> Toss の「テキストを投げる」で代替できる。</p>
+      <div class="scores"><span>独自性 <i class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></i></span><span>有用性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span><span>作りやすさ <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></i></span></div>
+      <div class="cfoot"><span></span><button type="button" class="btn" data-go="capture">シミュレータで見る</button></div>
+    </article>
+    <article class="card">
+      <div class="ch"><span class="badge">小粒</span><h3>Mode</h3></div>
+      <p class="tag-line">「あ / A」「集中モード」「VPN」。切り替えた瞬間だけノッチが広がって教える。</p>
+      <dl class="kv"><dt>誰に</dt><dd>日本語入力ユーザー、Focus モードを使い分ける人</dd><dt>なぜノッチ</dt><dd>標準の表示は右上の小さなアイコンと、カーソル横の一瞬のポップアップだけ</dd><dt>技術</dt><dd>入力ソースは TIS の変更通知。VPN は <code>scutil --nc list</code> のポーリング</dd></dl>
+      <p class="verdict"><b>単体では小粒。</b> Halo の色で代替できる。</p>
+      <div class="scores"><span>独自性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></i></span><span>有用性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></i></span><span>作りやすさ <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span></div>
+      <div class="cfoot"><span></span><button type="button" class="btn" data-go="mode">シミュレータで見る</button></div>
+    </article>
+    <article class="card">
+      <div class="ch"><span class="badge">遊び</span><h3>Pet</h3></div>
+      <p class="tag-line">ノッチの下から目だけ覗く生き物。カーソルを目で追い、ビルドが通ると喜ぶ。</p>
+      <dl class="kv"><dt>誰に</dt><dd>楽しみたい人、SNS で広めたい人</dd><dt>なぜノッチ</dt><dd>黒い穴は、生き物の住処として完璧</dd><dt>技術</dt><dd>ほぼ描画だけ。カーソルは <code>NSEvent</code> のグローバル監視</dd></dl>
+      <p class="verdict"><b>実用ゼロ、拡散力は高い。</b> Toss が物を呑み込む演出に、この生き物を使う手はある。</p>
+      <div class="scores"><span>独自性 <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></i></span><span>有用性 <i class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></i></span><span>作りやすさ <i class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></i></span></div>
+      <div class="cfoot"><span></span><button type="button" class="btn" data-go="pet">シミュレータで見る</button></div>
+    </article>
+  </div>
+  <p class="note others">検討して外した案: システム HUD（iStat Menus や Stats が強い）、クリップボード履歴（Raycast に内蔵）、AirPods のバッテリー（非公開 API 依存）、画面収録のコントロール（標準のコントロールセンターで足りる）。</p>
+</section>
+
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var notch = $('notch'), nbody = $('nbody'), frame = $('frame'), stage = $('stage');
+  var chips = [].slice.call(document.querySelectorAll('#chips .chip'));
+  var sceneEls = [].slice.call(document.querySelectorAll('.scene'));
+  var sceneIds = sceneEls.map(function(s){ return s.dataset.scene; });
+  var SCENES = {
+    halo:     { hover:false, ctl:'ctl-halo',     hint:'ノッチをクリックすると状態が順に変わる。ホバーでは何も起きない。' },
+    catch:    { hover:false, ctl:'ctl-catch',    hint:'ノッチにカーソルを勢いよく当てるとポケットが開く。ゆっくり乗せても何も起きない。' },
+    eyeline2: { hover:false, ctl:'ctl-eyeline2', hint:'マイクが入ると縁が緑に光る。原稿は ⌥Space かクリックで出す。' },
+    island:{hover:true}, activities:{hover:true}, capture:{hover:true}, mode:{hover:true}, mixer:{hover:true}, pet:{hover:true}
+  };
+  var LEGACY_HINT = 'ノッチにホバーで開く。クリックで固定。';
+  var scale = 1, pinned = false, hover = false;
+
+  function cur(){ return notch.dataset.scene; }
+  function isNew(id){ return !SCENES[id].hover; }
+  function fit(){
+    scale = Math.min(1, frame.clientWidth / 900);
+    stage.style.transform = 'scale(' + scale + ')';
+    frame.style.height = Math.round(300 * scale) + 'px';
+  }
+  if (window.ResizeObserver) { new ResizeObserver(fit).observe(frame); }
+  window.addEventListener('resize', fit);
+  fit();
+
+  function render(){
+    var open = SCENES[cur()].hover && (pinned || hover);
+    notch.classList.toggle('open', open);
+    $('pin-btn').textContent = pinned ? '閉じる' : '展開して固定';
+  }
+  function setScene(id){
+    if (sceneIds.indexOf(id) < 0) return;
+    closeCards();
+    notch.dataset.scene = id; stage.dataset.scene = id;
+    sceneEls.forEach(function(s){ s.classList.toggle('active', s.dataset.scene === id); });
+    chips.forEach(function(c){ c.classList.toggle('on', c.dataset.scene === id); });
+    ['ctl-halo','ctl-catch','ctl-eyeline2','ctl-legacy'].forEach(function(c){ $(c).hidden = true; });
+    $(SCENES[id].ctl || 'ctl-legacy').hidden = false;
+    $('scene-hint').textContent = SCENES[id].hint || LEGACY_HINT;
+    var nn = $('nn-toggle');
+    nn.disabled = !isNew(id);
+    $('nn-label').classList.toggle('dis', !isNew(id));
+    if (!isNew(id)) { nn.checked = false; stage.classList.remove('nonotch'); }
+    if (id === 'halo') setHalo(haloState);
+    else if (id === 'eyeline2') setHalo(micOn ? 'mic' : 'idle');
+    else setHalo('idle');
+    if (id === 'activities') startBuild(); else stopBuild();
+    render();
+  }
+
+  /* ---------- halo ---------- */
+  var HALO = ['idle','mic','rec','focus','build','notify'];
+  var haloState = 'idle', haloTimer = null, fuseTimer = null;
+  var hp = [$('hp1'), $('hp2')];
+  function clearHaloTimers(){ clearTimeout(haloTimer); haloTimer = null; clearInterval(fuseTimer); fuseTimer = null; }
+  function applyHaloClass(st){
+    HALO.concat(['done']).forEach(function(s){ notch.classList.remove('h-' + s); });
+    hp.forEach(function(p){ p.removeAttribute('stroke-dasharray'); p.removeAttribute('stroke-dashoffset'); });
+    if (st !== 'idle') notch.classList.add('h-' + st);
+  }
+  function backToIdle(delay){
+    haloTimer = setTimeout(function(){ if (cur() === 'halo') { haloState = 'idle'; setHalo('idle'); syncHaloBtns(); } }, delay);
+  }
+  function setHalo(st){
+    clearHaloTimers();
+    applyHaloClass(st);
+    if (st === 'focus') {
+      var fuse = 100;
+      var paint = function(){ hp.forEach(function(p){ p.setAttribute('stroke-dasharray', fuse + ' ' + (100 - fuse)); p.setAttribute('stroke-dashoffset', String(fuse / 2 - 50)); }); };
+      paint();
+      fuseTimer = setInterval(function(){
+        fuse = Math.max(0, fuse - 0.5); paint();
+        if (fuse <= 0) { clearInterval(fuseTimer); fuseTimer = null; applyHaloClass('done'); backToIdle(1400); }
+      }, 100);
+    } else if (st === 'build') {
+      haloTimer = setTimeout(function(){ applyHaloClass('done'); backToIdle(1400); }, 5000);
+    } else if (st === 'notify') {
+      backToIdle(1000);
+    }
+  }
+  var haloBtns = [].slice.call(document.querySelectorAll('[data-halo]'));
+  function syncHaloBtns(){ haloBtns.forEach(function(b){ b.classList.toggle('on', b.dataset.halo === haloState); }); }
+  haloBtns.forEach(function(b){ b.addEventListener('click', function(){ haloState = b.dataset.halo; setHalo(haloState); syncHaloBtns(); }); });
+
+  /* ---------- catch ---------- */
+  var pocket = [];
+  var throwables = { win: $('win'), file: $('tw-file'), text: $('tw-text') };
+  var META = {
+    win:  { title:'Safari', sub:'仕舞ったウインドウ', g:'S' },
+    file: { title:'report.pdf', sub:'ファイル · 2.3 MB', g:'F' },
+    text: { title:'「画面の上端は、カーソルにとって…」', sub:'テキスト · 25 文字', g:'T' }
+  };
+  var drag = null, pocketOpen = false, slamCooldown = 0;
+  function notchRect(){ return notch.getBoundingClientRect(); }
+  function overNotch(e){
+    var r = notchRect();
+    return e.clientX >= r.left - 16 && e.clientX <= r.right + 16 && e.clientY <= r.bottom + 14 * scale && e.clientY >= r.top - 80;
+  }
+  function onDown(e){
+    if (cur() !== 'catch') return;
+    if (e.button !== undefined && e.button !== 0) return;
+    var el = e.currentTarget;
+    drag = { el: el, sx: e.clientX, sy: e.clientY, moved: false };
+    el.classList.add('dragging');
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  }
+  function onMove(e){
+    if (!drag || drag.el !== e.currentTarget) return;
+    var dx = (e.clientX - drag.sx) / scale, dy = (e.clientY - drag.sy) / scale;
+    if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+    drag.el.style.translate = dx + 'px ' + dy + 'px';
+  }
+  function onUp(e){
+    if (!drag || drag.el !== e.currentTarget) return;
+    var d = drag; drag = null;
+    d.el.classList.remove('dragging');
+    if (d.moved && overNotch(e)) catchEl(d.el);
+    else d.el.style.translate = '0px 0px';
+  }
+  Object.keys(throwables).forEach(function(k){
+    var el = throwables[k];
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onUp);
+  });
+  function keyOf(el){ return el === throwables.win ? 'win' : (el === throwables.file ? 'file' : 'text'); }
+  function catchEl(el){
+    var key = keyOf(el);
+    var nr = notchRect(), er = el.getBoundingClientRect();
+    var ncx = nr.left + nr.width / 2, ncy = nr.top + 24 * scale;
+    var ecx = er.left + er.width / 2, ecy = er.top + er.height / 2;
+    var t = (el.style.translate || '0px 0px').split(' ');
+    var tx = parseFloat(t[0]) || 0, ty = parseFloat(t[1]) || 0;
+    el.style.transition = 'translate .32s cubic-bezier(.55,0,.9,.5), scale .32s cubic-bezier(.55,0,.9,.5), opacity .3s';
+    el.style.translate = (tx + (ncx - ecx) / scale) + 'px ' + (ty + (ncy - ecy) / scale) + 'px';
+    el.style.scale = '0.08'; el.style.opacity = '0';
+    setTimeout(function(){
+      el.hidden = true;
+      el.style.transition = ''; el.style.translate = '0px 0px'; el.style.scale = ''; el.style.opacity = '';
+      nbody.classList.remove('gulp'); void nbody.offsetWidth; nbody.classList.add('gulp');
+      pocket.push({ key: key });
+      renderToss();
+    }, 330);
+  }
+  function renderToss(){
+    var wins = pocket.filter(function(p){ return p.key === 'win'; });
+    var files = pocket.filter(function(p){ return p.key === 'file'; });
+    var texts = pocket.filter(function(p){ return p.key === 'text'; });
+    notch.classList.toggle('has', pocket.length > 0);
+    $('cw-l').innerHTML = wins.map(function(){ return '<span class="tabw">S</span>'; }).join('');
+    var r = '';
+    if (files.length) r += '<span class="cnt"><i class="gl"></i>' + files.length + '</span>';
+    if (texts.length) r += '<span class="cnt"><i class="gl t">T</i>' + texts.length + '</span>';
+    $('cw-r').innerHTML = r;
+    var list = $('pocket-list');
+    if (!pocket.length) { list.innerHTML = '<div class="pempty">まだ空です。机の上のものをノッチへ投げてください。</div>'; return; }
+    list.innerHTML = pocket.map(function(p, i){
+      var m = META[p.key], acts;
+      if (p.key === 'win') acts = '<button type="button" data-act="back" data-i="' + i + '">戻す</button>';
+      else if (p.key === 'file') acts = '<button type="button" data-act="do" data-done="AirDrop ✓">AirDrop</button><button type="button" data-act="do" data-done="圧縮 ✓">圧縮</button><button type="button" data-act="back" data-i="' + i + '">取り出す</button>';
+      else acts = '<button type="button" data-act="do" data-done="翻訳 ✓">翻訳</button><button type="button" data-act="do" data-done="メモ ✓">メモ</button><button type="button" data-act="back" data-i="' + i + '">取り出す</button>';
+      return '<div class="pi"><i class="pg ' + p.key + '">' + m.g + '</i><div><b>' + m.title + '</b><span>' + m.sub + '</span></div><div class="pa">' + acts + '</div></div>';
+    }).join('');
+  }
+  function bringBack(key){
+    var el = throwables[key];
+    el.hidden = false; el.classList.remove('back'); void el.offsetWidth; el.classList.add('back');
+  }
+  $('pocket-list').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.act === 'do') { b.textContent = b.dataset.done; b.classList.add('done'); return; }
+    if (b.dataset.act === 'back') {
+      var p = pocket.splice(+b.dataset.i, 1)[0];
+      bringBack(p.key); renderToss();
+      if (!pocket.length) closePocket();
+    }
+  });
+  function openPocket(){ pocketOpen = true; $('pocket').classList.add('show'); renderToss(); }
+  function closePocket(){ pocketOpen = false; $('pocket').classList.remove('show'); }
+  function togglePocket(){ if (pocketOpen) closePocket(); else openPocket(); }
+  function slam(){
+    nbody.classList.remove('gulp'); void nbody.offsetWidth; nbody.classList.add('gulp');
+    togglePocket();
+  }
+  $('pocket-close').addEventListener('click', closePocket);
+  $('pocket-btn').addEventListener('click', togglePocket);
+  $('toss-reset').addEventListener('click', function(){
+    pocket = [];
+    Object.keys(throwables).forEach(function(k){ if (throwables[k].hidden) bringBack(k); });
+    closePocket(); renderToss();
+  });
+
+  // slam: the cursor crosses the bottom edge of the notch, upward, fast
+  var p0 = null, p1 = null;
+  function slamCheck(x, y, t, exiting){
+    if (cur() !== 'catch' || drag) { p0 = null; p1 = exiting ? null : { x: x, y: y, t: t }; return; }
+    var r = notchRect(), yb = r.bottom;
+    if (p1 && t - p1.t < 160) {
+      var crossed = false, xc = 0, v = 0;
+      if (!exiting) {
+        if (p1.y > yb && y <= yb) { v = (p1.y - y) / (t - p1.t); xc = p1.x + (x - p1.x) * ((p1.y - yb) / (p1.y - y)); crossed = true; }
+      } else if (p0 && p1.y > yb && p1.y - yb < 260 * scale && p1.y < p0.y) {
+        v = (p0.y - p1.y) / (p1.t - p0.t); xc = p1.x + (p1.x - p0.x) * ((p1.y - yb) / (p0.y - p1.y)); crossed = true;
+      }
+      if (crossed && v > 1.0 && xc >= r.left - 24 && xc <= r.right + 24 && t > slamCooldown) { slamCooldown = t + 700; slam(); }
+    }
+    if (exiting) { p0 = null; p1 = null; } else { p0 = p1; p1 = { x: x, y: y, t: t }; }
+  }
+  document.addEventListener('pointermove', function(e){ if (e.pointerType === 'mouse') slamCheck(e.clientX, e.clientY, performance.now(), false); });
+  document.addEventListener('mouseout', function(e){ if (!e.relatedTarget) slamCheck(0, 0, performance.now(), true); });
+
+  /* ---------- eyeline rev ---------- */
+  var micOn = true, pcardOpen = false;
+  function openPcard(){ pcardOpen = true; $('pcard').classList.add('show'); }
+  function closePcard(){ pcardOpen = false; $('pcard').classList.remove('show'); }
+  function togglePcard(){ if (pcardOpen) closePcard(); else openPcard(); }
+  function closeCards(){ closePocket(); closePcard(); }
+  $('pcard-btn').addEventListener('click', togglePcard);
+  $('mute2').addEventListener('click', function(){
+    micOn = !micOn;
+    $('mute2-label').textContent = micOn ? 'ミュート' : 'ミュート解除';
+    $('mute2').classList.toggle('off', !micOn);
+    setHalo(micOn ? 'mic' : 'idle');
+  });
+
+  /* ---------- notch pointer behaviour ---------- */
+  notch.addEventListener('mouseenter', function(){ hover = true; render(); });
+  notch.addEventListener('mouseleave', function(){ hover = false; render(); });
+  notch.addEventListener('click', function(e){
+    if (e.target.closest('input,button,a,label')) return;
+    var id = cur();
+    if (id === 'halo') { haloState = HALO[(HALO.indexOf(haloState) + 1) % HALO.length]; setHalo(haloState); syncHaloBtns(); }
+    else if (id === 'eyeline2') { togglePcard(); }
+    else if (id === 'catch') { /* nothing happens on a plain click: that is the point */ }
+    else { pinned = !pinned; render(); }
+  });
+  $('pin-btn').addEventListener('click', function(){ pinned = !pinned; render(); });
+  chips.forEach(function(c){ c.addEventListener('click', function(){ setScene(c.dataset.scene); }); });
+  [].forEach.call(document.querySelectorAll('[data-go]'), function(b){
+    b.addEventListener('click', function(){
+      setScene(b.dataset.go);
+      if (!isNew(b.dataset.go)) { pinned = true; render(); }
+      else if (b.dataset.go === 'eyeline2') openPcard();
+      $('sim').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') { closeCards(); return; }
+    if (e.altKey && e.code === 'Space') {
+      if (cur() === 'catch') { e.preventDefault(); togglePocket(); }
+      else if (cur() === 'eyeline2') { e.preventDefault(); togglePcard(); }
+    }
+  });
+  $('hw-toggle').addEventListener('change', function(e){ $('hw').hidden = !e.target.checked; });
+  $('nn-toggle').addEventListener('change', function(e){ stage.classList.toggle('nonotch', e.target.checked); });
+
+  /* ---------- first-pass scenes ---------- */
+  var buildTimer = null;
+  function stopBuild(){ if (buildTimer) { clearInterval(buildTimer); buildTimer = null; } }
+  function startBuild(){
+    stopBuild();
+    var p = 42, bar = $('xc-bar'), st = $('xc-status'), row = $('act-xc');
+    var rings = [$('ring'), $('ring2')], txts = [$('ring-txt'), $('ring-txt2')];
+    row.classList.remove('done');
+    function paint(){
+      bar.style.width = p + '%';
+      rings.forEach(function(r){ r.style.setProperty('--p', p); });
+      txts.forEach(function(t){ t.textContent = p + '%'; });
+      st.textContent = p < 100 ? 'Compiling Swift sources · ' + p + '%' : 'Build Succeeded · 1分48秒';
+      if (p >= 100) { row.classList.add('done'); stopBuild(); }
+    }
+    paint();
+    buildTimer = setInterval(function(){ p = Math.min(100, p + 1); paint(); }, 160);
+  }
+  var dest = 'リマインダー', toastTimer = null;
+  [].forEach.call(document.querySelectorAll('.chipn'), function(c){
+    c.addEventListener('click', function(){
+      dest = c.dataset.dest;
+      [].forEach.call(document.querySelectorAll('.chipn'), function(x){ x.classList.toggle('on', x === c); });
+      $('capture-input').focus();
+    });
+  });
+  $('capture-form').addEventListener('submit', function(e){
+    e.preventDefault();
+    var input = $('capture-input');
+    if (!input.value.trim()) return;
+    var toast = $('capture-toast');
+    toast.textContent = dest + 'に追加しました';
+    toast.hidden = false; input.value = '';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.hidden = true; }, 1600);
+  });
+  var ja = true;
+  $('ime-toggle').addEventListener('click', function(){
+    ja = !ja;
+    $('ime-open').textContent = ja ? 'あ' : 'A';
+    $('ime-closed').textContent = ja ? 'あ' : 'A';
+    $('ime-label').textContent = ja ? '日本語 ひらがな' : '英字 ABC';
+  });
+  [].forEach.call(document.querySelectorAll('.mx input[type=range]'), function(r){
+    r.addEventListener('input', function(){ r.parentElement.querySelector('.val').textContent = r.value; });
+  });
+  var eyes = [].slice.call(document.querySelectorAll('.eye'));
+  document.addEventListener('mousemove', function(e){
+    if (cur() !== 'pet') return;
+    eyes.forEach(function(eye){
+      var r = eye.getBoundingClientRect(); if (!r.width) return;
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var dx = e.clientX - cx, dy = e.clientY - cy;
+      var d = Math.min(1, Math.hypot(dx, dy) / 90), a = Math.atan2(dy, dx);
+      var m = eye.classList.contains('lg') ? 5 : 3;
+      eye.firstElementChild.style.transform = 'translate(' + (Math.cos(a) * d * m).toFixed(1) + 'px,' + (Math.sin(a) * d * m).toFixed(1) + 'px)';
+    });
+  });
+
+  /* ---------- boot ---------- */
+  renderToss();
+  syncHaloBtns();
+  var h = (location.hash || '').slice(1);
+  setScene(sceneIds.indexOf(h) >= 0 ? h : 'catch');
+})();
+</script>

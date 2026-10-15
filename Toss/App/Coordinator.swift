@@ -1,0 +1,200 @@
+import AppKit
+import TossCore
+
+/// アプリの配線。ノッチのパネル、ポケット、スラム、ホットキー、住人の時計をここで結ぶ。
+@MainActor
+final class Coordinator {
+    let notchModel = NotchModel()
+    let pocketModel: PocketModel
+    private let store: PocketStore
+    private var notchPanel: NotchPanel?
+    private var pocketPanel: PocketPanel?
+    private var slam: SlamMonitor?
+    private var hotKey: HotKey?
+    private var copyHotKey: HotKey?
+    private var geometry: NotchGeometry?
+    private var residentTimer: Timer?
+    private var understander: any Understander = NoUnderstander()
+
+    init() {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Toss", isDirectory: true)
+        store = PocketStore(url: dir.appendingPathComponent("pocket.json"))
+        pocketModel = PocketModel()
+    }
+
+    func start() {
+        understander = FoundationModelsUnderstander.makeIfAvailable() ?? NoUnderstander()
+        layout()
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.layout() }
+        }
+        hotKey = HotKey(keyCode: HotKey.space, modifiers: HotKey.controlOption) { [weak self] in self?.togglePocket() }
+        copyHotKey = HotKey(keyCode: HotKey.v, modifiers: HotKey.controlOption, id: 2) { [weak self] in self?.copyFirst() }
+        pocketModel.onAction = { [weak self] item, destination in self?.run(destination, on: item) }
+        Task { await reload() }
+        residentTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tickResident() }
+        }
+    }
+
+    // MARK: 配置
+
+    private func layout() {
+        guard let screen = NotchGeometry.builtInScreen() else { return }
+        let geometry = NotchGeometry(screen: screen)
+        self.geometry = geometry
+        notchModel.hardwareWidth = geometry.notchRect.width
+        notchModel.hardwareHeight = geometry.notchRect.height
+        notchModel.hasNotch = geometry.hasNotch
+
+        let frame = geometry.panelFrame
+        if let panel = notchPanel {
+            panel.setFrame(frame, display: true)
+        } else {
+            let panel = NotchPanel(frame: frame)
+            let drop = DropCatcherView(frame: NSRect(origin: .zero, size: frame.size))
+            drop.onEnter = { [weak self] in self?.notchModel.armed = true }
+            drop.onExit = { [weak self] in self?.notchModel.armed = false }
+            drop.onDrop = { [weak self] dropped in self?.receive(dropped) }
+            drop.onClick = { [weak self] in self?.togglePocket() }
+            drop.host(NotchView(model: notchModel))
+            panel.contentView = drop
+            panel.orderFrontRegardless()
+            notchPanel = panel
+        }
+
+        let pocketFrame = NotchGeometry.pocketFrame(below: geometry.notchRect, width: 470, height: 320)
+        if let pocket = pocketPanel {
+            pocket.setFrame(pocketFrame, display: true)
+        } else {
+            let pocket = PocketPanel(frame: pocketFrame)
+            pocket.host(PocketView(model: pocketModel))
+            pocket.onClose = { [weak self] in self?.closePocket() }
+            pocketPanel = pocket
+        }
+
+        let target = SlamDetector.Target(minX: geometry.notchRect.minX, maxX: geometry.notchRect.maxX, bottomY: geometry.notchRect.minY)
+        if let slam {
+            slam.target = target
+        } else {
+            let monitor = SlamMonitor(target: target) { [weak self] in self?.togglePocket() }
+            monitor.onMove = { [weak self] point in self?.cursorMoved(to: point) }
+            monitor.start()
+            slam = monitor
+        }
+        slam?.enabled = AppSettings.slam.threshold != nil
+    }
+
+    // MARK: 受け取り
+
+    private func receive(_ dropped: [DropCatcherView.Dropped]) {
+        var items: [Item] = []
+        for d in dropped {
+            switch d {
+            case .text(let s):
+                if let item = Item.text(s) { items.append(item) }
+            case .url(let u):
+                items.append(Item.url(u))
+            case .fileURL(let u):
+                let size = (try? FileManager.default.attributesOfItem(atPath: u.path)[.size] as? Int64) ?? nil
+                items.append(Item.file(path: u.path, byteCount: size))
+            }
+        }
+        guard !items.isEmpty else { return }
+        notchModel.armed = false
+        notchModel.gulp()
+        notchModel.flashHalo()
+        Task {
+            var pocket = await store.snapshot()
+            for item in items { pocket = await store.add(item) }
+            pocketModel.apply(pocket)
+            updateWings(pocket)
+            for item in items { await understand(item) }
+        }
+    }
+
+    private func understand(_ item: Item) async {
+        notchModel.thinking += 1
+        defer { notchModel.thinking -= 1 }
+        guard let result = try? await understander.understand(item) else { return }
+        var updated = item
+        updated.understanding = result
+        let pocket = await store.update(updated)
+        pocketModel.apply(pocket)
+    }
+
+    private func reload() async {
+        let pocket = await store.purge()
+        pocketModel.apply(pocket)
+        updateWings(pocket)
+    }
+
+    private func updateWings(_ pocket: Pocket) {
+        let recent = pocket.recent
+        notchModel.textCount = recent.filter { $0.kind == .text || $0.kind == .url }.count
+        notchModel.fileCount = recent.filter { $0.kind == .file || $0.kind == .image }.count
+        notchModel.showGlyphs = AppSettings.glyphs
+    }
+
+    // MARK: ポケット
+
+    func togglePocket() {
+        guard let pocketPanel else { return }
+        if pocketPanel.isShown { closePocket() } else { openPocket() }
+    }
+
+    private func openPocket() {
+        guard let pocketPanel, let geometry else { return }
+        notchModel.residentVisible = false
+        pocketPanel.setFrame(NotchGeometry.pocketFrame(below: geometry.notchRect, width: 470, height: 320), display: false)
+        pocketPanel.show()
+    }
+
+    private func closePocket() {
+        pocketPanel?.hide()
+    }
+
+    private func copyFirst() {
+        guard let first = pocketModel.items.first else { return }
+        run(Destinations.copy, on: first)
+    }
+
+    private func run(_ destination: Destination, on item: Item) {
+        Task {
+            let outcome = await DestinationRunner.run(destination, on: item)
+            var pocket = await store.pressed(destination: destination.id)
+            switch outcome {
+            case .removed:
+                pocket = await store.remove(id: item.id)
+            case .produced(let newItem, _):
+                pocket = await store.add(newItem)
+            case .done, .unavailable:
+                break
+            }
+            pocketModel.apply(pocket)
+            pocketModel.toast = outcome.message
+            updateWings(pocket)
+        }
+    }
+
+    // MARK: 住人
+
+    private func tickResident() {
+        guard AppSettings.resident, !(pocketPanel?.isShown ?? false) else {
+            notchModel.residentVisible = false
+            return
+        }
+        let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved)
+        notchModel.residentVisible = idle >= AppSettings.residentIdleSeconds
+    }
+
+    private func cursorMoved(to point: NSPoint) {
+        guard notchModel.residentVisible, let geometry else { return }
+        let center = NSPoint(x: geometry.notchRect.midX, y: geometry.notchRect.minY)
+        let dx = point.x - center.x, dy = point.y - center.y
+        let d = min(1, hypot(dx, dy) / 400)
+        let a = atan2(-dy, dx) // SwiftUI は y が下向き
+        notchModel.pupil = CGPoint(x: cos(a) * d * 3, y: sin(a) * d * 2.2)
+    }
+}

@@ -1,0 +1,27 @@
+# XcodeGen 生成物（project.yml から再生成する）
+Toss.xcodeproj/
+
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcarchive
+*.dSYM
+*.dSYM.zip
+
+# SwiftPM
+.build/
+.swiftpm/
+Packages/**/.build/
+
+# 手元だけの設定（署名チームの差し替えや秘密の値）。絶対にコミットしない
+Config/Secrets.xcconfig
+
+# 証明書・鍵
+*.p8
+*.p12
+*.cer
+*.provisionprofile
+
+# macOS
+.DS_Store

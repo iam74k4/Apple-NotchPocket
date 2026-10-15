@@ -1,0 +1,105 @@
+<title>Toss ハブ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: the one entry point. A numbered reading order with status, then the day's decisions, then the next step. */
+:root{
+  --bg:#f2f3f5; --surface:#ffffff; --surface-2:#e8eaee; --fg:#16181d; --fg-2:#5f6572; --line:#d5d8df;
+  --accent:#0d8a96; --accent-ink:#ffffff; --accent-soft:#d8eff1; --warn:#b4530a;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a; --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; --warn:#fb923c; color-scheme:dark }
+}
+:root[data-theme="dark"]{ --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a; --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; --warn:#fb923c; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto;padding-inline:20px;padding-block:44px 80px;display:flex;flex-direction:column;gap:48px}
+h1{font-size:clamp(30px,4.6vw,46px);font-weight:700;letter-spacing:-.015em;line-height:1.2;margin:10px 0 0;text-wrap:balance}
+h2{font-size:clamp(20px,2.6vw,26px);font-weight:700;letter-spacing:-.01em;margin:8px 0 0}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.lead{font-size:17px;color:var(--fg-2);max-width:38em;margin-top:14px}
+.note{color:var(--fg-2);font-size:14px;max-width:46em}
+.pages{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.pg{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0;text-decoration:none;color:inherit}
+.pg:hover{border-color:var(--accent)}
+.pg .n{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.08em}
+.pg b{display:block;font-size:16px;line-height:1.3}
+.pg span{display:block;font-size:13px;color:var(--fg-2);line-height:1.5}
+.st{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.st.now{background:var(--accent);color:var(--accent-ink)}
+.st.sub{background:var(--surface-2);color:var(--fg-2)}
+.st.old{background:transparent;border:1px solid var(--line);color:var(--fg-2)}
+.pg.old{opacity:.75}
+.bul{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px 24px}
+.bul li{font-size:14px;line-height:1.65;padding-left:14px;position:relative}
+.bul li::before{content:"";position:absolute;left:0;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.bul b{font-weight:600}
+.name{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.name div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.6}
+.name b{display:block;font-size:18px;margin-bottom:4px}
+.name .pick{border-color:var(--accent)}
+@media (max-width:600px){.name{grid-template-columns:1fr}.pg{grid-template-columns:36px 1fr}.pg .st{grid-column:2}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Toss · Hub · 2026.10.15</div>
+  <h1>Toss ハブ</h1>
+  <p class="lead">入口はここだけ。番号の順に読む。「最新 · 正」が今の決定で、「補足」は中身の詳細、「経緯」はもう更新しない。</p>
+</header>
+
+<section>
+  <div class="eyebrow">Read in order</div>
+  <h2>ページ一覧</h2>
+  <div class="pages">
+    <a class="pg" href="https://claude.ai/artifact/3TbQbn2iuVoTcF3tUptXzK" target="_blank" rel="noopener"><span class="n">01</span><div><b>Toss 仕様 v2</b><span>位置づけ、ユーザーから見た Toss、1.0 の芯、行き先、理解カード、住人、段階、検証、辛口レビューと対応。決定はすべてここ。</span></div><span class="st now">最新 · 正</span></a>
+    <a class="pg" href="https://claude.ai/artifact/NmKrnZmHyEjpNoQhq1kGUn" target="_blank" rel="noopener"><span class="n">02</span><div><b>Toss デザイン v2</b><span>ノッチの状態、ポケットのカード、住人ノムの表情、初回の案内、設定、非搭載 Mac、色と寸法と動き。実寸。</span></div><span class="st now">最新 · 正</span></a>
+    <a class="pg" href="https://claude.ai/artifact/GUokPEs1e7ct92Se3GV9Zm" target="_blank" rel="noopener"><span class="n">03</span><div><b>Toss モック v2</b><span>触れる試作。投げる、クリックで開く、理解カードが流れ込む、住人が覗く。仕様の動きの基準。</span></div><span class="st now">最新 · 正</span></a>
+    <a class="pg" href="https://claude.ai/artifact/JEfS57KRL2vztH2a6ToR95" target="_blank" rel="noopener"><span class="n">04</span><div><b>Toss 使い方 v2</b><span>6 つの場面のイメージ図と、1 日の中での使われ方。人に見せる用。</span></div><span class="st now">最新 · 正</span></a>
+    <a class="pg" href="https://claude.ai/artifact/5KbuF7xZXDpTyqzQ4Ep9Qx" target="_blank" rel="noopener"><span class="n">05</span><div><b>Toss AI 設計</b><span>Foundation Models の使い方、投げてから答えが並ぶまで、中身のコード、他サービスとの連携。仕様の補足。</span></div><span class="st sub">補足</span></a>
+    <a class="pg old" href="https://claude.ai/artifact/QBcRunTUZTobVdM8fZhHjY" target="_blank" rel="noopener"><span class="n">09</span><div><b>Toss 構想の経緯</b><span>ノッチアプリの 7 案、差別化の軸、追加の 10 案。Toss に収束するまでの記録。</span></div><span class="st old">経緯 · 更新しない</span></a>
+  </div>
+  <p class="note" style="margin-top:14px">ページの先頭に同じ帯がある。帯の番号と状態が、この一覧と一致していれば最新。</p>
+</section>
+
+<section>
+  <div class="eyebrow">Decisions · 2026.10.15</div>
+  <h2>今日までの決定</h2>
+  <ul class="bul">
+    <li><b>位置づけ。</b> Apple Intelligence に、投げる口を付ける。製品の中では AI と言わない。</li>
+    <li><b>3 つの動詞。</b> 投げる、押す（クリックとホットキー）、叩く（マウスの近道）。ホバーでは何も起きない。</li>
+    <li><b>ホットキー。</b> <code>⌃ ⌥ Space</code>。Raycast と衝突させない。</li>
+    <li><b>1.0 の行き先。</b> 貼り付け、AirDrop、画像の変換とリサイズ、zip、翻訳。見えるのは 3 つ。</li>
+    <li><b>理解カード。</b> 素の行き先を先に出し、見出しと下書きはあとから上に 1 行。下書きは 2 文まで。</li>
+    <li><b>ポケット。</b> 消さない。古い物は「過去」に沈み、30 日は戻せる。保存は暗号化。</li>
+    <li><b>Halo。</b> 3 色だけ。白の一閃、青緑の呼吸、緑のマイク。</li>
+    <li><b>住人。</b> 名前はノム。少し明るい黒の体に大きな目が 2 つ、それだけ。放置 10 分で覗き、投げると呑む。会議中と画面共有では出ない。</li>
+    <li><b>値段。</b> 買い切り 1,800 円、14 日無料。</li>
+    <li><b>検証。</b> 1 日 5 回投げるか、理解カードが 3 割押されるか、固定 50 件で正答率 8 割か。</li>
+  </ul>
+</section>
+
+<section>
+  <div class="eyebrow">Name</div>
+  <h2>名前</h2>
+  <div class="name">
+    <div class="pick"><b>Toss（決定）</b>ユーザーの動作そのもの。「トスする」は日本語でも通じ、軽く投げる、人に回す、の 2 つの意味が乗る。リポジトリは <code>Apple-Toss</code>。韓国の金融アプリ Toss と検索でぶつかるので、公開前に商標を確認する。</div>
+    <div><b>TOSS_OLD_NAME</b>アプリの動作。検索できず、Toss2 と無数のアプリに埋もれる。2026 年 10 月 15 日に Toss に決めた。文書は置き換え済み。</div>
+  </div>
+  <p class="note" style="margin-top:12px">住人の名前は「ノム」。Toss で投げて、ノムが呑む。</p>
+</section>
+
+<section>
+  <div class="eyebrow">Next</div>
+  <h2>次の一手</h2>
+  <ul class="bul">
+    <li><b>名前を確定する。</b> Toss でよければ、ページと仕様の名前を一括で置き換える。</li>
+    <li><b>リポジトリを作る。</b> <code>~/Git/Apple-Toss</code>、GitHub は private。XcodeGen と <code>Packages/TossCore</code>。</li>
+    <li><b>最初のスパイク。</b> ノッチの上に開かないパネルを出し、ファイルを投げて呑み込む。ここで「気持ちよさ」の基準を決める。</li>
+  </ul>
+</section>
+</div>

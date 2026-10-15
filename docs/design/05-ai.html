@@ -1,0 +1,266 @@
+<title>Toss AI 設計</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: a feature spec read top to bottom. Three verbs lead, then the matrix of what gets thrown and where it goes,
+   then each subsystem, then what we refuse to build and the stages. Same tokens as the concept page. */
+:root{
+  --bg:#f2f3f5; --surface:#ffffff; --surface-2:#e8eaee; --fg:#16181d; --fg-2:#5f6572; --line:#d5d8df;
+  --accent:#0d8a96; --accent-ink:#ffffff; --accent-soft:#d8eff1; --ok:#17803d; --warn:#b4530a;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a;
+    --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; --ok:#4ade80; --warn:#fb923c; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a;
+  --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; --ok:#4ade80; --warn:#fb923c; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:20px;padding-block:44px 88px;display:flex;flex-direction:column;gap:64px}
+section{min-width:0}
+h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.015em;line-height:1.2}
+h1{font-size:clamp(34px,5.4vw,54px);font-weight:700;margin-top:14px}
+h2{font-size:clamp(22px,3vw,28px);font-weight:700;margin-top:10px}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.lead{font-size:17px;color:var(--fg-2);max-width:38em;margin-top:16px}
+.note{color:var(--fg-2);font-size:14px;max-width:46em}
+code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding:1px 6px;border-radius:5px}
+kbd{font-family:var(--mono);font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--surface)}
+.tscroll{overflow-x:auto;margin-top:20px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th{text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-2);font-weight:500;padding:12px 16px;border-bottom:1px solid var(--line)}
+td{padding:11px 16px;border-top:1px solid var(--line);vertical-align:top;line-height:1.6}
+tr:first-child td{border-top:0}
+td.k{font-family:var(--mono);font-size:13px;white-space:nowrap;font-weight:500}
+td.m{color:var(--fg-2)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;padding:2px 7px;border-radius:999px;background:var(--surface-2);color:var(--fg-2);margin-left:6px;vertical-align:middle}
+.tag.mvp{background:var(--accent);color:var(--accent-ink)}
+.rules{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:22px}
+.rule{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;min-width:0}
+.rule b{display:block;font-size:15px;margin-bottom:4px}
+.rule p{font-size:13px;line-height:1.6;color:var(--fg-2)}
+@media (max-width:860px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.rules{grid-template-columns:1fr}}
+.verbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.verb{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 20px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.verb .n{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent)}
+.verb h3{font-size:24px;letter-spacing:-.01em}
+.verb ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.65}
+.verb li{margin:2px 0}
+@media (max-width:760px){.verbs{grid-template-columns:1fr}}
+.bul{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 24px}
+.bul li{font-size:14px;line-height:1.65;padding-left:14px;position:relative}
+.bul li::before{content:"";position:absolute;left:0;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.bul b{font-weight:600}
+.no li::before{background:var(--warn)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;min-width:0}
+.stage.mvp{border-color:var(--accent)}
+.stage .n{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent)}
+.stage b{display:block;font-size:16px;margin:4px 0 6px}
+.stage ul{margin:0;padding-left:16px;font-size:13px;line-height:1.6}
+.stage .w{color:var(--fg-2);font-size:12px;margin-top:8px;font-family:var(--mono)}
+@media (max-width:860px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.stages{grid-template-columns:1fr}}
+pre{font-family:var(--mono);font-size:13px;line-height:1.65;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow-x:auto;margin:18px 0 0}
+pre .c{color:var(--fg-2)}
+</style>
+<style>
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;min-width:0}
+.step .n{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent)}
+.step b{display:block;font-size:15px;margin:4px 0 4px}
+.step p{font-size:12.5px;line-height:1.6;color:var(--fg-2)}
+@media (max-width:860px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.flow{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:22px}
+.ans{font-family:var(--mono);font-size:12.5px;line-height:1.7;color:var(--fg)}
+.ans .l{color:var(--fg-2)}
+.ans .a{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin:2px 4px 2px 0;font-size:12px}
+.ans .a.on{border-color:var(--accent);color:var(--accent)}
+</style>
+
+<div class="wrap">
+
+<div class="statusbar" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--fg-2);margin-bottom:-40px"><span style="background:var(--surface-2);color:var(--fg-2);border-radius:999px;padding:3px 10px;font-weight:600">補足</span><span>TOSS 05 · AI 設計 · 補足 · 2026.10.15</span><a href="https://claude.ai/artifact/3Ecazn3giWEp9NE2PRYSn8" target="_blank" rel="noopener" style="margin-left:auto;color:var(--accent)">00 ハブへ →</a></div>
+<header>
+  <div class="eyebrow">Toss · Apple Intelligence first · 2026.10.15</div>
+  <h1>Toss と Apple Intelligence</h1>
+  <p class="lead">Apple Intelligence には、何かを「渡す」入口がない。Writing Tools は文章の中だけ、Siri は声だけ、Shortcuts は作り込みが要る。Toss はその入口になる。ノッチに投げれば、Mac の中のモデルが理解し、行き先を並べ、下書きを返す。外には何も出ない。</p>
+  <p class="note" style="margin-top:12px">位置づけの決定、1.0 の芯、辛口レビューは <a href="https://claude.ai/artifact/3TbQbn2iuVoTcF3tUptXzK" target="_blank" rel="noopener">Toss 機能設計 v2</a> に一本化した。ここは AI の中身と連携だけ。製品の中では AI と言わず、モデルは「並べる」と「下書き」までで、素の行き先は固定の順で先に出す。</p>
+</header>
+
+<section>
+  <div class="eyebrow">Thesis</div>
+  <h2>何が変わるか</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th></th><th>これまでの Toss</th><th>Apple Intelligence を軸にした Toss</th></tr></thead>
+      <tbody>
+        <tr><td class="k">投げる</td><td class="m">物を預ける</td><td>物を渡して、理解させる。投げた瞬間に裏で読み始める</td></tr>
+        <tr><td class="k">叩く</td><td class="m">預けた物を見る</td><td>理解の結果を見る。見出し、種類、行き先、下書きが並んでいる</td></tr>
+        <tr><td class="k">押す</td><td class="m">ポケットを開く</td><td>クリックか <kbd>⌃ ⌥ Space</kbd> で開く。1.1 からは問いを書き、長押しで声で問う。マイクはノッチの中にある</td></tr>
+        <tr><td class="k">ポケット</td><td class="m">一時置き場</td><td>答えの棚。項目ごとに 1 枚の「理解カード」</td></tr>
+        <tr><td class="k">行き先</td><td class="m">種類で固定</td><td>素の行き先は固定の順のまま。モデルは上に 1 行、提案と見出しを足す。住所なら連絡先、日時なら予定、依頼なら返信の下書き</td></tr>
+        <tr><td class="k">Halo</td><td class="m">マイク、カメラ、受け取り</td><td>考えている間は青緑がゆっくり呼吸する。文字は出さない</td></tr>
+        <tr><td class="k">変わらないもの</td><td colspan="2">ホバーでは開かない。勝手に実行しない。ノッチは黙っている。非対応機でも普通のポケットとして動く</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Pipeline</div>
+  <h2>投げてから答えが並ぶまで</h2>
+  <div class="flow">
+    <div class="step"><span class="n">01 · 受け取る</span><b>文字にする</b><p>テキストはそのまま。PDF と書類は PDFKit と QuickLook。画像と実物は Vision の OCR。ウインドウは題名と書類名だけ。</p></div>
+    <div class="step"><span class="n">02 · 削る</span><b>4,000 トークンに収める</b><p>長文は節ごとに分けて先に要約。モデルに渡すのは本文の要点と、直近に投げた 3 件の見出し。</p></div>
+    <div class="step"><span class="n">03 · 理解する</span><b>構造で返させる</b><p>Foundation Models の guided generation。種類、見出し、行き先 3 つ、必要なら下書き。自由文は返させない。</p></div>
+    <div class="step"><span class="n">04 · 並べる</span><b>理解カード</b><p>ポケットの 1 行がカードになる。下書きはストリーミングで流し込む。考えている間は Halo が呼吸する。</p></div>
+    <div class="step"><span class="n">05 · 押す</span><b>人が実行</b><p>行き先は Tool として登録済み。モデルは選ぶだけで、押すのは人。送る、書き換える、消すは必ず手で。</p></div>
+  </div>
+  <div class="card">
+    <div class="eyebrow" style="margin-bottom:8px">理解カードの例 · Slack の文を投げたとき</div>
+    <div class="ans">
+      <span class="l">種類</span> 依頼 · 返事が要る<br>
+      <span class="l">見出し</span> 田中さんから、見積の期限を金曜に延ばせるか<br>
+      <span class="l">行き先</span> <span class="a on">返信の下書き</span><span class="a">金曜 17:00 にリマインダー</span><span class="a">見積.xlsx を添えて返す</span><br>
+      <span class="l">下書き</span> 田中さん、金曜までで問題ありません。木曜中に更新版をお送りします。
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Features</div>
+  <h2>機能</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>機能</th><th>何が起きるか</th><th>使うもの</th><th>段階</th></tr></thead>
+      <tbody>
+        <tr><td class="k">投げると分かる</td><td>テキスト、PDF、Markdown、メール文を投げると理解カードになる。種類、見出し、行き先 3 つ</td><td>Foundation Models、PDFKit</td><td class="m">MVP</td></tr>
+        <tr><td class="k">下書きが返る</td><td>依頼には返信、長文には要約、箇条書きには表、エラーには説明と次の一手</td><td>Foundation Models のストリーミング</td><td class="m">MVP</td></tr>
+        <tr><td class="k">行き先を提案する</td><td>素の行き先は動かさず、上に 1 行だけ提案を足す。住所は連絡先、日時は予定、金額は計算</td><td>Tool calling。連絡先、予定、リマインダーは App Intents 経由</td><td class="m">1.1</td></tr>
+        <tr><td class="k">問いを書く</td><td>ポケットの検索欄に「さっきの見積、合計いくら」「この 3 つをまとめて」と書くと、投げた物を文脈に答える</td><td>セッションに直近の項目を持たせる</td><td class="m">1.1</td></tr>
+        <tr><td class="k">声で問う</td><td><kbd>⌃ ⌥ Space</kbd> 長押しで話す。ノッチの中のマイクで、離すと答えが並ぶ</td><td>SpeechAnalyzer、Foundation Models</td><td class="m">v1.1</td></tr>
+        <tr><td class="k">画像を読む</td><td>スクリーンショット、レシート、スライドを投げると文字を取り出して理解する</td><td>Vision の OCR と書類検出</td><td class="m">v1.1</td></tr>
+        <tr><td class="k">束を理解する</td><td>複数を一度に投げると「この 3 つの共通点」「違い」「まとめ」が 1 枚になる</td><td>先に各項目を要約してから統合</td><td class="m">v1.1</td></tr>
+        <tr><td class="k">書き直す</td><td>カードの文章で校正、言い換え、要約。標準の Writing Tools がそのまま出る</td><td>NSTextView の Writing Tools</td><td class="m">v1.1</td></tr>
+        <tr><td class="k">翻訳</td><td>行き先に「英語に」「日本語に」。オンデバイス</td><td>Translation</td><td class="m">v1.1</td></tr>
+        <tr><td class="k">実物を投げる</td><td>紙やホワイトボードをカメラに見せると、読んで理解する</td><td>VisionKit、Foundation Models</td><td class="m">v1.2</td></tr>
+        <tr><td class="k">会議のあとに 1 枚</td><td>マイクが止まると、自分が話したことの要約と約束事</td><td>SpeechAnalyzer、Foundation Models</td><td class="m">v1.2</td></tr>
+        <tr><td class="k">意味で探す</td><td>「先週の見積」「青い図」でポケットを探す</td><td>NaturalLanguage の埋め込み</td><td class="m">v1.2</td></tr>
+        <tr><td class="k">Siri と Spotlight</td><td>「これを Toss に投げて」「Toss、さっきの返事を貼って」</td><td>App Intents、AppShortcutsProvider</td><td class="m">v1.1</td></tr>
+        <tr><td class="k">重い仕事は選んで外へ</td><td>長い書類や難しい依頼は、Shortcuts の「モデルを使用」経由で Private Cloud Compute か ChatGPT に。既定はオフ、項目ごとに人が選ぶ</td><td>Shortcuts、App Intents</td><td class="m">v1.2</td></tr>
+        <tr><td class="k">ウインドウを仕舞う</td><td>AI とは別の芯として残す。束の名前付けだけモデルが手伝う</td><td>Accessibility</td><td class="m">v1.1</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Architecture</div>
+  <h2>中身</h2>
+<pre><code><span class="c">// 1 項目 = 1 セッション。直近 3 件の見出しだけを共有の文脈として渡す</span>
+import FoundationModels
+
+@Generable
+struct Understanding {
+    enum Kind: String, Codable { case request, info, address, datetime, amount, error, longText, url, other }
+    @Guide(description: "投げられた物の種類") var kind: Kind
+    @Guide(description: "20 文字以内の見出し") var title: String
+    @Guide(description: "役に立つ順に、行き先の名前を 3 つまで", .count(1...3)) var actions: [String]
+    @Guide(description: "返事や要約が要るときだけ。要らなければ空") var draft: String
+}
+
+struct ReminderTool: Tool {                      <span class="c">// モデルが「選ぶ」。実行は人が押してから</span>
+    let name = "reminder"
+    let description = "期限付きのリマインダーを提案する"
+    @Generable struct Arguments { var title: String; var due: String }
+    func call(arguments: Arguments) async throws -> ToolOutput { .init("proposed") }
+}
+
+let model = SystemLanguageModel.default
+guard case .available = model.availability else { return plainPocket(item) }   <span class="c">// 非対応機は普通のポケット</span>
+let session = LanguageModelSession(tools: [ReminderTool(), ContactTool(), CalendarTool()],
+    instructions: "You read things dropped into a pocket on a Mac. Be brief. Reply in the user's language.")
+let stream = session.streamResponse(to: prompt(for: item, recent: pocket.recentTitles(3)), generating: Understanding.self)
+for try await partial in stream { card.update(partial) }   <span class="c">// 下書きが流れ込む。その間 Halo は呼吸</span></code></pre>
+  <ul class="bul">
+    <li><b>対応機の線引き。</b> Apple シリコン、macOS 26、Apple Intelligence オン。満たさない Mac では AI の行き先とカードが出ないだけで、投げる、叩く、仕舞うは同じ。</li>
+    <li><b>速さ。</b> 短文は 1 秒前後、PDF 1 枚は 2〜3 秒。呑み込む演出と並行して走らせ、ポケットを開くころには並んでいる。</li>
+    <li><b>文脈の上限。</b> 約 4,000 トークン。長文は分けて要約してから渡す。ポケット全体は渡さず、直近 3 件の見出しだけ。</li>
+    <li><b>画像。</b> モデルは文字しか読めない。Vision で文字と書類の形にしてから渡す。写真の中身の説明はしない。</li>
+    <li><b>外に出さない。</b> 既定はすべてオンデバイス。クラウドは Shortcuts 経由で、項目ごとに人が選んだときだけ。設定で完全にオフにできる。</li>
+    <li><b>守ること。</b> モデルは「並べる」と「下書き」まで。送る、書き換える、消す、予定を作るは、人が押してから App Intents が実行する。</li>
+    <li><b>評価。</b> 投げた物 50 件の固定セットで、種類の正答率と行き先の妥当性を毎ビルド計測する。モデルの更新で挙動が変わるため。</li>
+  </ul>
+</section>
+
+<section id="integrations">
+  <div class="eyebrow">Integrations</div>
+  <h2>他サービスとの連携</h2>
+  <p class="lead">連携は「行き先」として増える。行き先は 1 つの型で、受け取れる物、名前、実行の仕組みを持つ。モデルは投げられた物に合う行き先を選んで並べ、押すのは人。この型を 4 つの経路で埋めると、作り込まなくても行き先が数十に増える。</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>経路</th><th>どう増えるか</th><th>例</th><th>手間</th></tr></thead>
+      <tbody>
+        <tr><td class="k">共有シート</td><td>macOS の共有メニューに出るものが全部、行き先になる</td><td>AirDrop、Mail、メッセージ、メモ、リマインダー、Slack、Things、Bear、Craft、Notion、Readwise</td><td class="m">ゼロ。NSSharingService を列挙するだけ</td></tr>
+        <tr><td class="k">ショートカット</td><td>入力を受け取るショートカットが全部、行き先になる。ユーザーが自分で足せる</td><td>「Notion のデータベースに追加」「freee に経費を登録」「Obsidian の今日のノートに追記」</td><td class="m">ゼロ。入力の型で絞る</td></tr>
+        <tr><td class="k">URL スキームと AppleScript</td><td>API のないアプリを動かす</td><td>Obsidian、Things、Fantastical、Raycast、Drafts、Mail の下書き作成</td><td class="m">小。行き先ごとに数行</td></tr>
+        <tr><td class="k">API を直接</td><td>相手の文脈まで取りに行きたいときだけ</td><td>Slack（相手と DM を推定し、そのまま返信）、GitHub（Issue と Gist）、Google Calendar、Notion</td><td class="m">大。OAuth と鍵の保管</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>投げる物</th><th>モデルが選びそうな行き先</th><th>段階</th></tr></thead>
+      <tbody>
+        <tr><td class="k">依頼の文</td><td>Slack に返信、Mail の下書き、リマインダー、Things、Linear や GitHub の Issue</td><td class="m">MVP は Apple 標準のみ。Slack と GitHub は v1.1</td></tr>
+        <tr><td class="k">日時を含む文</td><td>カレンダー、Google カレンダー、Fantastical</td><td class="m">MVP</td></tr>
+        <tr><td class="k">URL</td><td>Safari のリーディングリスト、Readwise Reader、Notion に保存、Markdown でコピー</td><td class="m">v1.1</td></tr>
+        <tr><td class="k">レシートと請求書</td><td>freee、マネーフォワード、Numbers、経費のショートカット</td><td class="m">v1.2</td></tr>
+        <tr><td class="k">コードとエラー文</td><td>GitHub の Issue、Gist、Claude Code や ChatGPT に質問として渡す、ターミナルに貼る</td><td class="m">v1.1</td></tr>
+        <tr><td class="k">ファイル</td><td>AirDrop、iCloud Drive、Google Drive、Dropbox、Transmit、zip</td><td class="m">MVP は AirDrop。他は共有シートで自動</td></tr>
+        <tr><td class="k">何でも</td><td>Webhook（Zapier、Make、n8n、自作）、CLI、iPhone へ</td><td class="m">v1.2</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="bul">
+    <li><b>行き先の型。</b> <code>accepts: [.text, .file, .url, .window]</code>、名前、アイコン、<code>run(item)</code>。共有シートとショートカットは自動生成、API 連携は 1 ファイルずつ足す。</li>
+    <li><b>モデルに渡すもの。</b> 行き先の名前と一言の説明だけ。鍵や相手の情報は渡さない。選ぶのはモデル、実行は人。</li>
+    <li><b>学習。</b> 押された行き先を物の種類ごとに数え、次から上に並べる。モデルを再学習しなくても手に馴染む。</li>
+    <li><b>相手の推定。</b> 右の翼に投げたときの「今話している相手」は、最前面の会議アプリと Slack の直近 DM から。API 連携の中で一番価値が高く、一番作り込みが要る。</li>
+    <li><b>やらない連携。</b> 再生中の曲、通知の取り込み、メールの受信箱の同期。Toss は投げた物だけを扱う。</li>
+  </ul>
+</section>
+
+<section>
+  <div class="eyebrow">Stages</div>
+  <h2>段階を引き直す</h2>
+  <div class="stages">
+    <div class="stage mvp"><span class="n">1.0</span><b>投げると分かる</b><ul><li>開かないパネル、クリック、⌃⌥Space、スラム</li><li>テキストとファイルの受け取り</li><li>理解カード（種類、見出し、下書き 2 文）。素の行き先の上に 1 行</li><li>行き先 5 つ: 貼り付け、AirDrop、画像の変換とリサイズ、zip、翻訳</li><li>Halo の受け取りと呼吸</li><li>非対応機の素のポケット</li></ul><span class="w">2〜3 週</span></div>
+    <div class="stage"><span class="n">1.1</span><b>聞くと仕舞う</b><ul><li>問いを書く、声で問う</li><li>行き先の提案（リマインダー、予定、連絡先）</li><li>画像の OCR、URL、束</li><li>Writing Tools</li><li>Siri と Spotlight</li><li>ウインドウを仕舞う（Dock とセット）</li></ul><span class="w">+3〜4 週</span></div>
+    <div class="stage"><span class="n">1.2</span><b>実物と会議</b><ul><li>実物を投げる</li><li>会議のあとに 1 枚</li><li>意味で探す</li><li>重い仕事は選んで外へ</li><li>CLI と URL スキーム</li></ul><span class="w">+3 週</span></div>
+    <div class="stage"><span class="n">Later</span><b>検討中</b><ul><li>Dynamic Island と同じポケット</li><li>ブーメラン</li><li>机ごと仕舞う</li></ul><span class="w">反応を見てから</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Pitch</div>
+  <h2>一行で</h2>
+  <p class="lead">Apple Intelligence に、投げる口を付けた。ノッチに投げれば Mac が読み、行き先を並べ、下書きを返す。外には出ない。</p>
+  <p class="note" style="margin-top:12px">関連: <a href="https://claude.ai/artifact/3TbQbn2iuVoTcF3tUptXzK" target="_blank" rel="noopener">Toss 機能設計</a>、<a href="https://claude.ai/artifact/GUokPEs1e7ct92Se3GV9Zm" target="_blank" rel="noopener">Toss モック</a>、<a href="https://claude.ai/artifact/QBcRunTUZTobVdM8fZhHjY" target="_blank" rel="noopener">ノッチアプリ構想</a>。</p>
+</section>
+
+</div>

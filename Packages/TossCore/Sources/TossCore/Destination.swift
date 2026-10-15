@@ -1,0 +1,54 @@
+import Foundation
+
+/// 行き先。受け取れる種類、名前、id。実行はアプリ側（DestinationRunner）。
+public struct Destination: Identifiable, Sendable, Equatable, Hashable {
+    public let id: String
+    public let name: String
+    public let accepts: Set<ItemKind>
+
+    public init(id: String, name: String, accepts: Set<ItemKind>) {
+        self.id = id
+        self.name = name
+        self.accepts = accepts
+    }
+}
+
+/// 1.0 の行き先と、固定の並び順。
+public enum Destinations {
+    public static let copy = Destination(id: "copy", name: "コピー", accepts: [.text, .url, .file, .image])
+    public static let airdrop = Destination(id: "airdrop", name: "AirDrop", accepts: [.file, .image])
+    public static let imageToJPEG = Destination(id: "jpeg", name: "JPG に", accepts: [.image])
+    public static let imageResize = Destination(id: "resize", name: "リサイズ", accepts: [.image])
+    public static let zip = Destination(id: "zip", name: "zip", accepts: [.file, .image])
+    public static let translate = Destination(id: "translate", name: "翻訳", accepts: [.text, .url])
+    public static let reveal = Destination(id: "reveal", name: "Finder で表示", accepts: [.file, .image])
+    public static let remove = Destination(id: "remove", name: "ポケットから消す", accepts: [.text, .url, .file, .image])
+
+    public static let all: [Destination] = [copy, airdrop, imageToJPEG, imageResize, zip, translate, reveal, remove]
+
+    /// 見えるのは 3 つまで。残りは「その他」。
+    public static let visibleLimit = 3
+
+    /// 種類ごとの固定の順。同じ物を投げたら毎回同じ順で出す。
+    public static func order(for kind: ItemKind) -> [Destination] {
+        switch kind {
+        case .text, .url: return [copy, translate, remove]
+        case .file: return [airdrop, zip, reveal, copy, remove]
+        case .image: return [imageToJPEG, imageResize, airdrop, zip, reveal, copy, remove]
+        }
+    }
+
+    /// 固定の順に、モデルの提案があれば先頭へ。見える分と「その他」に分ける。
+    public static func split(for kind: ItemKind, suggested: String? = nil) -> (visible: [Destination], more: [Destination]) {
+        var list = order(for: kind)
+        if let suggested, let i = list.firstIndex(where: { $0.id == suggested }), i > 0 {
+            let d = list.remove(at: i)
+            list.insert(d, at: 0)
+        }
+        return (Array(list.prefix(visibleLimit)), Array(list.dropFirst(visibleLimit)))
+    }
+
+    public static func destination(id: String) -> Destination? {
+        all.first { $0.id == id }
+    }
+}

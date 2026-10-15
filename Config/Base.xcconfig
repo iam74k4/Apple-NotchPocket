@@ -1,0 +1,22 @@
+// 共通設定（Debug / Release 共通）。project.yml の configFiles から読み込む。
+// Bundle ID の接頭辞はほかのアプリ（com.iam74k4.SaifuLog など）と揃える。アプリ名は大文字始まり。
+ORG_PREFIX = com.iam74k4
+APP_BUNDLE_ID = $(ORG_PREFIX).Toss
+
+// バージョンの正はここだけ。CHANGELOG.md の先頭の「## [X.Y.Z]」と一致させる（make check-version）。
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// 署名。Developer ID での配布は Config/ExportOptions.plist。手元で変えるときは Secrets.xcconfig で上書きする。
+DEVELOPMENT_TEAM = NL9ZXK2SGR
+CODE_SIGN_STYLE = Automatic
+
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+
+// Apple シリコンのみ。Foundation Models（端末内 AI）が macOS 26 からのため、下限は 26.0。
+MACOSX_DEPLOYMENT_TARGET = 26.0
+ARCHS = arm64
+
+// 手元だけの設定（署名チームの差し替えなど）。.gitignore 済みで、無くてもビルドできる。
+#include? "Secrets.xcconfig"

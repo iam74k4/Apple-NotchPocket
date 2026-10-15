@@ -1,0 +1,71 @@
+# XcodeGen 定義。`make generate`（xcodegen generate）で Toss.xcodeproj を生成する。
+# xcodeproj は生成物なのでコミットしない。設定はここと Config/Base.xcconfig に書く。
+name: Toss
+options:
+  bundleIdPrefix: com.iam74k4
+  deploymentTarget:
+    macOS: "26.0"
+  # 開発言語は日本語。英語はローカライズとして足す。
+  developmentLanguage: ja
+  xcodeVersion: "27.0"
+  generateEmptyDirectories: true
+
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+
+packages:
+  # 画面にも端末にも依存しない純粋なロジック。swift test だけでテストできる。
+  TossCore:
+    path: Packages/TossCore
+
+targets:
+  # メニューバー常駐の macOS アプリ（AppKit のパネル + SwiftUI の描画 + Foundation Models）
+  Toss:
+    type: application
+    platform: macOS
+    sources:
+      - path: Toss
+    dependencies:
+      - package: TossCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        PRODUCT_NAME: Toss
+        GENERATE_INFOPLIST_FILE: YES
+        # Dock にもアプリスイッチャーにも出さない。入口はノッチとメニューバーだけ。
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Toss
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_NSHumanReadableCopyright: © 2026 iam74k4
+        # Developer ID での配布と Notarization のため。sandbox は使わない（グローバルなマウス監視と
+        # 他アプリへの AirDrop 送付が sandbox と相性が悪い。docs/design/01-spec.html の技術の節）。
+        ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        # 独自の暗号化は使っていない（ポケットの暗号化は OS 標準の CryptoKit）。
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+
+  # アプリ側のテスト（ノッチの矩形など、AppKit に触るもの）
+  TossTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: TossTests
+    dependencies:
+      - target: Toss
+
+schemes:
+  Toss:
+    build:
+      targets:
+        Toss: all
+        TossTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - TossTests
+    archive:
+      config: Release

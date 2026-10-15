@@ -1,0 +1,78 @@
+import Foundation
+
+/// 投げられた物の種類。画像はファイルの一種だが、行き先が違うので分ける。
+public enum ItemKind: String, Codable, Sendable, CaseIterable {
+    case text, file, image, url
+}
+
+/// ポケットの 1 項目。ファイルは実体を動かさず、パスだけを持つ（1.0 ではブックマークではなくパス）。
+public struct Item: Identifiable, Codable, Sendable, Equatable {
+    public let id: UUID
+    public var kind: ItemKind
+    /// 1 行で切った見出し。ファイルは名前、テキストは先頭 40 文字。
+    public var title: String
+    public var text: String?
+    public var path: String?
+    public var byteCount: Int64?
+    public var createdAt: Date
+    public var pinned: Bool
+    /// モデルが読んだ結果。読む前と非対応機では nil。
+    public var understanding: Understanding?
+
+    public init(id: UUID = UUID(), kind: ItemKind, title: String, text: String? = nil, path: String? = nil,
+                byteCount: Int64? = nil, createdAt: Date = Date(), pinned: Bool = false, understanding: Understanding? = nil) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.text = text
+        self.path = path
+        self.byteCount = byteCount
+        self.createdAt = createdAt
+        self.pinned = pinned
+        self.understanding = understanding
+    }
+
+    public static let imageExtensions: Set<String> = ["heic", "heif", "png", "jpg", "jpeg", "gif", "tiff", "tif", "webp", "bmp"]
+
+    /// テキストを投げたとき。空白だけなら nil。
+    public static func text(_ string: String, now: Date = Date()) -> Item? {
+        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let firstLine = trimmed.split(whereSeparator: \.isNewline).first.map(String.init) ?? trimmed
+        let title = firstLine.count > 40 ? String(firstLine.prefix(40)) + "…" : firstLine
+        return Item(kind: .text, title: title, text: trimmed, createdAt: now)
+    }
+
+    /// URL を投げたとき（ブラウザのアドレスなど）。
+    public static func url(_ url: URL, now: Date = Date()) -> Item {
+        Item(kind: .url, title: url.host ?? url.absoluteString, text: url.absoluteString, createdAt: now)
+    }
+
+    /// ファイルを投げたとき。拡張子で画像かどうかを決める。
+    public static func file(path: String, byteCount: Int64? = nil, now: Date = Date()) -> Item {
+        let name = (path as NSString).lastPathComponent
+        let ext = (name as NSString).pathExtension.lowercased()
+        let kind: ItemKind = imageExtensions.contains(ext) ? .image : .file
+        return Item(kind: kind, title: name, path: path, byteCount: byteCount, createdAt: now)
+    }
+
+    /// 行の下に出す補足。「PDF · 2.3 MB」「テキスト · 42 文字」。
+    public var subtitle: String {
+        switch kind {
+        case .text:
+            return "テキスト · \((text ?? "").count) 文字"
+        case .url:
+            return "URL"
+        case .file, .image:
+            let ext = ((path ?? title) as NSString).pathExtension.uppercased()
+            let size = byteCount.map { Self.format(bytes: $0) }
+            return [ext.isEmpty ? (kind == .image ? "画像" : "ファイル") : ext, size].compactMap { $0 }.joined(separator: " · ")
+        }
+    }
+
+    static func format(bytes: Int64) -> String {
+        let f = ByteCountFormatter()
+        f.countStyle = .file
+        return f.string(fromByteCount: bytes)
+    }
+}

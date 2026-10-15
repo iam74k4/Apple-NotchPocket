@@ -1,0 +1,284 @@
+<title>Toss 使い方 v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: a storyboard. Six scenes of the top of a MacBook screen, read in order, each one claim; the day's rhythm below. */
+:root{
+  --bg:#f2f3f5; --surface:#ffffff; --surface-2:#e8eaee; --fg:#16181d; --fg-2:#5f6572; --line:#d5d8df;
+  --accent:#0d8a96; --accent-ink:#ffffff; --accent-soft:#d8eff1;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a; --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; color-scheme:dark }
+}
+:root[data-theme="dark"]{ --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a; --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:20px;padding-block:40px 80px;display:flex;flex-direction:column;gap:40px}
+h1{font-size:clamp(30px,4.6vw,46px);font-weight:700;letter-spacing:-.015em;line-height:1.2;margin:10px 0 0;text-wrap:balance}
+h2{font-size:clamp(20px,2.6vw,26px);font-weight:700;letter-spacing:-.01em;margin:8px 0 0}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.lead{font-size:17px;color:var(--fg-2);max-width:38em;margin-top:14px}
+kbd{font-family:var(--mono);font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--surface)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+figure svg{display:block;width:100%;height:auto;max-width:100%;font-family:var(--sans)}
+figcaption{padding:14px 18px 16px;font-size:14px;line-height:1.65;border-top:1px solid var(--line)}
+figcaption .n{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent);display:flex;justify-content:space-between;margin-bottom:4px}
+figcaption .n span:last-child{color:var(--fg-2)}
+figcaption b{display:block;font-size:16px;margin-bottom:3px}
+.day{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:18px}
+.d{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;min-width:0}
+.d .t{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--accent)}
+.d b{display:block;font-size:14.5px;margin:4px 0 3px}
+.d p{font-size:13px;line-height:1.6;color:var(--fg-2)}
+@media (max-width:860px){.day{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.day{grid-template-columns:1fr}}
+.note{color:var(--fg-2);font-size:14px;max-width:46em}
+</style>
+
+<div class="wrap">
+<div class="statusbar" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--fg-2);margin-bottom:-24px"><span style="background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:3px 10px;font-weight:600">最新 · 正</span><span>TOSS 04 · 使い方 v2 · 2026.10.15</span><a href="https://claude.ai/artifact/3Ecazn3giWEp9NE2PRYSn8" target="_blank" rel="noopener" style="margin-left:auto;color:var(--accent)">00 ハブへ →</a></div>
+<header>
+  <div class="eyebrow">Toss · How it is used · 2026.10.15</div>
+  <h1>Toss 使い方</h1>
+  <p class="lead">画面の上端だけを切り取った 6 つの場面。ノッチは黒いまま、カードは下に落ちてくる。投げる、押す、行き先を押すの順に読む。番号の横は段階。</p>
+</header>
+
+<section class="grid">
+
+<!-- 1 投げる -->
+<figure>
+<svg viewBox="0 0 520 300" role="img" aria-label="Slack のメッセージをノッチへ投げると、ノッチが呑み込み、縁が青緑に光って裏で読み始める">
+  <defs>
+    <linearGradient id="wp1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a2a44"/><stop offset="1" stop-color="#1d7f95"/></linearGradient>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4dc8d3"/></marker>
+  </defs>
+  <rect x="10" y="10" width="500" height="230" rx="12" fill="url(#wp1)"/>
+  <rect x="10" y="10" width="500" height="24" fill="#071520" opacity=".55"/>
+  <text x="26" y="26" font-size="9" fill="#fff" font-weight="700">Finder</text><text x="62" y="26" font-size="9" fill="#fff">ファイル 編集 表示</text>
+  <text x="458" y="26" font-size="9" fill="#fff">10:14</text>
+  <!-- slack window -->
+  <rect x="30" y="56" width="210" height="150" rx="8" fill="#3f0e40"/>
+  <rect x="30" y="56" width="210" height="18" rx="8" fill="#350d36"/><rect x="30" y="66" width="210" height="8" fill="#350d36"/>
+  <circle cx="40" cy="65" r="3" fill="#ff5f57"/><circle cx="50" cy="65" r="3" fill="#febc2e"/><circle cx="60" cy="65" r="3" fill="#28c840"/>
+  <text x="135" y="68" font-size="8" fill="#e8dbe8" text-anchor="middle">Slack · #見積</text>
+  <rect x="42" y="86" width="14" height="14" rx="3" fill="#e8a2c8"/>
+  <text x="62" y="93" font-size="8.5" fill="#fff" font-weight="700">田中</text><text x="84" y="93" font-size="8" fill="#cfc3cf">10:02</text>
+  <rect x="62" y="98" width="150" height="7" rx="2" fill="#6d4d6e"/><rect x="62" y="109" width="110" height="7" rx="2" fill="#6d4d6e"/>
+  <rect x="42" y="128" width="14" height="14" rx="3" fill="#9ad0f5"/>
+  <text x="62" y="135" font-size="8.5" fill="#fff" font-weight="700">ren</text>
+  <rect x="62" y="140" width="130" height="7" rx="2" fill="#6d4d6e"/>
+  <!-- dragged selection chip -->
+  <rect x="190" y="118" width="172" height="26" rx="6" fill="#b4d5fe" stroke="#fff" stroke-width="1"/>
+  <text x="276" y="135" font-size="9.5" fill="#1d1d1f" text-anchor="middle">見積の期限、金曜に延ばせる？</text>
+  <path d="M296 112 C 300 80, 272 56, 262 40" fill="none" stroke="#4dc8d3" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#a1)"/>
+  <path d="M300 128 l0 14 l4 -3 l3 6 l3 -1 l-3 -6 l5 0 z" fill="#fff" stroke="#000" stroke-width=".8"/>
+  <!-- notch with halo -->
+  <path d="M210 10 V27 A8 8 0 0 0 218 35 H302 A8 8 0 0 0 310 27 V10 Z" fill="#000"/>
+  <path d="M210 10 V27 A8 8 0 0 0 218 35 H302 A8 8 0 0 0 310 27 V10" fill="none" stroke="#4dc8d3" stroke-width="2" opacity=".95"/>
+  <path d="M207 10 V27 A11 11 0 0 0 218 38 H302 A11 11 0 0 0 313 27 V10" fill="none" stroke="#4dc8d3" stroke-width="3" opacity=".25"/>
+  <text x="372" y="56" font-size="10.5" fill="#fff">縁が呼吸する = 読んでいる</text>
+  <line x1="316" y1="40" x2="368" y2="52" stroke="#fff" stroke-width=".8" opacity=".7"/>
+  <!-- below screen: legend -->
+  <text x="10" y="268" font-size="12" fill="currentColor" font-weight="700">選んだ文をつまんで、上へ投げる。</text>
+  <text x="10" y="286" font-size="11.5" fill="currentColor" opacity=".7">ノッチが一度だけ呑み込む動きをして、翼に T が増える。開きはしない。</text>
+</svg>
+<figcaption><div class="n"><span>01 · 投げる</span><span>1.0</span></div><b>Slack の依頼をノッチへ</b>投げた瞬間に裏で読み始める。相手の名前、頼まれていること、期限を、Mac の中のモデルが読む。外には出ない。</figcaption>
+</figure>
+
+<!-- 2 叩く -->
+<figure>
+<svg viewBox="0 0 520 300" role="img" aria-label="カーソルをノッチに勢いよく当てると、理解カードが落ちてくる。種類、見出し、行き先 3 つ、下書き">
+  <defs>
+    <linearGradient id="wp2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a2a44"/><stop offset="1" stop-color="#1d7f95"/></linearGradient>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker>
+  </defs>
+  <rect x="10" y="10" width="500" height="230" rx="12" fill="url(#wp2)"/>
+  <rect x="10" y="10" width="500" height="24" fill="#071520" opacity=".55"/>
+  <text x="26" y="26" font-size="9" fill="#fff" font-weight="700">Finder</text><text x="62" y="26" font-size="9" fill="#fff">ファイル 編集 表示</text>
+  <text x="458" y="26" font-size="9" fill="#fff">10:15</text>
+  <path d="M195 10 V27 A8 8 0 0 0 203 35 H317 A8 8 0 0 0 325 27 V10 Z" fill="#000"/>
+  <rect x="302" y="17" width="11" height="11" rx="2.5" fill="none" stroke="#9aa1ad" stroke-width="1.2"/><text x="307.5" y="26" font-size="7.5" fill="#9aa1ad" text-anchor="middle" font-weight="700">T</text>
+  <!-- slam trail -->
+  <path d="M420 215 C 400 170, 340 110, 300 44" fill="none" stroke="#fff" stroke-width="2" opacity=".9" marker-end="url(#a2)"/>
+  <path d="M432 212 C 414 170, 360 118, 318 54" fill="none" stroke="#fff" stroke-width="1" opacity=".35"/>
+  <path d="M410 222 C 390 180, 330 124, 292 60" fill="none" stroke="#fff" stroke-width="1" opacity=".35"/>
+  <text x="350" y="236" font-size="10.5" fill="#fff">クリックするか、勢いよく当てる</text>
+  <!-- card -->
+  <rect x="120" y="44" width="280" height="150" rx="12" fill="#14161c" stroke="#fff" stroke-opacity=".16"/>
+  <text x="134" y="63" font-size="8.5" fill="#9aa1ad" font-family="JetBrains Mono, monospace" letter-spacing="1.5">POCKET 1</text>
+  <rect x="134" y="72" width="24" height="24" rx="6" fill="#1e7f8c"/><text x="146" y="88" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">T</text>
+  <text x="166" y="81" font-size="10" fill="#fff" font-weight="700">依頼 · 返事が要る</text>
+  <text x="166" y="94" font-size="9.5" fill="#dfe3ea">田中さんから、見積の期限を金曜に延ばせるか</text>
+  <rect x="134" y="106" width="78" height="18" rx="9" fill="#4dc8d3"/><text x="173" y="118" font-size="9" fill="#06282c" text-anchor="middle" font-weight="700">返信の下書き</text>
+  <rect x="218" y="106" width="104" height="18" rx="9" fill="#fff" fill-opacity=".12"/><text x="270" y="118" font-size="9" fill="#fff" text-anchor="middle">金曜 17:00 リマインダー</text>
+  <rect x="328" y="106" width="60" height="18" rx="9" fill="#fff" fill-opacity=".12"/><text x="358" y="118" font-size="9" fill="#fff" text-anchor="middle">見積を添付</text>
+  <rect x="134" y="134" width="252" height="46" rx="8" fill="#fff" fill-opacity=".06"/>
+  <text x="144" y="149" font-size="8.5" fill="#9aa1ad">下書き</text>
+  <text x="144" y="163" font-size="9.5" fill="#dfe3ea">田中さん、金曜までで問題ありません。</text>
+  <text x="144" y="175" font-size="9.5" fill="#dfe3ea">木曜中に更新版をお送りします。</text>
+  <text x="10" y="268" font-size="12" fill="currentColor" font-weight="700">押すと、理解カードが隙間を空けて落ちてくる。</text>
+  <text x="10" y="286" font-size="11.5" fill="currentColor" opacity=".7">ゆっくり乗せても何も起きない。⌃ ⌥ Space でも同じ。</text>
+</svg>
+<figcaption><div class="n"><span>02 · 押す</span><span>1.0</span></div><b>理解カードを見る</b>クリックでも、ホットキーでも、マウスで勢いよく当てても開く。素の行き先は固定の順で、見出しと下書きはモデルが上に 1 行足す。まだ何も実行していない。</figcaption>
+</figure>
+
+<!-- 3 押す -->
+<figure>
+<svg viewBox="0 0 520 300" role="img" aria-label="行き先「返信の下書き」を押すと、下書きが Slack の入力欄に貼り付く。実行は人が押してから">
+  <defs>
+    <linearGradient id="wp3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a2a44"/><stop offset="1" stop-color="#1d7f95"/></linearGradient>
+    <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4dc8d3"/></marker>
+  </defs>
+  <rect x="10" y="10" width="500" height="230" rx="12" fill="url(#wp3)"/>
+  <rect x="10" y="10" width="500" height="24" fill="#071520" opacity=".55"/>
+  <text x="26" y="26" font-size="9" fill="#fff" font-weight="700">Slack</text><text x="56" y="26" font-size="9" fill="#fff">ファイル 編集 表示</text>
+  <text x="458" y="26" font-size="9" fill="#fff">10:15</text>
+  <path d="M195 10 V27 A8 8 0 0 0 203 35 H317 A8 8 0 0 0 325 27 V10 Z" fill="#000"/>
+  <!-- slack window -->
+  <rect x="30" y="100" width="230" height="130" rx="8" fill="#3f0e40"/>
+  <rect x="30" y="100" width="230" height="18" rx="8" fill="#350d36"/><rect x="30" y="110" width="230" height="8" fill="#350d36"/>
+  <text x="145" y="112" font-size="8" fill="#e8dbe8" text-anchor="middle">Slack · #見積</text>
+  <rect x="42" y="128" width="14" height="14" rx="3" fill="#e8a2c8"/><rect x="62" y="130" width="140" height="7" rx="2" fill="#6d4d6e"/><rect x="62" y="141" width="100" height="7" rx="2" fill="#6d4d6e"/>
+  <rect x="40" y="186" width="210" height="34" rx="6" fill="#fff"/>
+  <text x="48" y="200" font-size="8.5" fill="#1d1d1f">田中さん、金曜までで問題ありません。</text>
+  <text x="48" y="212" font-size="8.5" fill="#1d1d1f">木曜中に更新版をお送りします。</text>
+  <rect x="48" y="214" width="1" height="0" fill="#000"/>
+  <!-- card (compact) -->
+  <rect x="190" y="44" width="300" height="60" rx="12" fill="#14161c" stroke="#fff" stroke-opacity=".16"/>
+  <text x="204" y="62" font-size="9.5" fill="#dfe3ea">田中さんから、見積の期限を金曜に延ばせるか</text>
+  <rect x="204" y="72" width="78" height="20" rx="10" fill="#4dc8d3" stroke="#fff" stroke-width="1.5"/><text x="243" y="85" font-size="9" fill="#06282c" text-anchor="middle" font-weight="700">返信の下書き</text>
+  <rect x="288" y="72" width="104" height="20" rx="10" fill="#fff" fill-opacity=".12"/><text x="340" y="85" font-size="9" fill="#fff" text-anchor="middle">金曜 17:00 リマインダー</text>
+  <path d="M252 80 l0 14 l4 -3 l3 6 l3 -1 l-3 -6 l5 0 z" fill="#fff" stroke="#000" stroke-width=".8"/>
+  <path d="M236 96 C 220 150, 190 180, 150 196" fill="none" stroke="#4dc8d3" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#a3)"/>
+  <text x="300" y="150" font-size="10.5" fill="#fff">押してから、貼り付く</text>
+  <text x="300" y="164" font-size="10.5" fill="#fff" opacity=".8">送信はまだ。Enter は自分で</text>
+  <text x="10" y="268" font-size="12" fill="currentColor" font-weight="700">行き先を 1 つ押す。それだけが実行される。</text>
+  <text x="10" y="286" font-size="11.5" fill="currentColor" opacity=".7">送る、書き換える、消すは、必ず人が押してから。</text>
+</svg>
+<figcaption><div class="n"><span>03 · 行き先を押す</span><span>1.0</span></div><b>下書きを Slack に戻す</b>行き先を押すと App Intents が動き、下書きが入力欄に入る。送信は人の Enter。</figcaption>
+</figure>
+
+<!-- 4 問う -->
+<figure>
+<svg viewBox="0 0 520 300" role="img" aria-label="⌃ ⌥ Space で問いを書くと、ポケットの中身を文脈に答えが返る">
+  <defs><linearGradient id="wp4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a2a44"/><stop offset="1" stop-color="#1d7f95"/></linearGradient></defs>
+  <rect x="10" y="10" width="500" height="230" rx="12" fill="url(#wp4)"/>
+  <rect x="10" y="10" width="500" height="24" fill="#071520" opacity=".55"/>
+  <text x="26" y="26" font-size="9" fill="#fff" font-weight="700">Numbers</text><text x="70" y="26" font-size="9" fill="#fff">ファイル 編集 表示</text>
+  <text x="458" y="26" font-size="9" fill="#fff">11:40</text>
+  <path d="M195 10 V27 A8 8 0 0 0 203 35 H317 A8 8 0 0 0 325 27 V10 Z" fill="#000"/>
+  <rect x="207" y="17" width="11" height="11" rx="2.5" fill="none" stroke="#9aa1ad" stroke-width="1.2"/><text x="212.5" y="26" font-size="7.5" fill="#9aa1ad" text-anchor="middle" font-weight="700">T</text>
+  <rect x="302" y="16" width="9" height="12" rx="2" fill="#9aa1ad"/><text x="316" y="27" font-size="8" fill="#9aa1ad" font-family="JetBrains Mono, monospace">2</text>
+  <!-- card -->
+  <rect x="110" y="44" width="300" height="156" rx="12" fill="#14161c" stroke="#fff" stroke-opacity=".16"/>
+  <rect x="124" y="56" width="272" height="24" rx="7" fill="#fff" fill-opacity=".1" stroke="#4dc8d3" stroke-width="1"/>
+  <text x="132" y="72" font-size="9.5" fill="#fff">さっきの見積、合計いくら</text>
+  <rect x="330" y="60" width="2" height="16" fill="#4dc8d3"/>
+  <text x="124" y="100" font-size="8.5" fill="#9aa1ad">答え · 見積.xlsx と 田中さんの依頼から</text>
+  <text x="124" y="118" font-size="13" fill="#fff" font-weight="700">1,284,000 円（税込）</text>
+  <text x="124" y="133" font-size="9.5" fill="#dfe3ea">見積.xlsx の B14。金曜に延ばしても金額は変わらない。</text>
+  <rect x="124" y="148" width="92" height="18" rx="9" fill="#fff" fill-opacity=".12"/><text x="170" y="160" font-size="9" fill="#fff" text-anchor="middle">返信に金額を足す</text>
+  <rect x="222" y="148" width="70" height="18" rx="9" fill="#fff" fill-opacity=".12"/><text x="257" y="160" font-size="9" fill="#fff" text-anchor="middle">予定に書く</text>
+  <rect x="124" y="176" width="60" height="14" rx="7" fill="#4dc8d3" fill-opacity=".2"/><text x="154" y="186" font-size="8.5" fill="#4dc8d3" text-anchor="middle" font-family="JetBrains Mono, monospace">⌃ ⌥ Space</text>
+  <text x="192" y="186" font-size="9" fill="#9aa1ad">長押しで声でも</text>
+  <text x="10" y="268" font-size="12" fill="currentColor" font-weight="700">投げた物を文脈に、問いを書く。</text>
+  <text x="10" y="286" font-size="11.5" fill="currentColor" opacity=".7">直近 3 件の見出しだけをモデルに渡す。ポケット全体は渡さない。</text>
+</svg>
+<figcaption><div class="n"><span>04 · 問う</span><span>1.1</span></div><b>さっき投げた物について聞く</b>答えにも行き先が付く。マイクはノッチの中にあるので、長押しで声でも問える。</figcaption>
+</figure>
+
+<!-- 5 仕舞う -->
+<figure>
+<svg viewBox="0 0 520 300" role="img" aria-label="Safari のウインドウをタイトルバーごとノッチへ投げると、縮んで消え、翼にタブが残る。クリックで元の位置へ">
+  <defs>
+    <linearGradient id="wp5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a2a44"/><stop offset="1" stop-color="#1d7f95"/></linearGradient>
+    <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4dc8d3"/></marker>
+  </defs>
+  <rect x="10" y="10" width="500" height="230" rx="12" fill="url(#wp5)"/>
+  <rect x="10" y="10" width="500" height="24" fill="#071520" opacity=".55"/>
+  <text x="26" y="26" font-size="9" fill="#fff" font-weight="700">Safari</text><text x="60" y="26" font-size="9" fill="#fff">ファイル 編集 表示</text>
+  <text x="458" y="26" font-size="9" fill="#fff">14:02</text>
+  <path d="M195 10 V27 A8 8 0 0 0 203 35 H317 A8 8 0 0 0 325 27 V10 Z" fill="#000"/>
+  <rect x="204" y="16" width="13" height="13" rx="3" fill="#1b6ff0"/><text x="210.5" y="26" font-size="8" fill="#fff" text-anchor="middle" font-weight="700">S</text>
+  <rect x="302" y="16" width="9" height="12" rx="2" fill="#9aa1ad"/><text x="316" y="27" font-size="8" fill="#9aa1ad" font-family="JetBrains Mono, monospace">2</text>
+  <!-- original window ghost -->
+  <rect x="60" y="80" width="250" height="140" rx="8" fill="none" stroke="#fff" stroke-opacity=".45" stroke-dasharray="5 4"/>
+  <text x="70" y="98" font-size="8.5" fill="#fff" opacity=".6">元の位置</text>
+  <!-- shrinking copies -->
+  <rect x="140" y="88" width="170" height="96" rx="7" fill="#f4f4f6" opacity=".55"/>
+  <rect x="200" y="62" width="100" height="56" rx="5" fill="#f4f4f6" opacity=".8"/>
+  <rect x="200" y="62" width="100" height="12" rx="5" fill="#e4e4e8"/><text x="250" y="71" font-size="7" fill="#4a4a4f" text-anchor="middle">Safari · NSPanel</text>
+  <rect x="236" y="42" width="44" height="24" rx="4" fill="#f4f4f6"/>
+  <path d="M300 95 C 290 80, 275 64, 262 46" fill="none" stroke="#4dc8d3" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#a5)"/>
+  <path d="M302 92 l0 14 l4 -3 l3 6 l3 -1 l-3 -6 l5 0 z" fill="#fff" stroke="#000" stroke-width=".8"/>
+  <text x="330" y="120" font-size="10.5" fill="#fff">タイトルバーをつまんで投げる</text>
+  <text x="330" y="134" font-size="10.5" fill="#fff" opacity=".8">縮んで消え、翼に S が残る</text>
+  <line x1="218" y1="30" x2="330" y2="104" stroke="#fff" stroke-width=".8" opacity=".5"/>
+  <text x="10" y="268" font-size="12" fill="currentColor" font-weight="700">ウインドウを仕舞う。Dock を隠したまま。</text>
+  <text x="10" y="286" font-size="11.5" fill="currentColor" opacity=".7">翼の S をクリック、または ⌃ ⌥ ⇧ Space で、元の位置と Space へ戻る。</text>
+</svg>
+<figcaption><div class="n"><span>05 · 仕舞う</span><span>1.1</span></div><b>ウインドウを投げる</b>AI とは別の芯。最小化の代わりにノッチへ。戻すときは元の位置、元の Space。</figcaption>
+</figure>
+
+<!-- 6 実物 -->
+<figure>
+<svg viewBox="0 0 520 300" role="img" aria-label="レシートをカメラに見せると、ノッチが読み取り、金額と店名のカードになる">
+  <defs>
+    <linearGradient id="wp6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a2a44"/><stop offset="1" stop-color="#1d7f95"/></linearGradient>
+    <marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4dc8d3"/></marker>
+  </defs>
+  <rect x="10" y="10" width="500" height="230" rx="12" fill="url(#wp6)"/>
+  <rect x="10" y="10" width="500" height="24" fill="#071520" opacity=".55"/>
+  <text x="26" y="26" font-size="9" fill="#fff" font-weight="700">Finder</text><text x="62" y="26" font-size="9" fill="#fff">ファイル 編集 表示</text>
+  <text x="458" y="26" font-size="9" fill="#fff">18:30</text>
+  <path d="M210 10 V27 A8 8 0 0 0 218 35 H302 A8 8 0 0 0 310 27 V10 Z" fill="#000"/>
+  <circle cx="260" cy="20" r="4" fill="#15161b" stroke="#2a2d33" stroke-width="1.5"/><circle cx="270" cy="20" r="1.6" fill="#34d058"/>
+  <path d="M210 10 V27 A8 8 0 0 0 218 35 H302 A8 8 0 0 0 310 27 V10" fill="none" stroke="#34d058" stroke-width="2" opacity=".9"/>
+  <!-- receipt held up (in front of the camera, drawn over the screen top-left) -->
+  <g transform="rotate(-8 90 90)">
+    <rect x="40" y="48" width="96" height="124" fill="#fff" stroke="#ccc"/>
+    <text x="88" y="66" font-size="7.5" fill="#333" text-anchor="middle" font-weight="700">COFFEE &amp; CO</text>
+    <rect x="50" y="76" width="60" height="4" fill="#bbb"/><rect x="50" y="86" width="72" height="4" fill="#bbb"/><rect x="50" y="96" width="50" height="4" fill="#bbb"/>
+    <rect x="50" y="112" width="76" height="1" fill="#999"/>
+    <text x="50" y="128" font-size="8" fill="#333">合計</text><text x="126" y="128" font-size="8" fill="#333" text-anchor="end" font-weight="700">¥3,480</text>
+    <rect x="50" y="140" width="76" height="18" fill="#222"/><rect x="54" y="144" width="68" height="10" fill="#fff"/>
+  </g>
+  <path d="M136 60 C 180 40, 220 30, 254 24" fill="none" stroke="#4dc8d3" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#a6)"/>
+  <text x="150" y="84" font-size="10.5" fill="#fff">⌥ C で 3 秒だけカメラが開く</text>
+  <!-- card -->
+  <rect x="290" y="44" width="210" height="120" rx="12" fill="#14161c" stroke="#fff" stroke-opacity=".16"/>
+  <rect x="304" y="58" width="24" height="24" rx="6" fill="#c9683a"/><text x="316" y="74" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">¥</text>
+  <text x="336" y="67" font-size="10" fill="#fff" font-weight="700">レシート · 経費</text>
+  <text x="336" y="80" font-size="9.5" fill="#dfe3ea">COFFEE &amp; CO · 3,480 円 · 10/15</text>
+  <rect x="304" y="94" width="60" height="18" rx="9" fill="#4dc8d3"/><text x="334" y="106" font-size="9" fill="#06282c" text-anchor="middle" font-weight="700">経費に記録</text>
+  <rect x="370" y="94" width="52" height="18" rx="9" fill="#fff" fill-opacity=".12"/><text x="396" y="106" font-size="9" fill="#fff" text-anchor="middle">PDF 保存</text>
+  <rect x="428" y="94" width="60" height="18" rx="9" fill="#fff" fill-opacity=".12"/><text x="458" y="106" font-size="9" fill="#fff" text-anchor="middle">Numbers へ</text>
+  <text x="304" y="134" font-size="8.5" fill="#9aa1ad">写真は保存しない。文字だけ残す</text>
+  <text x="304" y="150" font-size="8.5" fill="#9aa1ad">LED が点くのは 3 秒だけ</text>
+  <text x="10" y="268" font-size="12" fill="currentColor" font-weight="700">紙をカメラに見せる。ノッチの中にカメラがある。</text>
+  <text x="10" y="286" font-size="11.5" fill="currentColor" opacity=".7">書類検出と OCR はすべてオンデバイス。読んだ文字をモデルに渡す。</text>
+</svg>
+<figcaption><div class="n"><span>06 · 実物を投げる</span><span>1.2</span></div><b>レシートをノッチに見せる</b>他のノッチアプリには真似できない操作。カメラがノッチの中にあるから成り立つ。</figcaption>
+</figure>
+
+</section>
+
+<section>
+  <div class="eyebrow">A day</div>
+  <h2>1 日の中での使われ方</h2>
+  <div class="day">
+    <div class="d"><span class="t">09:10</span><b>朝のメール</b><p>長い依頼メールを投げる。見出しと返信の下書きが並ぶ。押して貼る。</p></div>
+    <div class="d"><span class="t">11:40</span><b>見積の確認</b><p>見積.xlsx を投げ、⌃ ⌥ Space で「合計いくら」。答えを返信に足す。</p></div>
+    <div class="d"><span class="t">14:00</span><b>会議の前</b><p>散らかった Safari と Slack を投げて仕舞う。画面が会議だけになる。</p></div>
+    <div class="d"><span class="t">15:00</span><b>会議のあと</b><p>マイクが止まると、自分が話した約束事が 1 枚入っている。リマインダーへ。</p></div>
+    <div class="d"><span class="t">18:30</span><b>帰り際</b><p>レシートをノッチに見せる。経費に記録。仕舞ったウインドウを全部戻して閉じる。</p></div>
+  </div>
+  <p class="note" style="margin-top:16px">どの場面でも、ノッチにカーソルを乗せただけでは何も起きない。投げる、叩く、押す。この 3 つだけ。</p>
+</section>
+
+</div>

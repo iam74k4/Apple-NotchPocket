@@ -1,0 +1,450 @@
+<title>Toss 仕様 v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: a feature spec read top to bottom. Three verbs lead, then the matrix of what gets thrown and where it goes,
+   then each subsystem, then what we refuse to build and the stages. Same tokens as the concept page. */
+:root{
+  --bg:#f2f3f5; --surface:#ffffff; --surface-2:#e8eaee; --fg:#16181d; --fg-2:#5f6572; --line:#d5d8df;
+  --accent:#0d8a96; --accent-ink:#ffffff; --accent-soft:#d8eff1; --ok:#17803d; --warn:#b4530a;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a;
+    --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; --ok:#4ade80; --warn:#fb923c; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a;
+  --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; --ok:#4ade80; --warn:#fb923c; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:20px;padding-block:44px 88px;display:flex;flex-direction:column;gap:64px}
+section{min-width:0}
+h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.015em;line-height:1.2}
+h1{font-size:clamp(34px,5.4vw,54px);font-weight:700;margin-top:14px}
+h2{font-size:clamp(22px,3vw,28px);font-weight:700;margin-top:10px}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.lead{font-size:17px;color:var(--fg-2);max-width:38em;margin-top:16px}
+.note{color:var(--fg-2);font-size:14px;max-width:46em}
+code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding:1px 6px;border-radius:5px}
+kbd{font-family:var(--mono);font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--surface)}
+.tscroll{overflow-x:auto;margin-top:20px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th{text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-2);font-weight:500;padding:12px 16px;border-bottom:1px solid var(--line)}
+td{padding:11px 16px;border-top:1px solid var(--line);vertical-align:top;line-height:1.6}
+tr:first-child td{border-top:0}
+td.k{font-family:var(--mono);font-size:13px;white-space:nowrap;font-weight:500}
+td.m{color:var(--fg-2)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;padding:2px 7px;border-radius:999px;background:var(--surface-2);color:var(--fg-2);margin-left:6px;vertical-align:middle}
+.tag.mvp{background:var(--accent);color:var(--accent-ink)}
+.rules{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:22px}
+.rule{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;min-width:0}
+.rule b{display:block;font-size:15px;margin-bottom:4px}
+.rule p{font-size:13px;line-height:1.6;color:var(--fg-2)}
+@media (max-width:860px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.rules{grid-template-columns:1fr}}
+.verbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.verb{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 20px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.verb .n{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent)}
+.verb h3{font-size:24px;letter-spacing:-.01em}
+.verb ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.65}
+.verb li{margin:2px 0}
+@media (max-width:760px){.verbs{grid-template-columns:1fr}}
+.bul{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 24px}
+.bul li{font-size:14px;line-height:1.65;padding-left:14px;position:relative}
+.bul li::before{content:"";position:absolute;left:0;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.bul b{font-weight:600}
+.no li::before{background:var(--warn)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;min-width:0}
+.stage.mvp{border-color:var(--accent)}
+.stage .n{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent)}
+.stage b{display:block;font-size:16px;margin:4px 0 6px}
+.stage ul{margin:0;padding-left:16px;font-size:13px;line-height:1.6}
+.stage .w{color:var(--fg-2);font-size:12px;margin-top:8px;font-family:var(--mono)}
+@media (max-width:860px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.stages{grid-template-columns:1fr}}
+pre{font-family:var(--mono);font-size:13px;line-height:1.65;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow-x:auto;margin:18px 0 0}
+pre .c{color:var(--fg-2)}
+</style>
+<style>
+.pitch{font-size:clamp(20px,2.6vw,26px);font-weight:700;letter-spacing:-.01em;line-height:1.45;max-width:30em;margin-top:18px;text-wrap:balance}
+.pitch small{display:block;font-size:14px;font-weight:400;color:var(--fg-2);margin-top:8px}
+.why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.why div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;min-width:0;font-size:13.5px;line-height:1.6}
+.why b{display:block;font-size:15px;margin-bottom:4px}
+.why span{color:var(--accent);font-family:var(--mono);font-size:11px;letter-spacing:.1em}
+@media (max-width:860px){.why{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.why{grid-template-columns:1fr}}
+.rules{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.rules{grid-template-columns:1fr}}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.metric{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.metric b{display:block;font-size:22px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.2}
+.metric span{display:block;font-size:12.5px;color:var(--fg-2);margin-top:4px;line-height:1.5}
+@media (max-width:860px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.metrics{grid-template-columns:1fr}}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin-top:10px}
+.plain{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+.plain div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px 14px;min-width:0}
+.plain b{display:block;font-size:16px;margin-bottom:4px}
+.plain p{font-size:14px;line-height:1.65;color:var(--fg-2)}
+.plain .ex{display:block;margin-top:8px;font-size:13px;color:var(--fg);background:var(--surface-2);border-radius:8px;padding:8px 10px;line-height:1.55}
+@media (max-width:640px){.plain{grid-template-columns:1fr}}
+td.v{white-space:nowrap;font-weight:600}
+td.v.bad{color:var(--warn)}
+td.v.ok{color:var(--ok)}
+</style>
+
+<div class="wrap">
+<div class="statusbar" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--fg-2);margin-bottom:-40px"><span style="background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:3px 10px;font-weight:600">最新 · 正</span><span>TOSS 01 · 仕様 v2 · 2026.10.15</span><a href="https://claude.ai/artifact/3Ecazn3giWEp9NE2PRYSn8" target="_blank" rel="noopener" style="margin-left:auto;color:var(--accent)">00 ハブへ →</a></div>
+<header>
+  <div class="eyebrow">Toss · Spec v2 · 2026.10.15 · 一本化</div>
+  <h1>Toss 仕様 v2</h1>
+  <p class="lead">macOS のノッチを「的」にする。投げれば受け取り、押せば開き、行き先を押せば実行する。投げた物は Mac の中のモデルが読み、行き先を並べ、下書きを返す。v1 の継ぎ足しをやめ、10 月 15 日までに決めたことと、辛口レビューで直したことだけを書いた。</p>
+  <div class="links" style="margin-top:14px"><a href="#thesis">位置づけ</a><a href="#plain">ユーザーから見た Toss</a><a href="#rules">原則</a><a href="#core">1.0 の芯</a><a href="#verbs">動詞</a><a href="#matrix">受け取る物と行き先</a><a href="#card">理解カード</a><a href="#halo">Halo</a><a href="#firstrun">初回</a><a href="#resident">住人</a><a href="#stash">仕舞う</a><a href="#stages">段階</a><a href="#validate">検証</a><a href="#review">辛口レビュー</a><a href="#tech">技術とリポジトリ</a></div>
+  <div class="links"><a href="https://claude.ai/artifact/3Ecazn3giWEp9NE2PRYSn8" target="_blank" rel="noopener">00 ハブ</a><a href="https://claude.ai/artifact/5KbuF7xZXDpTyqzQ4Ep9Qx" target="_blank" rel="noopener">Apple Intelligence の設計</a><a href="https://claude.ai/artifact/GUokPEs1e7ct92Se3GV9Zm" target="_blank" rel="noopener">モック</a><a href="https://claude.ai/artifact/JEfS57KRL2vztH2a6ToR95" target="_blank" rel="noopener">使い方のイメージ図</a><a href="https://claude.ai/artifact/QBcRunTUZTobVdM8fZhHjY" target="_blank" rel="noopener">構想の経緯</a></div>
+</header>
+
+<section id="thesis">
+  <div class="eyebrow">Thesis</div>
+  <h2>位置づけ</h2>
+  <p class="pitch">Apple Intelligence に、投げる口を付けた。<small>あなたの Mac の AI は、まだ一度も使われていない。投げてみてください。</small></p>
+  <p class="note" style="margin-top:18px">Apple Intelligence は Apple シリコンの Mac すべてに入っていて、試した人は多く、続けて使う人は少ない。理由は能力ではなく動線にある。Toss は AI の機能を売らない。眠っている能力への 1 本の動線を売る。</p>
+  <div class="why">
+    <div><span>01</span><b>入口がない</b>Writing Tools はメニューの奥、要約は Mail の中、Siri は声。機能ごとに別の場所にある。Toss は入口を 1 つにする。ノッチ。</div>
+    <div><span>02</span><b>用事がない</b>「AI を使おう」と思ってから使うものは使われない。Toss は作業中の物を投げるだけ。用事の方から来る。</div>
+    <div><span>03</span><b>行くのが面倒</b>物を AI のところへ運ぶ手間が価値を上回る。ノッチは常に視界の同じ場所にあり、運ぶ距離がない。</div>
+    <div><span>04</span><b>信用がない</b>勝手に書き換える、どこへ送られるか分からない。Toss は端末の外に出さず、提案までで止まり、実行は人が押す。</div>
+  </div>
+  <ul class="bul" style="margin-top:18px">
+    <li><b>製品の中で AI と言わない。</b> 画面に出るのは「分かる」「下書き」「行き先」だけ。AI と書いた瞬間に、使っていない 9 割は身構える。</li>
+    <li><b>宣伝では言い切る。</b> 使っていない事実を、恥ではなく機会として出す。「もう入っている。投げるだけ」。</li>
+    <li><b>プロンプトを書かせない。</b> チャット欄もアカウントもサブスクもない。ChatGPT 疲れの人への対比が、そのまま Apple の「端末の中」と重なる。</li>
+    <li><b>危うい点。</b> Apple が新しい Siri と App Intents で入口を作りに来る。ただし Apple の入口は声、Toss は手。机の上では別物として残る。理解の質は約 3B のモデルに縛られるので、下書きは短く、人が直す前提で出す。</li>
+  </ul>
+</section>
+
+<section id="plain">
+  <div class="eyebrow">For users</div>
+  <h2>ユーザーから見た Toss</h2>
+  <p class="lead">説明書の 1 ページ目に書く言葉で。専門用語なし、できることと、できないこと。</p>
+  <div class="plain">
+    <div><b>画面のてっぺんに、何でも投げられる</b><p>メールの文、Slack のメッセージ、PDF、写真、Finder のファイル。つまんで、画面の上の黒い切り欠きに放り込む。ノッチがぱくっと呑み込む。</p><span class="ex">例: 長い依頼メールを選んで投げる。終わり。</span></div>
+    <div><b>投げた物を、Mac が読んでくれる</b><p>何が書いてあるか、何を頼まれているかを Mac が読む。インターネットには送らない。あなたの Mac の中だけで読む。</p><span class="ex">例: 「田中さんから、見積の期限を金曜に延ばせるか」と見出しが付く。</span></div>
+    <div><b>次にやることが、並んでいる</b><p>ノッチをクリックするか <kbd>⌃ ⌥ Space</kbd> を押すと、投げた物の一覧が下に落ちてくる。それぞれに「次にやること」のボタンが 3 つ。</p><span class="ex">例: 返信の下書き、AirDrop で iPhone へ、zip にする。</span></div>
+    <div><b>返事の下書きまで、できている</b><p>頼まれごとには、返事の下書きが付いてくる。短いので、直して使う。送るのはあなた。</p><span class="ex">例: 「金曜までで問題ありません。木曜中に更新版をお送りします。」</span></div>
+    <div><b>カーソルを乗せただけでは、何も起きない</b><p>うっかり開くことがない。投げたとき、クリックしたとき、キーを押したときだけ応える。会議の画面共有にも映らない。</p><span class="ex">例: 画面の上を通っても、ノッチは黒いまま。</span></div>
+    <div><b>できないこと</b><p>音楽の操作、通知の表示、天気やバッテリー。ほかのノッチアプリがやることは、やらない。インターネット検索や長い文章の作文も、しない。</p><span class="ex">必要なもの: Apple シリコンの Mac と macOS 26。Apple Intelligence をオンにすると、読む機能が使える。オフでも投げる機能は使える。</span></div>
+  </div>
+  <ul class="bul" style="margin-top:18px">
+    <li><b>30 秒の使い方。</b> 文を選ぶ。ノッチへ投げる。ノッチをクリックする。ボタンを 1 つ押す。</li>
+    <li><b>値段。</b> 買い切り 1,800 円。14 日間は無料で全部使える。サブスクはない。</li>
+    <li><b>なくしたら。</b> 投げた物は消えない。古い物は下に沈むだけで、いつでも戻せる。</li>
+  </ul>
+</section>
+
+<section id="rules">
+  <div class="eyebrow">Rules</div>
+  <h2>守る 6 つの原則</h2>
+  <div class="rules">
+    <div class="rule"><b>開かない</b><p>ホバーでは何も起きない。設定でもオンにできない。ドラッグを始めたときだけ、的が薄く光る。</p></div>
+    <div class="rule"><b>意図にだけ応える</b><p>投げる、押す（クリックとホットキー）、叩く。この 3 つ以外の入力は無視する。投げ方の変種は作らない。</p></div>
+    <div class="rule"><b>文字より光</b><p>待機中の状態は縁の光と翼のグリフだけ。数字と文章はカードの中。</p></div>
+    <div class="rule"><b>島は伸びない</b><p>開くのはノッチの下 6pt に落ちてくるカード。閉じるときは上に吸い込まれる。</p></div>
+    <div class="rule"><b>提案までで止まる</b><p>モデルは並べると下書きまで。送る、書き換える、消す、予定を作るは人が押してから。素の行き先は消さず、提案は上に 1 行足すだけ。</p></div>
+    <div class="rule"><b>ノッチがなくても的</b><p>非搭載 Mac と外部ディスプレイでは、ドラッグ中と中身があるときだけ上端中央に細いピルが出る。操作もカードも同じ。</p></div>
+  </div>
+</section>
+
+<section id="core">
+  <div class="eyebrow">Core 1.0 · 決定</div>
+  <h2>1.0 の芯</h2>
+  <p class="lead">投げたらポケット、押したら開く。この 1 対 1 だけで出す。以下の 7 つが 1.0。</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>#</th><th>残すもの</th><th>中身</th></tr></thead>
+      <tbody>
+        <tr><td class="k">1</td><td class="k">投げる</td><td>テキストとファイル。画像はファイルとして受け取り、文字は Vision で取り出す。URL とウインドウは 1.1。ドラッグを始めると的が薄く光る</td></tr>
+        <tr><td class="k">2</td><td class="k">押す</td><td>ノッチをクリック、または <kbd>⌃ ⌥ Space</kbd>。Raycast の <kbd>⌥ Space</kbd> と衝突させない。初回に変えられる。トラックパッドの人の主経路はクリック</td></tr>
+        <tr><td class="k">3</td><td class="k">叩く</td><td>スラム。マウスの人の近道。ボタンを押していない移動だけを見る。感度は初回に 3 回叩いて決め、オフにできる</td></tr>
+        <tr><td class="k">4</td><td class="k">ポケット</td><td>1 項目 1 行、新しい物が上、Esc で閉じる、ドラッグで取り出す。消さない。50 件を超えた古い物は「過去」に沈み、30 日は戻せる</td></tr>
+        <tr><td class="k">5</td><td class="k">行き先 5 つ</td><td>貼り付け、AirDrop、画像の変換とリサイズ、zip、翻訳。Dropover が証明した行き先を優先し、精度に頼るリマインダーと予定は 1.1 へ。見えるのは 3 つ、残りは「その他」</td></tr>
+        <tr><td class="k">6</td><td class="k">理解カード</td><td>素の行き先は即座に出す。見出しと下書きはあとから上に 1 行流れ込む。待たせない。非対応機ではこの行がないだけ。下書きは 2 文まで</td></tr>
+        <tr><td class="k">7</td><td class="k">Halo 3 色</td><td>受け取りの白、考え中の青緑の呼吸、マイクの緑。他の色は出さない</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>外に出したもの</th><th>行き先</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td class="k">ウインドウを仕舞う</td><td>1.1 を急ぐ</td><td>Dock を隠す人には Dropover にない価値。ただし Dock の最小化を奪う設定とセットでないと、仕舞う先が 2 つになる</td></tr>
+        <tr><td class="k">リマインダー、予定、問いを書く</td><td>1.1</td><td>モデルの精度に依存する。理解カードの正答率を 1.0 で測ってから</td></tr>
+        <tr><td class="k">URL、画像の OCR、声で問う、投げながら選ぶ</td><td>1.1</td><td>芯の上に載る。芯が立ってから</td></tr>
+        <tr><td class="k">実物を投げる、会議のあとに 1 枚、連携の拡張、CLI</td><td>1.2</td><td>看板と広がり。1.0 の反応を見てから</td></tr>
+        <tr><td class="k">翼が宛先、強く投げると飛ぶ、ブーメラン、チームの的</td><td>当面やらない</td><td>投げ方の変種が重なると「どう投げたら何が起きるか」が読めなくなる</td></tr>
+        <tr><td class="k">Halo の集中、処理中、通知</td><td>CLI と一緒に 1.2</td><td>色を増やすと覚えられない</td></tr>
+        <tr><td class="k">住人</td><td>1.0 に残す</td><td>放置時にしか出ず、作業を邪魔しない。設定で消せる</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="verbs">
+  <div class="eyebrow">Verbs</div>
+  <h2>3 つの動詞</h2>
+  <div class="verbs">
+    <div class="verb"><span class="n">01 · THROW</span><h3>投げる</h3>
+      <ul>
+        <li>テキストとファイルを的にドロップ。ドラッグを始めた瞬間、的の縁が薄く光って「ここに投げられる」と教える</li>
+        <li>受け取った瞬間、物が縮んで吸い込まれ、ノッチが一度だけ呑み込む動きをする。白く一閃</li>
+        <li>翼にグリフが増える。開きはしない。裏で読み始め、縁が青緑に呼吸する</li>
+      </ul></div>
+    <div class="verb"><span class="n">02 · PRESS</span><h3>押す</h3>
+      <ul>
+        <li>ノッチをクリックするとポケットが落ちてくる。もう一度で閉じる</li>
+        <li><kbd>⌃ ⌥ Space</kbd> でも同じ。初回に変えられる</li>
+        <li><kbd>⌃ ⌥ V</kbd> でポケットの先頭をカーソル位置に貼り付ける</li>
+        <li><kbd>Esc</kbd> 閉じる。<kbd>↑↓</kbd> <kbd>Enter</kbd> <kbd>⌫</kbd> でカード内を操作</li>
+      </ul></div>
+    <div class="verb"><span class="n">03 · SLAM</span><h3>叩く</h3>
+      <ul>
+        <li>マウスの人の近道。カーソルを上端中央に勢いよく当てるとポケットが開く</li>
+        <li>ボタンを押していない移動だけを見る。ドラッグ中とウインドウ移動中は無視</li>
+        <li>初回に 3 回叩いてもらい、その速さから閾値を決める。オフにもできる</li>
+        <li>上端中央にメニュー項目があるアプリでは的を狭める</li>
+      </ul></div>
+  </div>
+</section>
+
+<section id="matrix">
+  <div class="eyebrow">Matrix · 1.0</div>
+  <h2>受け取る物と行き先</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>物</th><th>受け取った瞬間</th><th>翼</th><th>素の行き先（固定の順）</th><th>理解カードが足すもの</th></tr></thead>
+      <tbody>
+        <tr><td class="k">テキスト</td><td>選択テキストのドラッグを受ける</td><td>T と数</td><td>貼り付け、翻訳、その他（プレーン化、ポケットから消す）</td><td>見出し。依頼なら返信の下書き</td></tr>
+        <tr><td class="k">ファイル</td><td>呑み込む。元の場所は動かさず、参照だけ持つ</td><td>書類のグリフと数</td><td>AirDrop、zip、その他（Finder で表示、取り出す、消す）</td><td>見出し（PDF と Markdown の要点 1 行）</td></tr>
+        <tr><td class="k">画像</td><td>同上。サムネイルを作る。文字があれば取り出す</td><td>同上</td><td>JPG に変換、リサイズ、AirDrop、その他（zip、取り出す）</td><td>取り出した文字の見出し</td></tr>
+        <tr><td class="k">複数まとめて</td><td>1 つずつ入る。束は 1.1</td><td>数</td><td>同上</td><td>なし</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="bul">
+    <li><b>見えるのは 3 つ。</b> 4 つ目からは「その他」の中。同じ種類の物は毎回同じ順で出す。学習は「押された行き先を上げる」だけで、週 1 回だけ並び替える。</li>
+    <li><b>行き先の型。</b> <code>accepts</code>、名前、アイコン、<code>run(item)</code>。1.0 の 5 つは手書き。共有シートとショートカットから自動で増やすのは 1.2。</li>
+    <li><b>ファイルが見つからない。</b> 移動や削除で参照が切れたら、行をグレーにして「探す」だけ出す。黙って消さない。</li>
+    <li><b>取り出す。</b> 行をそのままドラッグして、どのアプリにも落とせる。ファイルは Finder に、テキストはエディタに。</li>
+  </ul>
+</section>
+
+<section id="card">
+  <div class="eyebrow">Understanding</div>
+  <h2>理解カード</h2>
+  <p class="lead">AI は裏方。カードの中で「見出し」と「下書き」の 1 行を足すだけで、素の行き先には触らない。</p>
+  <ul class="bul">
+    <li><b>順番。</b> 投げた瞬間に素の行き先の行ができる。モデルの答えは 1〜3 秒後に、行の上に見出しとして流れ込む。待たせないし、途中で並びが変わらない。</li>
+    <li><b>返すもの。</b> 種類、20 文字の見出し、提案する行き先 1 つ、必要なときだけ下書き。構造で返させ、自由文は返させない。</li>
+    <li><b>下書き。</b> 2 文まで。「下書き」と明記し、押すと貼り付くだけで送らない。文体は「丁寧 / 普通」の 2 つ。</li>
+    <li><b>間違えたとき。</b> 見出しが外れていても、素の行き先はそのまま使える。見出しをクリックすると消せて、その種類は次から控えめになる。</li>
+    <li><b>出す条件。</b> 投げた物 50 件の固定セットで、種類の正答率が 8 割、下書きの「そのまま使える」が 6 割を切ったら、1.0 では下書きを隠して見出しだけにする。</li>
+    <li><b>非対応機。</b> Apple Intelligence が使えない Mac では、この行がないだけ。他は同じ。「この Mac では考えません。でも投げることはできます」。</li>
+    <li><b>外に出さない。</b> すべてオンデバイス。ポケットの保存は Keychain の鍵で暗号化する。投げた文に秘密が混ざっても外に漏れる経路がない。</li>
+  </ul>
+</section>
+
+<section id="halo">
+  <div class="eyebrow">Halo · 1.0</div>
+  <h2>縁の光は 3 色</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>状態</th><th>光</th><th>きっかけ</th></tr></thead>
+      <tbody>
+        <tr><td class="k">受け取り</td><td>白く一瞬だけ満ちる</td><td>ドロップ</td></tr>
+        <tr><td class="k">考え中</td><td>青緑がゆっくり呼吸する。長くても 3 秒</td><td>モデルが読んでいる間</td></tr>
+        <tr><td class="k">マイク使用中</td><td>緑、静止</td><td>CoreAudio の入力デバイスが動いている。権限不要</td></tr>
+        <tr><td class="k">ドラッグ開始</td><td>縁が薄く灰色に。色ではなく「的がある」合図</td><td>何かをつまんだ瞬間</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note" style="margin-top:12px">集中の導火線、処理中の走る点、通知の瞬きは、CLI と一緒に 1.2。色覚に頼らないよう、色ごとに動きも変える。</p>
+</section>
+
+<section id="firstrun">
+  <div class="eyebrow">First 30 seconds</div>
+  <h2>初回の 30 秒</h2>
+  <ul class="bul">
+    <li><b>1 枚だけ。</b> 起動直後に小さなカードが 1 枚。「この文をノッチへ投げてください」と、投げる文がその場にある。投げたら消え、二度と出ない。</li>
+    <li><b>投げた直後。</b> ノッチが呑み込んで、ポケットが自動で一度だけ開く。「ここに入ります。ノッチをクリックすると開きます」。</li>
+    <li><b>ホットキー。</b> 既定は <kbd>⌃ ⌥ Space</kbd>。Raycast か Alfred が入っていれば衝突しないことを確認して、その場で変えられる。</li>
+    <li><b>叩く。</b> マウスをつないでいる人にだけ「3 回叩いてみてください」。速さから閾値を決める。トラックパッドだけの人には出さない。</li>
+    <li><b>住人。</b> 「10 分放置すると、住人が覗きます」とスイッチを 1 つ。既定はオン。</li>
+    <li><b>権限。</b> 1.0 は何も求めない。</li>
+  </ul>
+</section>
+
+<section id="resident">
+  <div class="eyebrow">Resident &amp; humor</div>
+  <h2>住人「ノム」とユーモア</h2>
+  <p class="lead">ノッチは穴で、穴には何かが住んでいる。名前はノム。投げると呑む。体はノッチの延長で、ノッチより少し明るい黒。大きな目が 2 つ、それだけ。口も頬も手もない。何も頼まないし、何も言わない。表情は <a href="https://claude.ai/artifact/NmKrnZmHyEjpNoQhq1kGUn#" target="_blank" rel="noopener">デザイン v2</a> に 9 つ描いた。</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>いつ</th><th>ノムは</th><th>見た目</th></tr></thead>
+      <tbody>
+        <tr><td class="k">放置 10 分</td><td>覗く。カーソルを目で追い、ゆっくり揺れ、ときどきまばたき</td><td>黒い部分が 24pt だけ下に伸び、大きな目が 2 つ出る</td></tr>
+        <tr><td class="k">ドラッグを始めた</td><td>びっくりして、つまんだ物を見る</td><td>目が大きくなり、瞳が小さくなる</td></tr>
+        <tr><td class="k">呑み込む</td><td>目を閉じてもぐもぐ。重い物は長い</td><td>目が弧になり、体が小さく縮んで戻る。ノッチが一度膨らむ</td></tr>
+        <tr><td class="k">考えている</td><td>上を見る</td><td>瞳が上を向く。Halo が呼吸</td></tr>
+        <tr><td class="k">答えが並んだ、ビルドが通った</td><td>うれしい</td><td>目が弧になり、3 回跳ねる</td></tr>
+        <tr><td class="k">満腹（12 件超）</td><td>眠い</td><td>目が半分</td></tr>
+        <tr><td class="k">22 時から 6 時</td><td>寝る。投げれば起きて呑み、また寝る</td><td>目が線、揺れがゆっくり</td></tr>
+        <tr><td class="k">叩きすぎ</td><td>目を回す</td><td>瞳がくるくる</td></tr>
+        <tr><td class="k">会議中、画面共有、フルスクリーン</td><td>出ない</td><td>Halo の緑だけ</td></tr>
+        <tr><td class="k">空のポケット</td><td colspan="2">「まだ空です。机の上の物を投げてください。壁には投げないでください」</td></tr>
+        <tr><td class="k">そっと触った 3 回</td><td colspan="2">一度だけ「そっと触っても起きません。投げるか、クリックするか」</td></tr>
+        <tr><td class="k">全部消した</td><td colspan="2">Halo が一度満ちて「ごちそうさま」</td></tr>
+        <tr><td class="k">読めなかった</td><td colspan="2">「読もうとしましたが、むずかしい。人間に任せます」</td></tr>
+        <tr><td class="k">100 回目、1,000 回目</td><td colspan="2">Halo が虹色に一周。文字は数字だけ</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="bul">
+    <li><b>可愛さの要点。</b> 目を大きく、光を 1 つ、体の形と揺れ。口も頬も手も付けない。表情は目の形だけで作る。足すほどキャラクターになって、ノッチから浮く。</li>
+    <li><b>なつく。</b> 投げた回数で覗くまでの時間が縮む。100 回で 3 分、1,000 回で投げる前から見ている。数字は見せない。名前は変えられる。</li>
+    <li><b>守ること。</b> 文字も吹き出しも出さない。一行のひと言はアプリが言う。モーダルにしない。同じ冗談は一度だけ。絵文字と関西弁は使わない。</li>
+    <li><b>まじめモード。</b> 設定で全部オフ。消しても呑み込む動きは残る。音は既定で無音。</li>
+    <li><b>1.1 以降。</b> 「おっと」「自分は仕舞えません」「ping と pong」「豪速球」「昼のいただきます」「誕生日」は 1.1 で足す。</li>
+  </ul>
+</section>
+
+<section id="stash">
+  <div class="eyebrow">Stash · 1.1</div>
+  <h2>ウインドウを仕舞う</h2>
+  <ul class="bul">
+    <li><b>投げ方。</b> タイトルバーをドラッグして的に入れて離す。クリックしただけなら何もしない。<kbd>⌃ ⌥ ⌘ ↑</kbd> で最前面のウインドウを投げる。</li>
+    <li><b>演出。</b> ウインドウの画像を 1 枚撮り、ノッチへ縮めて吸い込む。本体は裏で最小化する。</li>
+    <li><b>翼のタブ。</b> アプリのアイコンが左の翼に並ぶ。クリックで戻す。<kbd>⌃ ⌥ ⇧ Space</kbd> で最後の 1 枚、「全部戻す」で全部。元の位置、元の Space へ。</li>
+    <li><b>Dock とセット。</b> 1.1 では「Dock の最小化を奪う」をオンにしないと仕舞えない。仕舞う先を 2 つにしない。</li>
+    <li><b>権限。</b> アクセシビリティ。ここで初めて権限を求める。求める理由をその場で 1 行。</li>
+  </ul>
+</section>
+
+<section id="integrations">
+  <div class="eyebrow">Integrations · 1.2</div>
+  <h2>他サービスとの連携</h2>
+  <p class="note">連携は「行き先」として増える。共有シートに出るものとショートカットは自動で行き先になり、API のないアプリは URL スキームで、相手の文脈が要る Slack と GitHub だけ API を直接。詳細は <a href="https://claude.ai/artifact/5KbuF7xZXDpTyqzQ4Ep9Qx" target="_blank" rel="noopener">Apple Intelligence の設計</a> の連携の節。1.0 は Apple 標準の 5 つだけ。</p>
+</section>
+
+<section id="later">
+  <div class="eyebrow">Later</div>
+  <h2>あとで試す候補</h2>
+  <ul class="bul">
+    <li><b>投げながら選ぶ。</b> ドラッグ中にノッチの上で 0.4 秒止まると宛先の扇が開く。1.1 の最有力。</li>
+    <li><b>実物を投げる。</b> 紙をカメラに見せると読む。看板。1.2。</li>
+    <li><b>机ごと仕舞う。</b> Space の全ウインドウを 1 つの束に。1.2 以降。</li>
+    <li><b>Dynamic Island と同じポケット。</b> iPhone と 1 つのポケット。Mac 版が立ってから。</li>
+    <li><b>翼が宛先、強く投げると飛ぶ、ブーメラン、チームの的。</b> 当面やらない。投げ方の変種は読めなくなる。</li>
+  </ul>
+</section>
+
+<section id="not">
+  <div class="eyebrow">Not</div>
+  <h2>やらないこと</h2>
+  <ul class="bul no">
+    <li><b>再生中の曲。</b> 私的 API 頼みで壊れやすく、既存アプリの土俵。</li>
+    <li><b>ホバーで開く。</b> 設定でもオンにできない。</li>
+    <li><b>音量と明るさの HUD、通知、天気、バッテリー、CPU。</b> ほかのアプリの仕事。</li>
+    <li><b>チャット欄。</b> プロンプトを書かせない。問いは 1.1 でも「投げた物について」だけ。</li>
+    <li><b>常時表示の文字。</b> 待機中に文字を出す機能は作らない。</li>
+    <li><b>クラウドの AI を既定にすること。</b> 外に出すのは 1.2 以降で、項目ごとに人が選んだときだけ。</li>
+  </ul>
+</section>
+
+<section id="stages">
+  <div class="eyebrow">Stages</div>
+  <h2>段階</h2>
+  <div class="stages">
+    <div class="stage mvp"><span class="n">1.0</span><b>投げると分かる</b><ul><li>開かないパネル、クリック、⌃⌥Space、スラム</li><li>テキストとファイルの受け取り、呑み込む演出</li><li>ポケット（消さない、過去に沈む）</li><li>行き先 5 つ、見えるのは 3 つ</li><li>理解カード（見出し、下書き 2 文）</li><li>Halo 3 色、初回の 30 秒、住人</li><li>非対応機の素のポケット、画面共有からの除外</li></ul><span class="w">2〜3 週 + 自分で 2 週</span></div>
+    <div class="stage"><span class="n">1.1</span><b>仕舞うと聞く</b><ul><li>ウインドウを仕舞う（Dock とセット）</li><li>リマインダー、予定</li><li>問いを書く、声で問う</li><li>URL、画像の OCR、束</li><li>投げながら選ぶ</li><li>Writing Tools</li></ul><span class="w">+3〜4 週</span></div>
+    <div class="stage"><span class="n">1.2</span><b>広げる</b><ul><li>共有シートとショートカットを行き先に</li><li>Slack と GitHub</li><li>実物を投げる</li><li>会議のあとに 1 枚</li><li>CLI、URL スキーム、Halo の 3 色追加</li></ul><span class="w">+4 週</span></div>
+    <div class="stage"><span class="n">後</span><b>反応を見てから</b><ul><li>Dynamic Island と同じポケット</li><li>机ごと仕舞う</li><li>意味で探す</li><li>Vault</li></ul><span class="w">未定</span></div>
+  </div>
+</section>
+
+<section id="validate">
+  <div class="eyebrow">Validation</div>
+  <h2>需要の確かめ方</h2>
+  <p class="lead">「投げて預けて送る」の需要は Dropover と NotchNook が証明している。確かめるのは「Toss でなければならない理由」と「AI を使わない人が理解カードを押すか」の 2 つ。</p>
+  <ul class="bul">
+    <li><b>1. 一枚のページ。</b> 「投げる、分かる、送る」を見せて r/macapps と X で 30 人に当てる。聞くのは「欲しいか」ではなく「Dropover を使っているか、何が足りないか」。</li>
+    <li><b>2. 自分で 2 週間。</b> 1.0 を毎日使い、投げた回数を数える。1 日 5 回を切ったら芯が弱い。</li>
+    <li><b>3. AI を使っていない 10 人。</b> Apple Intelligence を使っていない人に 2 週間渡す。測るのは「理解カードの行き先を押した回数」。押すなら入口の仮説は当たり。</li>
+  </ul>
+  <div class="metrics">
+    <div class="metric"><b>5 / 日</b><span>投げた回数の下限。2 週目でこれを切ったら止まって考える</span></div>
+    <div class="metric"><b>30 %</b><span>理解カードの行き先が押された割合の下限。切ったら AI は裏方のまま、棚と仕舞うに寄せる</span></div>
+    <div class="metric"><b>80 %</b><span>固定 50 件での種類の正答率。切ったら下書きを隠す</span></div>
+    <div class="metric"><b>&lt; 1 / 日</b><span>スラムの誤爆の上限。超えたら既定をオフにする</span></div>
+  </div>
+</section>
+
+<section id="review">
+  <div class="eyebrow">Review · 辛口</div>
+  <h2>辛口レビューと、直したこと</h2>
+  <p class="lead">売る側ではなく、買って 3 日で捨てる側の目で見た。直せたものは直し、直せないものは認めた。</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>指摘</th><th>判定</th><th>直したこと</th></tr></thead>
+      <tbody>
+        <tr><td><b>住人が可愛くない。</b> 目だけでは記号で、愛着が湧かない</td><td class="v bad">正しい</td><td>ノムに作り直した。少し明るい黒の体と、光の入った大きな目が 2 つ。口も頬も手も付けず、表情は目の形だけ。常に揺れる。表情 9 つをデザイン v2 に描き、モックで動かした</td></tr>
+        <tr><td><b>アーティファクトが散らかって、どれが最新か分からない</b></td><td class="v bad">正しい</td><td>ハブ（00）を作って入口を 1 つにした。全ページに番号と「最新 · 正 / 補足 / 経緯」の帯を付け、題名に v2 を入れた。構想ページは経緯として凍結</td></tr>
+        <tr><td><b>名前。</b> Apple-Toss はどうか</td><td class="v ok">賛成</td><td>Toss を第一候補にした。ユーザーの動作そのもので、日本語でも通じる。韓国の金融アプリ Toss と検索でぶつかるので、公開前に商標を確認する。確定したら全ページを一括で置き換える</td></tr>
+        <tr><td><b>クリックで開かないのは意地。</b> MacBook の人はトラックパッドで、スラムは不自然。ホットキーだけでは覚えてもらえない</td><td class="v bad">正しい</td><td>クリックで開く。クリックは意図なので原則に反しない。スラムはマウスの人の近道に降格。ホバー無反応は維持</td></tr>
+        <tr><td><b>発見性がゼロ。</b> 何も起きない UI は壊れて見える</td><td class="v bad">正しい</td><td>ドラッグを始めた瞬間に的が薄く光る。初回の 30 秒で一度投げてもらう。投げた直後にポケットが一度だけ自動で開く</td></tr>
+        <tr><td><b>⌥Space は Raycast とぶつかる。</b> 想定ユーザーの大半が Raycast を使っている</td><td class="v bad">正しい</td><td>既定を <kbd>⌃ ⌥ Space</kbd> に。初回に衝突を確認して変えられる</td></tr>
+        <tr><td><b>24 時間で消えるのは怖い。</b> 投げて忘れた物が消える棚は信用されない</td><td class="v bad">正しい</td><td>消さない。50 件を超えた古い物は「過去」に沈み、30 日は戻せる</td></tr>
+        <tr><td><b>AI の見出しが外れたら、行き先ごと信用を失う</b></td><td class="v bad">正しい</td><td>素の行き先は固定の順で先に出し、モデルは上に 1 行足すだけ。外れた見出しは消せて、次から控えめになる。正答率 8 割を切ったら下書きを隠す</td></tr>
+        <tr><td><b>1〜3 秒待たせたら、投げる気持ちよさが死ぬ</b></td><td class="v bad">正しい</td><td>カードは即座に出し、見出しと下書きはあとから流れ込む。待ちは Halo の呼吸だけ</td></tr>
+        <tr><td><b>スラムは誤爆する。</b> ウインドウを上に動かすときも上端に当たる</td><td class="v bad">正しい</td><td>ボタンを押していない移動だけを見る。閾値は初回に 3 回叩いて決める。誤爆が 1 日 1 回を超えたら既定をオフ</td></tr>
+        <tr><td><b>秘密を投げたら平文で残る。</b> パスワードや契約文が SQLite に裸で入る</td><td class="v bad">正しい</td><td>ポケットの保存を Keychain の鍵で暗号化。外へ出す経路は作らない</td></tr>
+        <tr><td><b>非搭載 Mac の常駐ピルはボタンに見えるし、場所を取る</b></td><td class="v bad">正しい</td><td>ドラッグ中と中身があるときだけ出す。クリックで開くようにしたので、見えているときはボタンとして正しく振る舞う</td></tr>
+        <tr><td><b>値段を決めていない</b></td><td class="v bad">正しい</td><td>買い切り 1,800 円、14 日無料、サブスクなし。Dropover の 7 ドルと NotchNook の 25 ドルの間</td></tr>
+        <tr><td><b>Toss という名前は検索できない。</b> Toss2 と無数のアプリに埋もれる</td><td class="v bad">正しいが未解決</td><td>仮名のまま進める。候補: Nomu（呑む）、Toss、Hop。1.0 の前に決める</td></tr>
+        <tr><td><b>Dropover が 1 週間で真似できる。</b> 堀がない</td><td class="v bad">半分正しい</td><td>認める。堀は「位置 + 理解 + 仕舞う + 住人」の組み合わせと作りの良さだけ。だから 1.1 の仕舞うを急ぐ</td></tr>
+        <tr><td><b>3B のモデルの日本語は粗い。</b> 最初の下書きが変だと二度と見ない</td><td class="v bad">半分正しい</td><td>下書きは 2 文まで、「下書き」と明記、押しても送らない。固定 50 件で測り、6 割を切ったら隠す</td></tr>
+        <tr><td><b>住人は職場で気味が悪い</b></td><td class="v ok">一部正しい</td><td>放置 10 分まで出ない。会議、画面共有、フルスクリーンでは出ない。初回にスイッチを見せる。既定はオンのまま</td></tr>
+        <tr><td><b>対応機が狭い。</b> macOS 26 と Apple シリコンだけ</td><td class="v ok">認める</td><td>下げない。Foundation Models と App Intents がないと芯が成り立たない。非対応機は素のポケットで動く</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="tech">
+  <div class="eyebrow">Tech &amp; repo</div>
+  <h2>技術、権限、リポジトリ</h2>
+  <ul class="bul">
+    <li><b>土台。</b> ノッチ矩形の取得と非アクティブ化パネル。<code>NSPanel</code>、<code>.screenSaver</code> レベル、<code>sharingType = .none</code>。コードは構想ページの「共通の土台」。</li>
+    <li><b>ドロップ。</b> <code>registerForDraggedTypes([.fileURL, .string, .tiff, .png])</code>。ドラッグ開始は <code>NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged)</code> で検知し、的を光らせる。</li>
+    <li><b>クリック。</b> パネルは非アクティブなので <code>acceptsFirstMouse</code> を返し、クリックでポケットを出す。</li>
+    <li><b>スラム。</b> グローバルな <code>.mouseMoved</code> だけを見る。<code>.leftMouseDragged</code> は見ない。判定はコアの純粋関数。</li>
+    <li><b>理解。</b> Foundation Models の guided generation。protocol の後ろに置き、非対応機とテストは差し替え。</li>
+    <li><b>保存。</b> SQLite 1 ファイルを Keychain の鍵で暗号化。ファイルはブックマークで参照。</li>
+    <li><b>権限。</b> 1.0 はゼロ。1.1 でアクセシビリティ。マイクの使用検知は権限不要。</li>
+    <li><b>配布。</b> Developer ID と Notarization、直販。Sparkle で更新。</li>
+    <li><b>リポジトリ。</b> <code>Apple-Toss</code>（<code>~/Git/Apple-Toss</code>、GitHub は private）。XcodeGen の <code>project.yml</code>、<code>Packages/TossCore</code> にロジック、アプリは薄く。Makefile と CI は Apple-SaifuLog と同じ型。2026-10-15 に作成。</li>
+  </ul>
+</section>
+
+</div>
