@@ -10,7 +10,7 @@ final class NotchModel {
     var hardwareWidth: CGFloat = 200
     var hardwareHeight: CGFloat = 32
     var hasNotch = true
-    var wingWidth: CGFloat = NotchGeometry.wingWidth
+    var wingWidth: CGFloat { tabs.isEmpty ? NotchGeometry.wingWidth : NotchGeometry.wideWingWidth }
 
     var textCount = 0
     var fileCount = 0

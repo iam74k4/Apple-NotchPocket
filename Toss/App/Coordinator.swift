@@ -144,11 +144,21 @@ final class Coordinator {
             pocket.onVisibilityChange = { [weak self] shown in self?.pocketModel.visible = shown }
             pocket.host(PocketView(model: pocketModel))
             pocket.onClose = { [weak self] in self?.closePocket() }
+            pocket.onKey = { [weak self] event in
+                guard let self else { return false }
+                switch event.keyCode {
+                case 126: pocketModel.moveSelection(-1); return true   // ↑
+                case 125: pocketModel.moveSelection(1); return true    // ↓
+                case 36, 76: pocketModel.activateSelection(); return true  // Enter
+                case 51, 117: pocketModel.removeSelection(); return true   // ⌫ / Delete
+                default: return false
+                }
+            }
             pocketPanel = pocket
         }
 
         let target = SlamDetector.Target(minX: geometry.notchRect.minX, maxX: geometry.notchRect.maxX, bottomY: geometry.notchRect.minY)
-        let mouth = geometry.notchRect.insetBy(dx: -(NotchGeometry.wingWidth + NotchView.fillet + 10), dy: -20)
+        let mouth = geometry.notchRect.insetBy(dx: -(NotchGeometry.wideWingWidth + NotchView.fillet + 10), dy: -20)
         if let slam {
             slam.target = target
             slam.mouthRect = mouth
@@ -201,6 +211,9 @@ final class Coordinator {
                 receive(dropped)
             case "pocket":
                 togglePocket()
+            case "stash":
+                // 開発用: toss://stash?window=<CGWindowID>
+                if let v = query.first(where: { $0.name == "window" })?.value, let id = UInt32(v) { stashWindow(CGWindowID(id)) }
             case "act":
                 // 開発用: toss://act?dest=translate で、先頭の項目に行き先を実行する
                 if let id = query.first(where: { $0.name == "dest" })?.value, let d = Destinations.destination(id: id), let first = pocketModel.items.first {

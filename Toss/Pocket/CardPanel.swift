@@ -4,6 +4,8 @@ import SwiftUI
 /// ノッチの下に落ちてくるカード（ポケットと初回の案内）。閉じるときは上に吸い込まれる。
 final class CardPanel: NSPanel {
     var onClose: (() -> Void)?
+    /// キー（↑↓ Enter ⌫）。処理したら true。
+    var onKey: ((NSEvent) -> Bool)?
     /// 中身が自分で登場の動きをするなら true（パネルはすぐ出し、alpha は動かさない）
     var contentAnimates = false
     var onVisibilityChange: ((Bool) -> Void)?
@@ -80,6 +82,11 @@ final class CardPanel: NSPanel {
 
     override func cancelOperation(_ sender: Any?) {
         onClose?()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if onKey?(event) == true { return }
+        super.keyDown(with: event)
     }
 
     override func resignKey() {

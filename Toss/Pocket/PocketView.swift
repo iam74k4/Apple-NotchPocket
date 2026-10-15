@@ -114,10 +114,11 @@ struct PocketRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 5) {
                         if item.pinned { Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(Color(red: 0.30, green: 0.78, blue: 0.83)) }
-                        Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                        Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.tail)
                     }
-                    Text(item.subtitle).font(.system(size: 11)).foregroundStyle(.white.opacity(0.62))
+                    Text(item.subtitle).font(.system(size: 11)).foregroundStyle(.white.opacity(0.62)).lineLimit(1)
                 }
+                .frame(minWidth: 0)
                 Spacer(minLength: 8)
                 if isPast {
                     HStack(spacing: 4) {
@@ -132,6 +133,8 @@ struct PocketRow: View {
                                 .buttonStyle(PillButtonStyle(plain: true))
                         }
                     }
+                    .fixedSize()
+                    .layoutPriority(1)
                 }
             }
             if expanded {
@@ -170,8 +173,10 @@ struct PocketRow: View {
             }
         }
         .padding(.vertical, 7).padding(.horizontal, 8)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+        .background(.white.opacity(model.selectedID == item.id ? 0.12 : 0.06), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(model.selectedID == item.id ? Color(red: 0.30, green: 0.78, blue: 0.83).opacity(0.8) : .clear, lineWidth: 1))
         .onDrag { dragProvider() }
+        .onTapGesture { model.selectedID = item.id }
     }
 
     private var glyph: some View {
@@ -239,6 +244,8 @@ struct PillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 11, weight: .semibold))
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(accent ? Color(red: 0.02, green: 0.16, blue: 0.17) : (plain ? .white.opacity(0.62) : .white))
             .padding(.horizontal, 8).padding(.vertical, 4)
             .background(accent ? Color(red: 0.30, green: 0.78, blue: 0.83) : (plain ? .clear : .white.opacity(0.12)), in: Capsule())

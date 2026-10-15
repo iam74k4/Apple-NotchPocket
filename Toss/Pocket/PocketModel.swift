@@ -31,6 +31,29 @@ final class PocketModel {
     var showPast = false
     var onBringBack: ((UUID) -> Void)?
     var toast: String?
+    /// ↑↓ で選んでいる行
+    var selectedID: UUID?
+
+    /// キー操作。↑↓ で選ぶ、Enter で既定の行き先、⌫ で消す。
+    func moveSelection(_ delta: Int) {
+        guard !items.isEmpty else { return }
+        let index = items.firstIndex { $0.id == selectedID } ?? -1
+        let next = min(max(index + delta, 0), items.count - 1)
+        selectedID = items[next].id
+    }
+
+    func activateSelection() {
+        guard let item = items.first(where: { $0.id == selectedID }) else { return }
+        let split = Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination)
+        if let first = split.visible.first { press(first, on: item) }
+    }
+
+    func removeSelection() {
+        guard let item = items.first(where: { $0.id == selectedID }) else { return }
+        let index = items.firstIndex { $0.id == item.id } ?? 0
+        selectedID = items.count > 1 ? items[min(index + 1, items.count - 1) == index ? max(index - 1, 0) : index + 1].id : nil
+        press(Destinations.remove, on: item)
+    }
     var expanded: Set<UUID> = []
     var onAction: ((Item, Destination) -> Void)?
 
