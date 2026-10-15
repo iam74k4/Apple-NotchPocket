@@ -444,7 +444,13 @@ final class Coordinator {
             let pocket = await store.update(updated)
             pocketModel.apply(pocket)
         }
-        guard let result = try? await understander.understand(updated) else { return }
+        // 背景のアプリはモデルの利用が絞られることがあるので、失敗したら 2 秒置いて 2 回まで試す
+        var result: Understanding?
+        for attempt in 0..<3 {
+            if let r = try? await understander.understand(updated) { result = r; break }
+            if attempt < 2 { try? await Task.sleep(for: .seconds(2)) }
+        }
+        guard let result else { return }
         updated.understanding = result
         let pocket = await store.update(updated)
         pocketModel.apply(pocket)
