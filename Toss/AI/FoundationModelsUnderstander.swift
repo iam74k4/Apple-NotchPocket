@@ -78,16 +78,21 @@ struct FoundationModelsUnderstander: Understander {
         }
         let session = LanguageModelSession(instructions: """
             You read things a person dropped into a pocket on their Mac and help them act on it. \
+            The person is the RECIPIENT of any message in the input; the sender is someone else. \
             Be brief and concrete. Reply in Japanese. Never invent facts that are not in the input. \
-            The title must say what the thing is about, with the key number, person or date when present. \
+            The title is a summary (who asks what, or what the document says) with the key number, person or date. \
+            Never copy a sentence of the input into the title. \
             Write a draft only when the input is a message that asks the person for something. \
-            The draft is the reply the person would send back to the sender, never a restatement of the input. \
-            For a file name or a plain statement, leave draft empty.
+            The draft is what the RECIPIENT sends back to the sender: accept, decline, or ask one thing. \
+            It must not repeat the request. For a file name or a plain statement, leave draft empty.
 
             Example input: 田中です。来週の金曜に打ち合わせできますか？
-            Example title: 田中さんから、来週金曜の打ち合わせ
+            Example title: 田中さんから、来週金曜の打ち合わせの打診
             Example facts: 相手 = 田中さん, 日時 = 来週の金曜
             Example draft: 田中さん、来週の金曜で大丈夫です。時間はお任せします。
+            Example input: 鈴木です。見積の期限、10/24 まで延ばせますか？
+            Example title: 鈴木さんから、見積の期限を 10/24 に延ばす相談
+            Example draft: 鈴木さん、10/24 までで問題ありません。更新版をお待ちしています。
             Example input: ファイル名: 見積書.pdf  --- 中身 --- 合計金額 1,284,000 円 納期 2026 年 11 月 30 日
             Example title: 見積書 · 合計 1,284,000 円、納期 11/30
             Example facts: 金額 = 1,284,000 円, 納期 = 11/30
@@ -108,8 +113,14 @@ struct FoundationModelsUnderstander: Understander {
         // 依頼の要約は言い換えになりがちなので出さない。文書でも入力の言い換えなら出さない
         var summary = r.summary.trimmingCharacters(in: .whitespacesAndNewlines)
         if r.kind.lowercased() == "request" || !Self.looksLikeReply(summary, to: body) { summary = "" }
-        // 見出しがファイル名のままなら、事実から作る
+        // 見出しがファイル名のままなら、事実から作る。依頼の見出しが問いのままなら、相手と事実から作る
         var title = r.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if r.kind.lowercased() == "request", title.hasSuffix("？") || title.hasSuffix("?") || title.contains("ますか") || title.contains("ください") {
+            let who = facts.first { $0.label.contains("相手") || $0.label.contains("差出") }?.value
+            let rest = facts.filter { !$0.label.contains("相手") && !$0.label.contains("差出") }.prefix(2).map { "\($0.label) \($0.value)" }
+            let made = ([who.map { "\($0)から" }].compactMap { $0 } + rest).joined(separator: " · ")
+            if !made.isEmpty { title = made }
+        }
         let stem = (item.title as NSString).deletingPathExtension
         if (item.kind == .file || item.kind == .image), (title.isEmpty || title == stem || title == item.title), !facts.isEmpty {
             title = ([stem] + facts.prefix(2).map(\.value)).joined(separator: " · ")
