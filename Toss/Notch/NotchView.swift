@@ -123,35 +123,90 @@ struct NotchShape: Shape {
     }
 }
 
-/// 住人ノム。少し明るい黒の体と、大きな目が 2 つ。それだけ。
+/// 住人ノム。少し明るい黒の体と、大きな目が 2 つ。それだけ。表情は目の形だけで作る。
 struct ResidentView: View {
     var model: NotchModel
+    @State private var bob = false
+
+    private var mood: NotchModel.Mood {
+        if model.residentMood != .idle { return model.residentMood }
+        return model.restingMood
+    }
 
     var body: some View {
         ZStack {
             UnevenRoundedRectangle(bottomLeadingRadius: 20, bottomTrailingRadius: 20)
                 .fill(Color(red: 0.08, green: 0.09, blue: 0.12))
                 .frame(width: 56, height: 24)
+                .scaleEffect(mood == .munch ? CGSize(width: 1.06, height: 0.9) : CGSize(width: 1, height: 1), anchor: .top)
             HStack(spacing: 14) {
-                eye
-                eye
+                NomuEye(mood: mood, pupil: model.pupil, blink: model.blink)
+                NomuEye(mood: mood, pupil: model.pupil, blink: model.blink)
             }
             .offset(y: -1)
         }
         .frame(height: NotchGeometry.residentHeight)
+        .offset(y: mood == .happy ? -5 : (bob ? -1.5 : 0))
+        .animation(mood == .happy ? .spring(duration: 0.32, bounce: 0.6).repeatCount(3, autoreverses: true) : .easeInOut(duration: mood == .sleep ? 2.2 : 1.3).repeatForever(autoreverses: true), value: bob)
+        .animation(.spring(duration: 0.25, bounce: 0.3), value: mood)
+        .onAppear { bob = true }
         .transition(.opacity)
     }
+}
 
-    private var eye: some View {
+/// 目 1 つ。閉じる（線）、弧（うれしい・もぐもぐ）、半分（眠い）、大きく（びっくり）、瞳が回る（目を回す）。
+struct NomuEye: View {
+    var mood: NotchModel.Mood
+    var pupil: CGPoint
+    var blink: Bool
+    @State private var orbit = 0.0
+
+    private var closed: Bool { mood == .sleep || blink }
+    private var arc: Bool { mood == .happy || mood == .munch }
+
+    var body: some View {
         ZStack {
-            Ellipse().fill(.white).frame(width: 16, height: model.residentMood == .munch ? 3 : 14)
-                .scaleEffect(model.dragging ? 1.15 : 1)
-            if model.residentMood != .munch {
-                Circle().fill(Color(red: 0.11, green: 0.11, blue: 0.14)).frame(width: 8, height: 8)
-                    .overlay(alignment: .topLeading) { Circle().fill(.white).frame(width: 2.8, height: 2.8).offset(x: 1.2, y: 1.2) }
-                    .offset(x: model.pupil.x, y: model.residentMood == .think ? -2.5 : model.pupil.y)
+            if arc {
+                EyeArc().stroke(.white, style: StrokeStyle(lineWidth: 2.2, lineCap: .round)).frame(width: 16, height: 7)
+            } else {
+                Ellipse().fill(.white).frame(width: 16, height: closed ? 2 : 14)
+                if !closed {
+                    Circle().fill(Color(red: 0.11, green: 0.11, blue: 0.14)).frame(width: 8, height: 8)
+                        .overlay(alignment: .topLeading) { Circle().fill(.white).frame(width: 2.8, height: 2.8).offset(x: 1.2, y: 1.2) }
+                        .scaleEffect(mood == .surprised ? 0.75 : 1)
+                        .offset(pupilOffset)
+                    if mood == .sleepy {
+                        Ellipse().fill(Color(red: 0.08, green: 0.09, blue: 0.12)).frame(width: 18, height: 14).offset(y: -7.5)
+                    }
+                }
             }
         }
-        .animation(.easeOut(duration: 0.12), value: model.residentMood)
+        .frame(width: 16, height: 14)
+        .scaleEffect(mood == .surprised ? 1.15 : 1)
+        .animation(.easeOut(duration: 0.12), value: mood)
+        .animation(.easeOut(duration: 0.06), value: blink)
+        .onChange(of: mood) { _, new in
+            if new == .dizzy { orbit = 0; withAnimation(.linear(duration: 1.5)) { orbit = 3 } }
+        }
+    }
+
+    private var pupilOffset: CGSize {
+        switch mood {
+        case .think: return CGSize(width: 2, height: -2.5)
+        case .dizzy:
+            let a = orbit * 2 * .pi
+            return CGSize(width: cos(a) * 2.5, height: sin(a) * 2.5)
+        default: return CGSize(width: pupil.x, height: pupil.y)
+        }
+    }
+}
+
+/// 上に膨らむ弧。うれしいときの目。
+struct EyeArc: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        p.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.maxY), control: CGPoint(x: rect.midX, y: rect.minY - rect.height * 0.6))
+        return p
     }
 }

@@ -5,7 +5,7 @@ import SwiftUI
 @Observable
 final class NotchModel {
     enum Halo { case none, flash, thinking, mic }
-    enum Mood { case idle, munch, think }
+    enum Mood { case idle, surprised, munch, think, happy, sleepy, sleep, dizzy }
 
     var hardwareWidth: CGFloat = 200
     var hardwareHeight: CGFloat = 32
@@ -35,6 +35,29 @@ final class NotchModel {
     var residentVisible = false
     var residentMood: Mood = .idle
     var pupil: CGPoint = .zero
+    /// 22 時から 6 時は寝る
+    var night = false
+    /// 12 件を超えると眠い
+    var full = false
+    /// まばたき（TimelineView が切り替える）
+    var blink = false
+
+    /// 何もないときの顔。夜なら寝る、満腹なら眠い、ドラッグ中はびっくり。
+    var restingMood: Mood {
+        if dragging { return .surprised }
+        if night { return .sleep }
+        if full { return .sleepy }
+        return .idle
+    }
+
+    /// 一時的な表情を出して、終わったら元の顔に戻す。
+    func express(_ mood: Mood, for duration: Duration) {
+        residentMood = mood
+        Task {
+            try? await Task.sleep(for: duration)
+            if residentMood == mood { residentMood = thinking > 0 ? .think : restingMood }
+        }
+    }
 
     var halo: Halo {
         if flash { return .flash }
@@ -58,7 +81,7 @@ final class NotchModel {
             try? await Task.sleep(for: .milliseconds(260))
             countBump = false
             try? await Task.sleep(for: .milliseconds(300))
-            residentMood = thinking > 0 ? .think : .idle
+            residentMood = thinking > 0 ? .think : restingMood
         }
     }
 

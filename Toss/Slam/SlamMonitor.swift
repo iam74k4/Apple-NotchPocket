@@ -8,7 +8,8 @@ final class SlamMonitor {
     var target: SlamDetector.Target
     var detector = SlamDetector()
     var enabled = true
-    var onSlam: () -> Void
+    /// 叩いた速さ（pt/ms）付き
+    var onSlam: (Double) -> Void
     var onMove: ((NSPoint) -> Void)?
     /// ドラッグ＆ドロップの開始（true）と終了（false）
     var onDragSession: ((Bool) -> Void)?
@@ -23,7 +24,7 @@ final class SlamMonitor {
     private var previous: SlamDetector.Sample?
     private var lastSlam: TimeInterval = 0
 
-    init(target: SlamDetector.Target, onSlam: @escaping () -> Void) {
+    init(target: SlamDetector.Target, onSlam: @escaping (Double) -> Void) {
         self.target = target
         self.onSlam = onSlam
     }
@@ -94,6 +95,7 @@ final class SlamMonitor {
         guard detector.isSlam(from: previous, to: sample, target: target) else { return }
         guard event.timestamp - lastSlam > detector.cooldown else { return }
         lastSlam = event.timestamp
-        onSlam()
+        let velocity = (sample.y - previous.y) / ((sample.time - previous.time) * 1000)
+        onSlam(velocity)
     }
 }
