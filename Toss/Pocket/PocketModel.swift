@@ -14,6 +14,9 @@ final class PocketModel {
     }
     var onHeightChange: ((CGFloat) -> Void)?
     var onClose: (() -> Void)?
+    /// 翻訳したい項目。TranslationRunner が拾って翻訳し、onTranslated で返す。
+    var translationRequest: Item?
+    var onTranslated: ((UUID, String) -> Void)?
 
     static let width: CGFloat = 470
     static let maxHeight: CGFloat = 480

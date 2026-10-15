@@ -38,6 +38,16 @@ final class Coordinator {
         copyHotKey = HotKey(keyCode: HotKey.v, modifiers: HotKey.controlOption, id: 2) { [weak self] in self?.copyFirst() }
         pocketModel.onAction = { [weak self] item, destination in self?.run(destination, on: item) }
         pocketModel.onClose = { [weak self] in self?.closePocket() }
+        pocketModel.onTranslated = { [weak self] id, text in
+            guard let self else { return }
+            Task {
+                guard var item = await store.snapshot().item(id: id) else { return }
+                item.translated = text
+                let pocket = await store.update(item)
+                pocketModel.apply(pocket)
+                pocketModel.toast = "翻訳しました"
+            }
+        }
         pocketModel.onHeightChange = { [weak self] _ in self?.fitPocket(animated: true) }
         Task { await reload() }
         if !AppSettings.firstRunShown {
@@ -122,9 +132,13 @@ final class Coordinator {
         if let slam {
             slam.target = target
         } else {
-            let monitor = SlamMonitor(target: target) { [weak self] in
+            let monitor = SlamMonitor(target: target) { [weak self] velocity in
+                guard let self else { return }
                 Feedback.slam()
-                self?.togglePocket()
+                if velocity > 3 * (AppSettings.slam.threshold ?? 1), notchModel.residentVisible {
+                    notchModel.express(.dizzy, for: .milliseconds(1500))
+                }
+                togglePocket()
             }
             monitor.onMove = { [weak self] point in self?.cursorMoved(to: point) }
             monitor.onDragSession = { [weak self] on in self?.notchModel.dragging = on }
@@ -151,6 +165,11 @@ final class Coordinator {
                 receive(dropped)
             case "pocket":
                 togglePocket()
+            case "act":
+                // 開発用: toss://act?dest=translate で、先頭の項目に行き先を実行する
+                if let id = query.first(where: { $0.name == "dest" })?.value, let d = Destinations.destination(id: id), let first = pocketModel.items.first {
+                    run(d, on: first)
+                }
             default:
                 break
             }
@@ -224,6 +243,7 @@ final class Coordinator {
         let pocket = await store.update(updated)
         pocketModel.apply(pocket)
         fitPocket(animated: true)
+        if notchModel.residentVisible { notchModel.express(.happy, for: .milliseconds(1100)) }
     }
 
     private func reload() async {
@@ -282,6 +302,18 @@ final class Coordinator {
     }
 
     private func run(_ destination: Destination, on item: Item) {
+        if destination.id == Destinations.translate.id {
+            if let translated = item.translated {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(translated, forType: .string)
+                pocketModel.toast = "訳をコピーしました"
+            } else {
+                pocketModel.toast = "翻訳しています…"
+                pocketModel.translationRequest = item
+            }
+            Task { _ = await store.pressed(destination: destination.id) }
+            return
+        }
         Task {
             let outcome = await DestinationRunner.run(destination, on: item)
             var pocket = await store.pressed(destination: destination.id)
@@ -308,7 +340,29 @@ final class Coordinator {
             return
         }
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved)
+        let hour = Calendar.current.component(.hour, from: Date())
+        notchModel.night = hour >= 22 || hour < 6
+        notchModel.full = pocketModel.items.count > 12
         notchModel.residentVisible = idle >= AppSettings.residentIdleSeconds
+        if notchModel.residentVisible, blinkTimer == nil {
+            blinkTimer = Timer.scheduledTimer(withTimeInterval: 4.6, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.blinkOnce() }
+            }
+        } else if !notchModel.residentVisible {
+            blinkTimer?.invalidate()
+            blinkTimer = nil
+        }
+    }
+
+    private var blinkTimer: Timer?
+
+    private func blinkOnce() {
+        guard notchModel.residentVisible else { return }
+        notchModel.blink = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(110))
+            notchModel.blink = false
+        }
     }
 
     private func cursorMoved(to point: NSPoint) {

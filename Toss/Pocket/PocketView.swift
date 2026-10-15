@@ -38,6 +38,7 @@ struct PocketView: View {
             }
 
             HStack {
+                TranslationRunner(model: model)
                 Text(model.toast ?? "").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Color(red: 0.30, green: 0.78, blue: 0.83))
                 Spacer()
                 Text("Esc で閉じる").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(.white.opacity(0.4))
@@ -93,6 +94,17 @@ struct PocketRow: View {
                 }
                 .padding(.leading, 38)
             }
+            if let translated = item.translated {
+                HStack(alignment: .top, spacing: 8) {
+                    Text("訳").font(.system(size: 10, design: .monospaced)).tracking(0.8).foregroundStyle(Color(red: 0.30, green: 0.78, blue: 0.83)).padding(.top, 2)
+                    Text(translated).font(.system(size: 12)).foregroundStyle(.white).lineLimit(3).textSelection(.enabled)
+                    Spacer(minLength: 4)
+                    Button("訳をコピー") { copy(translated) }.buttonStyle(PillButtonStyle(plain: true))
+                }
+                .padding(.vertical, 6).padding(.horizontal, 10)
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+                .padding(.leading, 38)
+            }
             if let u = item.understanding, u.draft != nil || u.title != item.title {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
@@ -144,6 +156,13 @@ struct PocketRow: View {
     private func button(_ d: Destination, suggested: Bool) -> some View {
         Button(d.name) { model.press(d, on: item) }
             .buttonStyle(PillButtonStyle(plain: false, accent: suggested))
+    }
+
+    private func copy(_ text: String) {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(text, forType: .string)
+        model.toast = "訳をコピーしました"
     }
 
     private func toggleExpanded() {

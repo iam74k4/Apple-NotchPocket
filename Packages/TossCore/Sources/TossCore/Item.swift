@@ -18,6 +18,8 @@ public struct Item: Identifiable, Codable, Sendable, Equatable {
     public var pinned: Bool
     /// モデルが読んだ結果。読む前と非対応機では nil。
     public var understanding: Understanding?
+    /// 翻訳した文。翻訳していなければ nil。
+    public var translated: String?
 
     public init(id: UUID = UUID(), kind: ItemKind, title: String, text: String? = nil, path: String? = nil,
                 byteCount: Int64? = nil, createdAt: Date = Date(), pinned: Bool = false, understanding: Understanding? = nil) {
