@@ -28,6 +28,13 @@ targets:
       - path: Toss
     dependencies:
       - package: TossCore
+    # URL スキーム toss:// 。開発中の確認と、あとの CLI の土台。toss://add?path=… / toss://add?text=… / toss://pocket?toggle
+    info:
+      path: Toss/Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: com.iam74k4.Toss
+            CFBundleURLSchemes: [toss]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)

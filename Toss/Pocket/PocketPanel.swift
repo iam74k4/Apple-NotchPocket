@@ -14,7 +14,8 @@ final class PocketPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-        sharingType = .none
+        // 画面共有と収録に映さない。開発中に確認で撮りたいときだけ、環境変数 TOSS_SHARE=1 で映す。
+        sharingType = ProcessInfo.processInfo.environment["TOSS_SHARE"] == "1" ? .readOnly : .none
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         alphaValue = 0

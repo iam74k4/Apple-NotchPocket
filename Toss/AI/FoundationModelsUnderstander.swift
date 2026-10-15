@@ -11,11 +11,17 @@ struct FoundationModelsUnderstander: Understander {
 #if canImport(FoundationModels)
     @Generable
     struct Reading {
-        @Guide(description: "投げられた物の種類。依頼、情報、書類、画像、メモ、リンクのどれか") var kind: String
+        @Guide(description: "投げられた物の種類。request（返事が要る依頼）, info, document, image, memo, link のどれか") var kind: String
         @Guide(description: "20 文字以内の見出し") var title: String
         @Guide(description: "いちばん役に立つ行き先。copy, translate, airdrop, zip, jpeg, resize, reveal のどれか、または空") var destination: String
-        @Guide(description: "返事や要約が要るときだけ、2 文以内の下書き。要らなければ空") var draft: String
+        @Guide(description: "入力が人からの依頼や質問のときだけ、こちらから相手に返す返事の下書きを 2 文以内で。入力の言い換えではなく返事。ファイル名だけの入力や説明の文なら空") var draft: String
     }
+
+    /// モデルが返す英語の種類を、カードに出す日本語のラベルに。
+    static let kindLabels: [String: String] = [
+        "request": "依頼 · 返事が要る", "info": "情報", "information": "情報", "document": "書類",
+        "image": "画像", "memo": "メモ", "link": "リンク",
+    ]
 
     static func makeIfAvailable() -> FoundationModelsUnderstander? {
         guard case .available = SystemLanguageModel.default.availability else { return nil }
@@ -32,13 +38,19 @@ struct FoundationModelsUnderstander: Understander {
         }
         let session = LanguageModelSession(instructions: """
             You read things a person dropped into a pocket on their Mac and help them act on it. \
-            Be brief. Reply in Japanese. Never invent facts that are not in the input.
+            Be brief. Reply in Japanese. Never invent facts that are not in the input. \
+            Write a draft only when the input is a message that asks the person for something. \
+            The draft is the reply the person would send back to the sender, never a restatement of the input. \
+            For a file name or a plain statement, leave draft empty.
             """)
         let response = try await session.respond(to: body, generating: Reading.self)
         let r = response.content
         let destination = Destinations.destination(id: r.destination)?.id
         let draft = r.draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        return Understanding(kind: r.kind, title: String(r.title.prefix(24)), suggestedDestination: destination, draft: draft.isEmpty ? nil : draft)
+        let kindLabel = Self.kindLabels[r.kind.lowercased()] ?? r.kind
+        let allowDraft = item.kind == .text || item.kind == .url
+        return Understanding(kind: kindLabel, title: String(r.title.prefix(24)), suggestedDestination: destination,
+                             draft: (allowDraft && !draft.isEmpty) ? draft : nil)
     }
 #else
     static func makeIfAvailable() -> FoundationModelsUnderstander? { nil }

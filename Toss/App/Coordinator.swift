@@ -88,6 +88,27 @@ final class Coordinator {
 
     // MARK: 受け取り
 
+    /// toss://add?path=/… , toss://add?text=… , toss://pocket?toggle
+    func handle(_ urls: [URL]) {
+        for url in urls where url.scheme == "toss" {
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            switch url.host {
+            case "add":
+                var dropped: [DropCatcherView.Dropped] = []
+                for q in query {
+                    if q.name == "path", let v = q.value { dropped.append(.fileURL(URL(fileURLWithPath: v))) }
+                    if q.name == "text", let v = q.value { dropped.append(.text(v)) }
+                    if q.name == "url", let v = q.value, let u = URL(string: v) { dropped.append(.url(u)) }
+                }
+                receive(dropped)
+            case "pocket":
+                togglePocket()
+            default:
+                break
+            }
+        }
+    }
+
     private func receive(_ dropped: [DropCatcherView.Dropped]) {
         var items: [Item] = []
         for d in dropped {
