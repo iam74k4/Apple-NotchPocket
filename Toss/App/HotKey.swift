@@ -4,10 +4,34 @@ import AppKit
 /// Carbon のホットキー。権限が要らない。1 つの id に 1 つの処理。
 @MainActor
 final class HotKey {
-    static let space = UInt32(kVK_Space)
-    static let v = UInt32(kVK_ANSI_V)
-    static let controlOption = UInt32(controlKey | optionKey)
-    static let controlOptionShift = UInt32(controlKey | optionKey | shiftKey)
+    nonisolated static let space = UInt32(kVK_Space)
+    nonisolated static let v = UInt32(kVK_ANSI_V)
+    nonisolated static let controlOption = UInt32(controlKey | optionKey)
+    nonisolated static let controlOptionShift = UInt32(controlKey | optionKey | shiftKey)
+
+    /// NSEvent の修飾キーを Carbon の値に。
+    static func carbonModifiers(_ flags: NSEvent.ModifierFlags) -> UInt32 {
+        var m: UInt32 = 0
+        if flags.contains(.control) { m |= UInt32(controlKey) }
+        if flags.contains(.option) { m |= UInt32(optionKey) }
+        if flags.contains(.shift) { m |= UInt32(shiftKey) }
+        if flags.contains(.command) { m |= UInt32(cmdKey) }
+        return m
+    }
+
+    /// 「⌃ ⌥ Space」のような表示。
+    static func label(code: UInt32, modifiers: UInt32, event: NSEvent? = nil) -> String {
+        var parts: [String] = []
+        if modifiers & UInt32(controlKey) != 0 { parts.append("⌃") }
+        if modifiers & UInt32(optionKey) != 0 { parts.append("⌥") }
+        if modifiers & UInt32(shiftKey) != 0 { parts.append("⇧") }
+        if modifiers & UInt32(cmdKey) != 0 { parts.append("⌘") }
+        let names: [UInt32: String] = [49: "Space", 36: "↩", 48: "Tab", 51: "⌫", 53: "Esc", 123: "←", 124: "→", 125: "↓", 126: "↑",
+                                       122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8"]
+        let key = names[code] ?? (event?.charactersIgnoringModifiers?.uppercased() ?? "?")
+        parts.append(key)
+        return parts.joined(separator: " ")
+    }
 
     private static var handlers: [UInt32: () -> Void] = [:]
     private static var installed = false

@@ -24,6 +24,8 @@ final class SlamMonitor {
     /// ポケットの枠（Cocoa 座標）。上へ払って閉じる判定に使う。
     var pocketRect: NSRect = .zero
     var swipeEnabled = true
+    /// 較正中は、閾値に関係なく上向きに横切った速さを渡す
+    var onCalibrationSample: ((Double) -> Void)?
     private var swipeMonitors: [Any] = []
     private var swipeTotal: CGFloat = 0
     private var swipeFired = false
@@ -171,7 +173,16 @@ final class SlamMonitor {
         onMove?(point)
         let sample = SlamDetector.Sample(x: point.x, y: point.y, time: event.timestamp)
         defer { previous = sample }
-        guard enabled, let previous else { return }
+        guard let previous else { return }
+        if let onCalibrationSample {
+            var loose = detector
+            loose.threshold = 0.25
+            if loose.isSlam(from: previous, to: sample, target: target) {
+                onCalibrationSample((sample.y - previous.y) / ((sample.time - previous.time) * 1000))
+            }
+            return
+        }
+        guard enabled else { return }
         guard detector.isSlam(from: previous, to: sample, target: target) else { return }
         guard event.timestamp - lastSlam > detector.cooldown else { return }
         lastSlam = event.timestamp

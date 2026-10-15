@@ -36,7 +36,10 @@ final class Coordinator {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.layout() }
         }
-        hotKey = HotKey(keyCode: HotKey.space, modifiers: HotKey.controlOption) { [weak self] in self?.togglePocket() }
+        registerMainHotKey()
+        NotificationCenter.default.addObserver(forName: .tossCalibrateSlam, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.startSlamCalibration() }
+        }
         copyHotKey = HotKey(keyCode: HotKey.v, modifiers: HotKey.controlOption, id: 2) { [weak self] in self?.copyFirst() }
         restoreHotKey = HotKey(keyCode: HotKey.space, modifiers: HotKey.controlOptionShift, id: 3) { [weak self] in self?.stash.restoreLast() }
         stash.onChange = { [weak self] in self?.stashChanged() }
@@ -88,8 +91,40 @@ final class Coordinator {
         applySettings()
     }
 
+    private var registeredHotKey: (UInt32, UInt32)?
+
+    private func registerMainHotKey() {
+        let code = AppSettings.hotKeyCode, mods = AppSettings.hotKeyModifiers
+        guard registeredHotKey == nil || registeredHotKey! != (code, mods) else { return }
+        hotKey = nil
+        hotKey = HotKey(keyCode: code, modifiers: mods) { [weak self] in self?.togglePocket() }
+        registeredHotKey = (code, mods)
+    }
+
+    private var calibrationSamples: [Double] = []
+
+    /// 「3 回叩いて決める」。上向きに横切った速さを 3 つ集め、中央値の 6 割を閾値にする。
+    private func startSlamCalibration() {
+        calibrationSamples = []
+        slam?.onCalibrationSample = { [weak self] v in
+            guard let self, v > 0.3 else { return }
+            calibrationSamples.append(v)
+            Feedback.slam()
+            if calibrationSamples.count >= 3 {
+                let sorted = calibrationSamples.sorted()
+                let median = sorted[1]
+                AppSettings.slamThreshold = min(2.0, max(0.45, (median * 0.6 * 100).rounded() / 100))
+                slam?.onCalibrationSample = nil
+                NotificationCenter.default.post(name: .tossSlamCalibrated, object: nil)
+                applySettings()
+            }
+        }
+    }
+
     /// 設定の変更をその場で反映する。
     private func applySettings() {
+        registerMainHotKey()
+        slam?.detector.threshold = AppSettings.slamThreshold
         slam?.enabled = AppSettings.slam.threshold != nil
         slam?.swipeEnabled = AppSettings.swipe
         notchModel.showGlyphs = AppSettings.glyphs
@@ -167,6 +202,7 @@ final class Coordinator {
             let monitor = SlamMonitor(target: target) { [weak self] velocity in
                 guard let self else { return }
                 Feedback.slam()
+                if !(pocketPanel?.isShown ?? false) { Metrics.bump(.slamOpens); lastSlamOpen = ProcessInfo.processInfo.systemUptime }
                 if velocity > 3 * (AppSettings.slam.threshold ?? 1), notchModel.residentVisible {
                     notchModel.express(.dizzy, for: .milliseconds(1500))
                 }
@@ -243,6 +279,7 @@ final class Coordinator {
             }
         }
         guard !items.isEmpty else { return }
+        Metrics.bump(.throws_, by: items.count)
         notchModel.hovering = false
         notchModel.dragging = false
         slam?.endDragSession()
@@ -279,6 +316,7 @@ final class Coordinator {
             pocketModel.toast = "この Mac では考えません。でも投げることはできます"
             return
         }
+        Metrics.bump(.asks)
         pocketModel.answer = .init(question: q, text: "", done: false)
         notchModel.thinking += 1
         let items = pocketModel.items
@@ -415,6 +453,8 @@ final class Coordinator {
     }
 
     private func closePocket() {
+        if lastSlamOpen > 0, ProcessInfo.processInfo.systemUptime - lastSlamOpen < 2 { Metrics.bump(.slamQuickClose) }
+        lastSlamOpen = 0
         pocketPanel?.hide()
     }
 
@@ -423,7 +463,11 @@ final class Coordinator {
         run(Destinations.copy, on: first)
     }
 
+    private var lastSlamOpen: TimeInterval = 0
+
     private func run(_ destination: Destination, on item: Item) {
+        Metrics.bump(.presses)
+        lastSlamOpen = 0
         if destination.id == Destinations.translate.id {
             if let translated = item.translated {
                 NSPasteboard.general.clearContents()
