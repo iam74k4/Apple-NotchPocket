@@ -25,11 +25,13 @@ final class DestinationsTests: XCTestCase {
         XCTAssertEqual(f.visible.map(\.id), ["airdrop", "copyText", "zip"])
     }
 
-    func test期限があればリマインダーと予定が2番目に入る() {
+    func test期限があればリマインダーが主になる() {
         let s = Destinations.split(for: .text, hasDue: true)
-        XCTAssertEqual(s.visible.map(\.id), ["copy", "reminder", "calendar"])
-        let r = Destinations.split(for: .text, suggested: "reminder", hasDue: true)
-        XCTAssertEqual(r.visible.first?.id, "reminder")
+        XCTAssertEqual(s.visible.map(\.id), ["reminder", "calendar", "copy"])
+        let c = Destinations.split(for: .text, suggested: "copy", hasDue: true)
+        XCTAssertEqual(c.visible.first?.id, "reminder", "提案が copy なら期限を優先")
+        let z = Destinations.split(for: .file, suggested: "zip", hasDue: true)
+        XCTAssertEqual(z.visible.map(\.id), ["zip", "airdrop", "reminder"], "はっきりした提案はそのまま")
     }
 
     func test古い保存の理解も読める() throws {

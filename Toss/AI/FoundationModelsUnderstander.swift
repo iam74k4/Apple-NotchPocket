@@ -100,11 +100,23 @@ struct FoundationModelsUnderstander: Understander {
         let draft = r.draft.trimmingCharacters(in: .whitespacesAndNewlines)
         let kindLabel = Self.kindLabels[r.kind.lowercased()] ?? r.kind
         let allowDraft = (item.kind == .text || item.kind == .url) && Self.looksLikeReply(draft, to: body)
-        let facts = r.facts.prefix(3).filter { !$0.label.isEmpty && !$0.value.isEmpty }.map { Fact(label: String($0.label.prefix(4)), value: String($0.value.prefix(24))) }
-        let summary = r.summary.trimmingCharacters(in: .whitespacesAndNewlines)
-        return Understanding(kind: kindLabel, title: String(r.title.prefix(28)), suggestedDestination: destination,
-                             draft: (allowDraft && !draft.isEmpty) ? draft : nil, facts: facts,
-                             summary: summary.isEmpty ? nil : String(summary.prefix(80)), dueDate: Self.parseDate(r.dueDate))
+        let unknown: Set<String> = ["不明", "なし", "未定", "未記載", "記載なし", "n/a", "none", "unknown", "-", "—"]
+        let facts = r.facts
+            .filter { !$0.label.isEmpty && !$0.value.isEmpty && !unknown.contains($0.value.trimmingCharacters(in: .whitespaces).lowercased()) }
+            .prefix(3)
+            .map { Fact(label: String($0.label.prefix(4)), value: String($0.value.prefix(24))) }
+        // 依頼の要約は言い換えになりがちなので出さない。文書でも入力の言い換えなら出さない
+        var summary = r.summary.trimmingCharacters(in: .whitespacesAndNewlines)
+        if r.kind.lowercased() == "request" || !Self.looksLikeReply(summary, to: body) { summary = "" }
+        // 見出しがファイル名のままなら、事実から作る
+        var title = r.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stem = (item.title as NSString).deletingPathExtension
+        if (item.kind == .file || item.kind == .image), (title.isEmpty || title == stem || title == item.title), !facts.isEmpty {
+            title = ([stem] + facts.prefix(2).map(\.value)).joined(separator: " · ")
+        }
+        return Understanding(kind: kindLabel, title: String(title.prefix(34)), suggestedDestination: destination,
+                             draft: (allowDraft && !draft.isEmpty) ? draft : nil, facts: Array(facts),
+                             summary: summary.isEmpty ? nil : String(summary.prefix(90)), dueDate: Self.parseDate(r.dueDate))
     }
 #else
     static func makeIfAvailable() -> FoundationModelsUnderstander? { nil }

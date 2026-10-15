@@ -49,7 +49,10 @@ public enum Destinations {
         var list = order(for: kind)
         if hasText, kind == .image { list.insert(copyText, at: 0) }
         if hasText, kind == .file { list.insert(copyText, at: 1) }
-        if hasDue { list.insert(contentsOf: [reminder, calendar], at: 1) }
+        if hasDue {
+            let weak = suggested == nil || suggested == copy.id
+            list.insert(contentsOf: [reminder, calendar], at: weak ? 0 : 1)
+        }
         if let suggested, let i = list.firstIndex(where: { $0.id == suggested }), i > 0 {
             let d = list.remove(at: i)
             list.insert(d, at: 0)
