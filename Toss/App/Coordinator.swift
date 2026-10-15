@@ -17,6 +17,8 @@ final class Coordinator {
     private var residentTimer: Timer?
     private var mic: MicMonitor?
     private let stash = WindowStash()
+    private let fan = FanPanel()
+    private var fanTimer: Timer?
     private var restoreHotKey: HotKey?
     private var understander: any Understander = NoUnderstander()
 
@@ -160,9 +162,17 @@ final class Coordinator {
                 guard let self else { return }
                 notchModel.hovering = true
                 Feedback.hover()
+                scheduleFan()
             }
-            drop.onExit = { [weak self] in self?.notchModel.hovering = false }
-            drop.onDrop = { [weak self] dropped in self?.receive(dropped) }
+            drop.onExit = { [weak self] in
+                self?.notchModel.hovering = false
+                self?.fanTimer?.invalidate()
+            }
+            drop.onDrop = { [weak self] dropped in
+                self?.fanTimer?.invalidate()
+                self?.fan.hide()
+                self?.receive(dropped)
+            }
             drop.onPress = { [weak self] down in self?.notchModel.pressed = down }
             drop.onClick = { [weak self] in self?.togglePocket() }
             drop.host(NotchView(model: notchModel))
@@ -209,7 +219,10 @@ final class Coordinator {
                 togglePocket()
             }
             monitor.onMove = { [weak self] point in self?.cursorMoved(to: point) }
-            monitor.onDragSession = { [weak self] on in self?.notchModel.dragging = on }
+            monitor.onDragSession = { [weak self] on in
+                self?.notchModel.dragging = on
+                if !on { self?.fanTimer?.invalidate(); self?.fan.hide() }
+            }
             monitor.mouthRect = mouth
             monitor.onWindowDragging = { [weak self] moving, over in
                 guard let self else { return }
@@ -229,6 +242,31 @@ final class Coordinator {
             slam = monitor
         }
         slam?.enabled = AppSettings.slam.threshold != nil
+    }
+
+    // MARK: 投げながら選ぶ
+
+    /// ノッチの上で 0.4 秒止まったら、ドラッグ中の物の種類に合う行き先を下に開く。
+    private func scheduleFan() {
+        fanTimer?.invalidate()
+        fanTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.showFan() }
+        }
+    }
+
+    private func showFan() {
+        guard let geometry, !fan.isShown, let kind = DropCatcherView.kindOfDrag() else { return }
+        let destinations: [Destination]
+        switch kind {
+        case .image: destinations = [Destinations.imageToJPEG, Destinations.imageResize, Destinations.airdrop, Destinations.copy]
+        case .file: destinations = [Destinations.airdrop, Destinations.zip, Destinations.copy, Destinations.reveal]
+        case .text, .url: destinations = [Destinations.copy, Destinations.translate, Destinations.pin]
+        }
+        fan.show(destinations: destinations, below: geometry.notchRect) { [weak self] destination, dropped in
+            guard let self else { return }
+            fan.hide()
+            receive(dropped, then: destination)
+        }
     }
 
     // MARK: 受け取り
@@ -251,6 +289,12 @@ final class Coordinator {
             case "ask":
                 // 開発用: toss://ask?q=…
                 if let q = query.first(where: { $0.name == "q" })?.value { openPocket(); ask(q) }
+            case "fan":
+                if let geometry {
+                    let ds = [Destinations.airdrop, Destinations.zip, Destinations.copy, Destinations.reveal]
+                    fan.show(destinations: ds, below: geometry.notchRect) { _, _ in }
+                    Task { try? await Task.sleep(for: .seconds(4)); fan.hide() }
+                }
             case "stash":
                 // 開発用: toss://stash?window=<CGWindowID>
                 if let v = query.first(where: { $0.name == "window" })?.value, let id = UInt32(v) { stashWindow(CGWindowID(id)) }
@@ -265,7 +309,7 @@ final class Coordinator {
         }
     }
 
-    private func receive(_ dropped: [DropCatcherView.Dropped]) {
+    private func receive(_ dropped: [DropCatcherView.Dropped], then destination: Destination? = nil) {
         var items: [Item] = []
         for d in dropped {
             switch d {
@@ -302,6 +346,9 @@ final class Coordinator {
                 try? await Task.sleep(for: .milliseconds(650))
                 pocketModel.toast = "ここに入ります。ノッチをクリックすると開きます"
                 openPocket()
+            }
+            if let destination {
+                for item in items { run(destination, on: item) }
             }
             for item in items { await understand(item) }
         }

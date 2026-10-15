@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TossCore
 
 /// 受け取り口。ファイル、テキスト、URL のドロップを受け、クリックを伝える。ホバーでは何も起きない。
 final class DropCatcherView: NSView {
@@ -81,18 +82,35 @@ final class DropCatcherView: NSView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         inMouth = false
-        let pb = sender.draggingPasteboard
-        var dropped: [Dropped] = []
-        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
-            dropped = urls.map { .fileURL($0) }
-        } else if let urls = pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL], let first = urls.first, !first.isFileURL {
-            dropped = [.url(first)]
-        } else if let string = pb.string(forType: .string) {
-            dropped = [.text(string)]
-        }
+        let dropped = Self.parse(sender.draggingPasteboard)
         guard !dropped.isEmpty else { return false }
         onDrop?(dropped)
         return true
+    }
+
+    /// ペーストボードから、受け取る物を読む。ファイル、URL、文字の順。
+    static func parse(_ pb: NSPasteboard) -> [Dropped] {
+        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
+            return urls.map { .fileURL($0) }
+        }
+        if let urls = pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL], let first = urls.first, !first.isFileURL {
+            return [.url(first)]
+        }
+        if let string = pb.string(forType: .string) {
+            return [.text(string)]
+        }
+        return []
+    }
+
+    /// ドラッグ中のペーストボードから、種類だけ先に見る（扇の行き先を決めるため）。
+    static func kindOfDrag() -> ItemKind? {
+        let pb = NSPasteboard(name: .drag)
+        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], let first = urls.first {
+            return Item.imageExtensions.contains(first.pathExtension.lowercased()) ? .image : .file
+        }
+        if (pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL])?.first != nil { return .url }
+        if pb.string(forType: .string) != nil { return .text }
+        return nil
     }
 
     override func concludeDragOperation(_ sender: NSDraggingInfo?) {
