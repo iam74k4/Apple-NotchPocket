@@ -1,0 +1,143 @@
+<title>Toss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: a product page for one Mac app. Dark, like the notch. One hero line, three verbs, real screenshots, price. */
+:root{
+  --bg:#0b0d12; --surface:#141720; --surface-2:#1c2029; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2a2f3a;
+  --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:980px;margin:0 auto;padding-inline:20px;padding-block:56px 96px;display:flex;flex-direction:column;gap:88px}
+h1,h2,h3{margin:0;letter-spacing:-.015em;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(38px,6.5vw,68px);font-weight:700}
+h2{font-size:clamp(24px,3.4vw,34px);font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.hero .t{display:flex;flex-direction:column;gap:18px}
+.hero .lead{font-size:19px;color:var(--fg-2);max-width:30em}
+.hero .sub{font-size:14px;color:var(--fg-2)}
+.cta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.btn{display:inline-block;font-weight:700;font-size:15px;padding:12px 20px;border-radius:12px;background:var(--accent);color:var(--accent-ink);text-decoration:none}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.price{font-family:var(--mono);font-size:13px;color:var(--fg-2)}
+.shot{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--surface);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.shot img{display:block;width:100%;height:auto}
+.icon{width:72px;height:72px;border-radius:18px}
+.verbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.verb{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 22px 20px;display:flex;flex-direction:column;gap:8px}
+.verb .n{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent)}
+.verb h3{font-size:24px}
+.verb p{font-size:14.5px;color:var(--fg-2)}
+.feature{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}
+.feature.flip .shot{order:-1}
+.feature .t{display:flex;flex-direction:column;gap:10px}
+.feature p{color:var(--fg-2);font-size:15.5px;max-width:30em}
+.feature ul{margin:6px 0 0;padding-left:18px;color:var(--fg-2);font-size:14.5px}
+.feature li{margin:4px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.card h3{font-size:16px}
+.card p{font-size:14px;color:var(--fg-2)}
+.quiet{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px 28px 26px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.quiet p{color:var(--fg-2);font-size:15px}
+.reqs{display:flex;flex-wrap:wrap;gap:10px 22px;font-family:var(--mono);font-size:12.5px;color:var(--fg-2);margin-top:14px}
+footer{color:var(--fg-2);font-size:13px;border-top:1px solid var(--line);padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+@media (max-width:820px){.hero,.feature,.quiet{grid-template-columns:1fr}.feature.flip .shot{order:0}.verbs,.grid3{grid-template-columns:1fr}}
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="t">
+    <img class="icon" src="img/icon.png" alt="Toss のアイコン。黒いノッチに、覗く目が 2 つ">
+    <div class="eyebrow">Toss · for MacBook with Apple Intelligence</div>
+    <h1>Apple Intelligence に、投げる口を付けた。</h1>
+    <p class="lead">MacBook のノッチに、メールの文でも、PDF でも、写真でも投げる。Mac の中の AI が読んで、次にやることを並べる。インターネットには何も送らない。</p>
+    <div class="cta">
+      <a class="btn" href="#try">14 日間無料で試す</a>
+      <a class="btn ghost" href="#how">30 秒で分かる使い方</a>
+    </div>
+    <p class="price">買い切り 1,800 円 · サブスクなし · macOS 26 · Apple シリコン</p>
+  </div>
+  <div class="shot"><img src="img/request.png" alt="ノッチの下に落ちてきたポケット。依頼を読んだ見出し、相手と期限のチップ、リマインダーのボタン、返事の下書き"></div>
+</header>
+
+<section id="how">
+  <div class="eyebrow">How</div>
+  <h2>覚えるのは、3 つだけ。</h2>
+  <div class="verbs">
+    <div class="verb"><span class="n">01</span><h3>投げる</h3><p>文を選んで、ファイルをつまんで、画面の上の黒い切り欠きへ。ノッチがぱくっと呑み込む。カーソルを乗せただけでは、何も起きない。</p></div>
+    <div class="verb"><span class="n">02</span><h3>押す</h3><p>ノッチをクリック、⌃⌥Space、または二本指で下へ引く。投げた物の一覧が落ちてくる。</p></div>
+    <div class="verb"><span class="n">03</span><h3>行き先を押す</h3><p>読んだ結果の横に、次にやることが 1 つ。返事の下書き、リマインダー、AirDrop、翻訳。押すまで何も実行しない。</p></div>
+  </div>
+</section>
+
+<section class="feature">
+  <div class="t">
+    <div class="eyebrow">Reads</div>
+    <h2>投げた物を、Mac が読む。</h2>
+    <p>誰から、何を、いつまでに。見出しとチップに並ぶ。依頼には返事の下書きが付き、書類には 1 文の要約が付く。期限が読めれば、リマインダーと予定に入れられる。</p>
+    <ul>
+      <li>PDF と文書は中身を読む。画像は文字を取り出す。</li>
+      <li>読むのは Apple Intelligence。あなたの Mac の中だけ。</li>
+      <li>素の行き先は固定で先に出る。AI が外れても困らない。</li>
+    </ul>
+  </div>
+  <div class="shot"><img src="img/ask.png" alt="「見積の合計と納期は？」と聞いた答えと、投げた物の一覧"></div>
+</section>
+
+<section class="feature flip">
+  <div class="t">
+    <div class="eyebrow">Ask</div>
+    <h2>投げた物について、聞ける。</h2>
+    <p>「見積の合計と納期は？」。ポケットの下の欄に書くと、投げた物を文脈に、3 文以内で答えが流れ込む。チャット欄ではない。投げた物についてだけ。</p>
+  </div>
+  <div class="shot"><img src="img/fan.png" alt="ドラッグ中にノッチの上で止まると開く、行き先の扇。AirDrop、zip、コピー、Finder"></div>
+</section>
+
+<section class="feature">
+  <div class="t">
+    <div class="eyebrow">Throw while choosing</div>
+    <h2>投げながら、選べる。</h2>
+    <p>ドラッグ中にノッチの上で一瞬止まると、行き先の扇が開く。そのまま滑らせて離せば、AirDrop も zip も一動作。ウインドウを投げれば仕舞われて、翼のアイコンから戻せる。</p>
+  </div>
+  <div class="shot"><img src="img/stash.png" alt="仕舞ったウインドウが並ぶポケットと、翼のアプリのアイコン"></div>
+</section>
+
+<section>
+  <div class="eyebrow">Also</div>
+  <h2>静かに、ずっとそこにいる。</h2>
+  <div class="grid3">
+    <div class="card"><h3>縁の光は 3 色だけ</h3><p>受け取ったら白く一閃、読んでいる間は青緑が呼吸、マイクが入ると緑。文字は出さない。</p></div>
+    <div class="card"><h3>住人ノム</h3><p>10 分放置すると、ノッチの下から目だけ覗いてカーソルを追う。投げると呑む。会議中は出ない。</p></div>
+    <div class="card"><h3>画面共有に映らない</h3><p>ノッチもポケットも、共有と収録から除外。会議中に投げても相手には見えない。</p></div>
+    <div class="card"><h3>投げた物は消えない</h3><p>古い物は下に沈むだけで、いつでも戻せる。保存は暗号化。</p></div>
+    <div class="card"><h3>ノッチがなくても</h3><p>Mac mini や外部ディスプレイでは、上端中央の細いピルが的になる。操作は同じ。</p></div>
+    <div class="card"><h3>権限は求めない</h3><p>最初は何も。ウインドウを仕舞うときに、アクセシビリティだけ。</p></div>
+  </div>
+</section>
+
+<section class="quiet" id="try">
+  <div>
+    <div class="eyebrow">Try</div>
+    <h2 style="margin-top:8px">14 日間、全部使える。</h2>
+    <p style="margin-top:10px">気に入ったら買い切り 1,800 円。サブスクはない。配布は準備中で、知らせを受け取りたい人は下の連絡先へ。</p>
+    <div class="reqs"><span>macOS 26 以上</span><span>Apple シリコン</span><span>Apple Intelligence をオンにすると読める</span><span>オフでも投げられる</span></div>
+  </div>
+  <div class="shot"><img src="img/firstrun.png" alt="初回の案内。この文をノッチへ投げてみてください"></div>
+</section>
+
+<footer>
+  <span>© 2026 Toss · 連絡先は準備中</span>
+  <span>ノッチは MacBook Pro（2021 以降）と MacBook Air（M2 以降）に。</span>
+</footer>
+
+</div>
