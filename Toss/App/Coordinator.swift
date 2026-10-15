@@ -20,7 +20,10 @@ final class Coordinator {
     init() {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Toss", isDirectory: true)
-        store = PocketStore(url: dir.appendingPathComponent("pocket.json"))
+        // 封をして pocket.bin に保存する。鍵は Keychain。旧版の pocket.json があれば取り込んで消す。
+        let cipher: any PocketCipher = KeychainCipher.load() ?? PlainCipher()
+        store = PocketStore(url: dir.appendingPathComponent("pocket.bin"), cipher: cipher,
+                            legacyURL: dir.appendingPathComponent("pocket.json"))
         pocketModel = PocketModel()
     }
 

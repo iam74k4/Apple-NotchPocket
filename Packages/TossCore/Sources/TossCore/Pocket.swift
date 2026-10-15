@@ -52,14 +52,25 @@ public struct Pocket: Codable, Sendable, Equatable {
     }
 }
 
-/// ポケットを JSON で保存する。1.0 の暗号化は次のコミットで足す（Keychain の鍵 + CryptoKit）。
+/// ポケットを JSON にして、cipher で封をしてから保存する。
+/// 旧版の平文 JSON（legacyURL）があれば読み込んで、封をして保存し直し、平文は消す。
 public actor PocketStore {
     private let url: URL
+    private let cipher: any PocketCipher
     public private(set) var pocket: Pocket
 
-    public init(url: URL) {
+    public init(url: URL, cipher: any PocketCipher = PlainCipher(), legacyURL: URL? = nil) {
         self.url = url
-        self.pocket = Self.load(from: url)
+        self.cipher = cipher
+        if let data = try? Data(contentsOf: url), let opened = try? cipher.open(data), let pocket = Self.decode(opened) {
+            self.pocket = pocket
+        } else if let legacyURL, let data = try? Data(contentsOf: legacyURL), let pocket = Self.decode(data) {
+            self.pocket = pocket
+            Self.write(pocket, to: url, cipher: cipher)
+            try? FileManager.default.removeItem(at: legacyURL)
+        } else {
+            self.pocket = Pocket()
+        }
     }
 
     public func add(_ item: Item) -> Pocket {
@@ -94,22 +105,26 @@ public actor PocketStore {
 
     public func snapshot() -> Pocket { pocket }
 
-    private static func load(from url: URL) -> Pocket {
-        guard let data = try? Data(contentsOf: url) else { return Pocket() }
+    private static func decode(_ data: Data) -> Pocket? {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode(Pocket.self, from: data)) ?? Pocket()
+        return try? decoder.decode(Pocket.self, from: data)
     }
 
     private func save() {
+        Self.write(pocket, to: url, cipher: cipher)
+    }
+
+    /// 保存に失敗しても落とさない。次の変更で再試行する。
+    private static func write(_ pocket: Pocket, to url: URL, cipher: any PocketCipher) {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.outputFormatting = [.sortedKeys]
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try encoder.encode(pocket).write(to: url, options: .atomic)
+            let sealed = try cipher.seal(try encoder.encode(pocket))
+            try sealed.write(to: url, options: .atomic)
         } catch {
-            // 保存に失敗しても落とさない。次の変更で再試行する。
         }
     }
 }
