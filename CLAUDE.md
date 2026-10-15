@@ -23,8 +23,16 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
   投げながら選ぶ（ドラッグ中にノッチの上で 0.4 秒止まると行き先の扇。toss://fan で見られる）。
 - 読みの計測: `make eval`（TossTests/ReadingEvalTests、固定 32 件）。10/16 時点で種類 30/32、下書き 29/32、期限 9/9、事実 5/6。
   読みは 2 段（構造の読み → 依頼だけ返事の下書き）。事実は入力にある言葉だけ残し、年は今年に寄せ、URL と画像は種類を固定、頼みの言葉がなければ依頼にしない。
+- 10/16 深夜: 投げる口を 2 つ足した。右クリック →「サービス」→「Toss に投げる」（project.yml の NSServices、ServiceProvider.tossToNotch。
+  `NSPerformService("Toss に投げる", pb)` で試せる）と ⌃⌥T（コピーした物。changeCount で二度投げない。toss://clip）。
+  コピーした文が URL だけならリンク（Item.urlInText）。
+- DateResolver（TossCore）: 日本語の相対日付を決定的に解く。文はこちらが勝ち、長い文書はモデルが期限を出さなかった短い依頼だけ穴埋め。期限 8/9 → 9/9。
+- 鍵と試用: LicenseVerifier（Ed25519、TOSS1.<payload>.<sig>、公開鍵は Toss/App/LicensePublicKey.swift）、Trial（14 日、UserDefaults と
+  Application Support/Toss/.trial の早いほう）。LicenseManager.shared が状態。試用が終わると understand と ask を止め、ポケットの上に知らせ。
+  発行は `swift tools/license/toss-license.swift sign "名前"`（秘密鍵は ~/.config/toss/license-signing.key。リポジトリに入れない）。
+- ランディング: docs/site/index.html（実機のスクリーンショット）。アーティファクト「Toss ランディング」。
 - 未着手: Dock の最小化を奪う、Sparkle、実機での署名と公証（Developer ID の証明書がこの Mac にない。release.mk は用意済み）、
-  非搭載 Mac のピルの確認、声で問う。
+  非搭載 Mac のピルの確認、声で問う、買う場所（決済と鍵の自動発行）、共有メニュー（Share Extension）。
 
 ## 守ること（設計の原則。docs/design/01-spec.html）
 - ホバーでは何も起きない。応えるのは投げる、押す、叩くだけ。

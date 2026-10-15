@@ -11,6 +11,8 @@
 | 03 | design/03-mock.html | 動くモック（ブラウザで開く） | 最新 · 正 |
 | 04 | design/04-story.html | 使い方のイメージ図 | 最新 · 正 |
 | 05 | design/05-ai.html | Apple Intelligence の設計と連携 | 補足 |
+| 06 | site/index.html | ランディング（検証用。実機のスクリーンショット。python3 -m http.server で見る） | 検証用 |
 | 09 | design/09-concepts.html | 構想の経緯（ノッチアプリ 7 案から Toss まで） | 経緯 |
 
 ハブ: https://claude.ai/artifact/3Ecazn3giWEp9NE2PRYSn8
+ランディング: https://claude.ai/artifact/DrRY2cM8KqwZKfKK4QYCPb
