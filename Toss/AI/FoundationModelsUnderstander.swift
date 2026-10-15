@@ -23,6 +23,17 @@ struct FoundationModelsUnderstander: Understander {
         "image": "画像", "memo": "メモ", "link": "リンク",
     ]
 
+    /// 入力の言い換えや、問いのままの文は下書きとして出さない。
+    static func looksLikeReply(_ draft: String, to input: String) -> Bool {
+        guard !draft.isEmpty else { return false }
+        if draft.hasSuffix("？") || draft.hasSuffix("?") || draft.hasSuffix("ますか。") { return false }
+        let a = Set(draft.filter { !$0.isWhitespace && !$0.isPunctuation })
+        let b = Set(input.filter { !$0.isWhitespace && !$0.isPunctuation })
+        guard !a.isEmpty else { return false }
+        let overlap = Double(a.intersection(b).count) / Double(a.count)
+        return overlap < 0.8
+    }
+
     static func makeIfAvailable() -> FoundationModelsUnderstander? {
         guard case .available = SystemLanguageModel.default.availability else { return nil }
         return FoundationModelsUnderstander()
@@ -42,13 +53,18 @@ struct FoundationModelsUnderstander: Understander {
             Write a draft only when the input is a message that asks the person for something. \
             The draft is the reply the person would send back to the sender, never a restatement of the input. \
             For a file name or a plain statement, leave draft empty.
+
+            Example input: 田中です。来週の金曜に打ち合わせできますか？
+            Example draft: 田中さん、来週の金曜で大丈夫です。時間はお任せします。
+            Example input: 議事録.md（Markdown · 12 KB）
+            Example draft: (empty)
             """)
         let response = try await session.respond(to: body, generating: Reading.self)
         let r = response.content
         let destination = Destinations.destination(id: r.destination)?.id
         let draft = r.draft.trimmingCharacters(in: .whitespacesAndNewlines)
         let kindLabel = Self.kindLabels[r.kind.lowercased()] ?? r.kind
-        let allowDraft = item.kind == .text || item.kind == .url
+        let allowDraft = (item.kind == .text || item.kind == .url) && Self.looksLikeReply(draft, to: body)
         return Understanding(kind: kindLabel, title: String(r.title.prefix(24)), suggestedDestination: destination,
                              draft: (allowDraft && !draft.isEmpty) ? draft : nil)
     }

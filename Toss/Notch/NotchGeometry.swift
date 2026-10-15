@@ -5,6 +5,8 @@ struct NotchGeometry {
     static let wingWidth: CGFloat = 40
     static let residentHeight: CGFloat = 24
     static let glow: CGFloat = 8
+    /// 呑み込みの膨らみと光がはみ出す分。パネルの枠はこの分だけ広く取り、描画は上端中央に寄せる。
+    static let overshoot: CGFloat = 24
     static let virtualSize = CGSize(width: 200, height: 24)
 
     let screen: NSScreen
@@ -22,12 +24,12 @@ struct NotchGeometry {
                       width: Self.virtualSize.width, height: Self.virtualSize.height)
     }
 
-    /// ノッチのパネルの枠。左右に翼、下に住人と光の分だけ広い。
+    /// ノッチのパネルの枠。左右に翼、下に住人と光、さらに膨らみがはみ出す余白の分だけ広い。
     var panelFrame: CGRect { Self.panelFrame(for: notchRect) }
 
     static func panelFrame(for notch: CGRect) -> CGRect {
-        CGRect(x: notch.minX - wingWidth, y: notch.minY - residentHeight - glow,
-               width: notch.width + wingWidth * 2, height: notch.height + residentHeight + glow)
+        CGRect(x: notch.minX - wingWidth - overshoot, y: notch.minY - residentHeight - glow - overshoot,
+               width: notch.width + (wingWidth + overshoot) * 2, height: notch.height + residentHeight + glow + overshoot)
     }
 
     /// ポケットの枠。ノッチの下 6pt、中央揃え。
