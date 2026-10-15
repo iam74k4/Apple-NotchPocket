@@ -25,6 +25,20 @@ final class DestinationsTests: XCTestCase {
         XCTAssertEqual(f.visible.map(\.id), ["airdrop", "copyText", "zip"])
     }
 
+    func test期限があればリマインダーと予定が2番目に入る() {
+        let s = Destinations.split(for: .text, hasDue: true)
+        XCTAssertEqual(s.visible.map(\.id), ["copy", "reminder", "calendar"])
+        let r = Destinations.split(for: .text, suggested: "reminder", hasDue: true)
+        XCTAssertEqual(r.visible.first?.id, "reminder")
+    }
+
+    func test古い保存の理解も読める() throws {
+        let json = #"{"kind":"依頼","title":"見出し"}"#.data(using: .utf8)!
+        let u = try JSONDecoder().decode(Understanding.self, from: json)
+        XCTAssertEqual(u.facts, [])
+        XCTAssertNil(u.dueDate)
+    }
+
     func test行き先は受け取れる種類を持つ() {
         for kind in ItemKind.allCases {
             for d in Destinations.order(for: kind) {

@@ -46,6 +46,7 @@ final class Coordinator {
         pocketModel.onRestoreAll = { [weak self] in self?.stash.restoreAll() }
         pocketModel.onAction = { [weak self] item, destination in self?.run(destination, on: item) }
         pocketModel.onClose = { [weak self] in self?.closePocket() }
+        pocketModel.onAsk = { [weak self] question in self?.ask(question) }
         pocketModel.onBringBack = { [weak self] id in
             guard let self else { return }
             Task {
@@ -211,6 +212,9 @@ final class Coordinator {
                 receive(dropped)
             case "pocket":
                 togglePocket()
+            case "ask":
+                // 開発用: toss://ask?q=…
+                if let q = query.first(where: { $0.name == "q" })?.value { openPocket(); ask(q) }
             case "stash":
                 // 開発用: toss://stash?window=<CGWindowID>
                 if let v = query.first(where: { $0.name == "window" })?.value, let id = UInt32(v) { stashWindow(CGWindowID(id)) }
@@ -263,6 +267,32 @@ final class Coordinator {
                 openPocket()
             }
             for item in items { await understand(item) }
+        }
+    }
+
+    // MARK: 聞く
+
+    private func ask(_ question: String) {
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return }
+        guard Asker.isAvailable else {
+            pocketModel.toast = "この Mac では考えません。でも投げることはできます"
+            return
+        }
+        pocketModel.answer = .init(question: q, text: "", done: false)
+        notchModel.thinking += 1
+        let items = pocketModel.items
+        Task {
+            defer { notchModel.thinking -= 1 }
+            do {
+                let text = try await Asker.ask(q, items: items) { [weak self] partial in
+                    self?.pocketModel.answer = .init(question: q, text: partial, done: false)
+                }
+                pocketModel.answer = .init(question: q, text: text, done: true)
+            } catch {
+                pocketModel.answer = .init(question: q, text: "読もうとしましたが、むずかしい。人間に任せます。", done: true)
+            }
+            fitPocket(animated: true)
         }
     }
 
@@ -320,7 +350,8 @@ final class Coordinator {
 
     private func understand(_ item: Item) async {
         notchModel.thinking += 1
-        defer { notchModel.thinking -= 1 }
+        pocketModel.thinkingIDs.insert(item.id)
+        defer { notchModel.thinking -= 1; pocketModel.thinkingIDs.remove(item.id) }
         var updated = item
         // まず中身の文字を取り出す（PDF、文書、画像の OCR）。取り出せたら保存して「文字をコピー」が出る
         if updated.extractedText == nil, let text = await ContentExtractor.extract(updated) {

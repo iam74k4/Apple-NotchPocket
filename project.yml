@@ -45,6 +45,9 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Toss
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         INFOPLIST_KEY_NSHumanReadableCopyright: © 2026 iam74k4
+        # 行き先「リマインダー」「予定に入れる」。初めて押したときに許可を求める。
+        INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: 投げた物をリマインダーに入れるために使います。
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: 投げた物の日時を予定に入れるために使います。
         # Developer ID での配布と Notarization のため。sandbox は使わない（グローバルなマウス監視と
         # 他アプリへの AirDrop 送付が sandbox と相性が悪い。docs/design/01-spec.html の技術の節）。
         ENABLE_HARDENED_RUNTIME: YES

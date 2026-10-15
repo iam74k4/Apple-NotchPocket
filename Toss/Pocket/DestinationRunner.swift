@@ -39,6 +39,15 @@ enum DestinationRunner {
             guard let path = item.path else { return .unavailable("ファイルではない") }
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
             return .done("Finder で表示")
+        case "reminder":
+            let title = item.understanding?.title ?? item.title
+            do { return .done(try await EventKitDestinations.addReminder(title: title, notes: item.text ?? item.extractedText, due: item.understanding?.dueDate)) }
+            catch { return .unavailable("リマインダーに入れられませんでした。システム設定で許可を確認してください") }
+        case "calendar":
+            guard let date = item.understanding?.dueDate else { return .unavailable("日時が読めていない") }
+            let title = item.understanding?.title ?? item.title
+            do { return .done(try await EventKitDestinations.addEvent(title: title, notes: item.text ?? item.extractedText, start: date)) }
+            catch { return .unavailable("予定に入れられませんでした。システム設定で許可を確認してください") }
         case "copyText":
             guard let text = item.extractedText else { return .unavailable("文字がない") }
             let pb = NSPasteboard.general

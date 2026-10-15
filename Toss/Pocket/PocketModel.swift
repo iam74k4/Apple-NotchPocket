@@ -31,6 +31,12 @@ final class PocketModel {
     var showPast = false
     var onBringBack: ((UUID) -> Void)?
     var toast: String?
+    /// いま読んでいる項目（行に「読んでいます」を出す）
+    var thinkingIDs: Set<UUID> = []
+    /// 「ポケットに聞く」の答え
+    struct Answer: Equatable { var question: String; var text: String; var done: Bool }
+    var answer: Answer?
+    var onAsk: ((String) -> Void)?
     /// ↑↓ で選んでいる行
     var selectedID: UUID?
 
@@ -44,7 +50,7 @@ final class PocketModel {
 
     func activateSelection() {
         guard let item = items.first(where: { $0.id == selectedID }) else { return }
-        let split = Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination, hasText: item.extractedText != nil)
+        let split = Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination, hasText: item.extractedText != nil, hasDue: item.understanding?.dueDate != nil)
         if let first = split.visible.first { press(first, on: item) }
     }
 
