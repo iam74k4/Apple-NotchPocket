@@ -16,8 +16,12 @@ final class NotchModel {
     var fileCount = 0
     var showGlyphs = true
 
+    /// 机のどこかでドラッグが始まっている（ドラッグ用ペーストボードの changeCount で検知）
+    var dragging = false
+    /// ドラッグがノッチの上に乗っている
+    var hovering = false
     /// ドラッグ中に的が薄く光る
-    var armed = false
+    var armed: Bool { dragging || hovering }
     var flash = false
     var thinking = 0
     var micLive = false

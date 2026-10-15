@@ -61,8 +61,8 @@ final class Coordinator {
         } else {
             let panel = NotchPanel(frame: frame)
             let drop = DropCatcherView(frame: NSRect(origin: .zero, size: frame.size))
-            drop.onEnter = { [weak self] in self?.notchModel.armed = true }
-            drop.onExit = { [weak self] in self?.notchModel.armed = false }
+            drop.onEnter = { [weak self] in self?.notchModel.hovering = true }
+            drop.onExit = { [weak self] in self?.notchModel.hovering = false }
             drop.onDrop = { [weak self] dropped in self?.receive(dropped) }
             drop.onClick = { [weak self] in self?.togglePocket() }
             drop.host(NotchView(model: notchModel))
@@ -87,6 +87,7 @@ final class Coordinator {
         } else {
             let monitor = SlamMonitor(target: target) { [weak self] in self?.togglePocket() }
             monitor.onMove = { [weak self] point in self?.cursorMoved(to: point) }
+            monitor.onDragSession = { [weak self] on in self?.notchModel.dragging = on }
             monitor.start()
             slam = monitor
         }
@@ -130,7 +131,9 @@ final class Coordinator {
             }
         }
         guard !items.isEmpty else { return }
-        notchModel.armed = false
+        notchModel.hovering = false
+        notchModel.dragging = false
+        slam?.endDragSession()
         notchModel.gulp()
         notchModel.flashHalo()
         let firstThrow = !AppSettings.firstThrowDone
