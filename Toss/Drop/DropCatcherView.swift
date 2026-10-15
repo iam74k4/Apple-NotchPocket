@@ -16,6 +16,9 @@ final class DropCatcherView: NSView {
     var onPress: ((Bool) -> Void)?
     /// 実機のノッチの高さ。ドラッグ像を吸い込む先（ノッチの中心）を決めるのに使う。
     var hardwareHeight: CGFloat = 32
+    /// 口の範囲（ビュー座標）。パネルは余白の分だけ広いので、黒い形の近くだけを受け取る。
+    var mouthRect: () -> CGRect = { .zero }
+    private var inMouth = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -45,8 +48,22 @@ final class DropCatcherView: NSView {
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         // ドロップしたとき、ドラッグ像をノッチの中心へ吸い込む（updateDraggingItemsForDrag で行き先を決める）
         sender.animatesToDestination = true
-        onEnter?()
-        return .copy
+        return track(sender)
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        track(sender)
+    }
+
+    /// 口の中に入った瞬間に onEnter、出た瞬間に onExit。口の外では受け取らない。
+    private func track(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let point = convert(sender.draggingLocation, from: nil)
+        let inside = mouthRect().contains(point)
+        if inside != inMouth {
+            inMouth = inside
+            if inside { onEnter?() } else { onExit?() }
+        }
+        return inside ? .copy : []
     }
 
     override func updateDraggingItemsForDrag(_ sender: NSDraggingInfo?) {
@@ -59,10 +76,11 @@ final class DropCatcherView: NSView {
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
-        onExit?()
+        if inMouth { inMouth = false; onExit?() }
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        inMouth = false
         let pb = sender.draggingPasteboard
         var dropped: [Dropped] = []
         if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
@@ -78,6 +96,7 @@ final class DropCatcherView: NSView {
     }
 
     override func concludeDragOperation(_ sender: NSDraggingInfo?) {
+        inMouth = false
         onExit?()
     }
 }

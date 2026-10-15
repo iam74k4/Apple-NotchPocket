@@ -67,8 +67,16 @@ final class Coordinator {
             let panel = NotchPanel(frame: frame)
             let drop = DropCatcherView(frame: NSRect(origin: .zero, size: frame.size))
             drop.hardwareHeight = geometry.notchRect.height
+            drop.mouthRect = { [weak self, weak drop] in
+                guard let self, let drop else { return .zero }
+                // 黒い形（翼と角の丸みを含む）に、周りの遊びを 10pt
+                let width = notchModel.hardwareWidth + (notchModel.hasItems ? notchModel.wingWidth * 2 : 0) + NotchView.fillet * 2 + 20
+                let height = notchModel.hardwareHeight + 20
+                let bounds = drop.bounds
+                return CGRect(x: bounds.midX - width / 2, y: bounds.maxY - height, width: width, height: height)
+            }
             drop.onEnter = { [weak self] in
-                guard let self, !notchModel.hovering else { return }
+                guard let self else { return }
                 notchModel.hovering = true
                 Feedback.hover()
             }
@@ -98,7 +106,10 @@ final class Coordinator {
         if let slam {
             slam.target = target
         } else {
-            let monitor = SlamMonitor(target: target) { [weak self] in self?.togglePocket() }
+            let monitor = SlamMonitor(target: target) { [weak self] in
+                Feedback.slam()
+                self?.togglePocket()
+            }
             monitor.onMove = { [weak self] point in self?.cursorMoved(to: point) }
             monitor.onDragSession = { [weak self] on in self?.notchModel.dragging = on }
             monitor.start()

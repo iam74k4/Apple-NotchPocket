@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.resident) private var resident: Bool = true
     @AppStorage(SettingsKey.glyphs) private var glyphs: Bool = true
     @AppStorage(SettingsKey.sound) private var sound: Bool = true
+    @AppStorage(SettingsKey.haptics) private var haptics: Bool = true
 
     var body: some View {
         Form {
@@ -18,6 +19,7 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             Toggle("翼のグリフ", isOn: $glyphs)
             Toggle("呑み込む音", isOn: $sound)
+            Toggle("トラックパッドの触覚", isOn: $haptics)
             Toggle("住人（ノム）", isOn: $resident)
         }
         .formStyle(.grouped)
