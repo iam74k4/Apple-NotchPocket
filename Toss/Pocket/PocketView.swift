@@ -8,13 +8,17 @@ struct PocketView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
+            HStack(spacing: 8) {
                 Text("POCKET").font(.system(size: 10.5, weight: .medium, design: .monospaced)).tracking(1.5).foregroundStyle(.white.opacity(0.62))
                 Text("\(model.items.count)").font(.system(size: 10.5, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
-                Spacer()
                 if model.pastCount > 0 {
-                    Text("過去 \(model.pastCount)").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(.white.opacity(0.62))
+                    Text("· 過去 \(model.pastCount)").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(.white.opacity(0.62))
                 }
+                Spacer()
+                SettingsLink { Image(systemName: "gearshape").font(.system(size: 11, weight: .semibold)) }
+                    .buttonStyle(RoundIconButtonStyle())
+                Button { model.onClose?() } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)) }
+                    .buttonStyle(RoundIconButtonStyle())
             }
             .padding(.horizontal, 4)
 
@@ -30,6 +34,7 @@ struct PocketView: View {
                         }
                     }
                 }
+                .frame(maxHeight: PocketModel.maxHeight - 110)
             }
 
             HStack {
@@ -41,9 +46,12 @@ struct PocketView: View {
             .padding(.horizontal, 2)
         }
         .padding(12)
-        .frame(width: 470, height: 320, alignment: .top)
-        .background(.black.opacity(0.9), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.13)))
+        .frame(width: PocketModel.width, alignment: .top)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { model.contentHeight = $0 }
+        .background(.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 16))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.14)))
         .colorScheme(.dark)
         .scaleEffect(model.visible ? 1 : 0.94, anchor: .top)
         .offset(y: model.visible ? 0 : -14)
@@ -67,7 +75,7 @@ struct PocketRow: View {
             HStack(spacing: 10) {
                 glyph
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(item.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                    Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     Text(item.subtitle).font(.system(size: 11)).foregroundStyle(.white.opacity(0.62))
                 }
                 Spacer(minLength: 8)
@@ -85,11 +93,13 @@ struct PocketRow: View {
                 }
                 .padding(.leading, 38)
             }
-            if let u = item.understanding {
+            if let u = item.understanding, u.draft != nil || u.title != item.title {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
                         Text(u.kind).font(.system(size: 10, design: .monospaced)).tracking(0.8).foregroundStyle(Color(red: 0.30, green: 0.78, blue: 0.83))
-                        Text(u.title).font(.system(size: 12)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
+                        if u.title != item.title {
+                            Text(u.title).font(.system(size: 12)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
+                        }
                     }
                     if let draft = u.draft, !draft.isEmpty {
                         Text(draft).font(.system(size: 12)).foregroundStyle(.white).lineLimit(2)
@@ -145,6 +155,15 @@ struct PocketRow: View {
             return NSItemProvider(contentsOf: URL(fileURLWithPath: path)) ?? NSItemProvider()
         }
         return NSItemProvider(object: (item.text ?? item.title) as NSString)
+    }
+}
+
+struct RoundIconButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.white.opacity(0.85))
+            .frame(width: 22, height: 22)
+            .background(.white.opacity(configuration.isPressed ? 0.22 : 0.12), in: Circle())
     }
 }
 

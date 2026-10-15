@@ -21,8 +21,8 @@ public enum Destinations {
     public static let imageResize = Destination(id: "resize", name: "リサイズ", accepts: [.image])
     public static let zip = Destination(id: "zip", name: "zip", accepts: [.file, .image])
     public static let translate = Destination(id: "translate", name: "翻訳", accepts: [.text, .url])
-    public static let reveal = Destination(id: "reveal", name: "Finder で表示", accepts: [.file, .image])
-    public static let remove = Destination(id: "remove", name: "ポケットから消す", accepts: [.text, .url, .file, .image])
+    public static let reveal = Destination(id: "reveal", name: "Finder", accepts: [.file, .image])
+    public static let remove = Destination(id: "remove", name: "消す", accepts: [.text, .url, .file, .image])
 
     public static let all: [Destination] = [copy, airdrop, imageToJPEG, imageResize, zip, translate, reveal, remove]
 

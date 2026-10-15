@@ -36,6 +36,8 @@ final class Coordinator {
         hotKey = HotKey(keyCode: HotKey.space, modifiers: HotKey.controlOption) { [weak self] in self?.togglePocket() }
         copyHotKey = HotKey(keyCode: HotKey.v, modifiers: HotKey.controlOption, id: 2) { [weak self] in self?.copyFirst() }
         pocketModel.onAction = { [weak self] item, destination in self?.run(destination, on: item) }
+        pocketModel.onClose = { [weak self] in self?.closePocket() }
+        pocketModel.onHeightChange = { [weak self] _ in self?.fitPocket(animated: true) }
         Task { await reload() }
         if !AppSettings.firstRunShown {
             Task {
@@ -80,7 +82,7 @@ final class Coordinator {
             notchPanel = panel
         }
 
-        let pocketFrame = NotchGeometry.pocketFrame(below: geometry.notchRect, width: 470, height: 320)
+        let pocketFrame = NotchGeometry.pocketFrame(below: geometry.notchRect, width: PocketModel.width, height: pocketModel.contentHeight)
         if let pocket = pocketPanel {
             pocket.setFrame(pocketFrame, display: true)
         } else {
@@ -158,6 +160,7 @@ final class Coordinator {
             var pocket = await store.snapshot()
             for item in items { pocket = await store.add(item) }
             pocketModel.apply(pocket)
+            fitPocket(animated: true)
             updateWings(pocket)
             if firstThrow {
                 try? await Task.sleep(for: .milliseconds(650))
@@ -193,11 +196,13 @@ final class Coordinator {
         updated.understanding = result
         let pocket = await store.update(updated)
         pocketModel.apply(pocket)
+        fitPocket(animated: true)
     }
 
     private func reload() async {
         let pocket = await store.purge()
         pocketModel.apply(pocket)
+        fitPocket(animated: false)
         updateWings(pocket)
     }
 
@@ -220,8 +225,24 @@ final class Coordinator {
         Feedback.open()
         firstRunPanel?.hide()
         notchModel.residentVisible = false
-        pocketPanel.setFrame(NotchGeometry.pocketFrame(below: geometry.notchRect, width: 470, height: 320), display: false)
+        fitPocket(animated: false)
         pocketPanel.show()
+    }
+
+    /// ポケットの高さを、SwiftUI が測った中身の高さに合わせる。開いている間に増えたら、上を固定したまま下に伸びる。
+    private func fitPocket(animated: Bool) {
+        guard let pocketPanel, let geometry else { return }
+        let height = min(PocketModel.maxHeight, max(80, pocketModel.contentHeight))
+        let frame = NotchGeometry.pocketFrame(below: geometry.notchRect, width: PocketModel.width, height: height)
+        if animated && pocketPanel.isShown {
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = 0.25
+                ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                pocketPanel.animator().setFrame(frame, display: true)
+            }
+        } else {
+            pocketPanel.setFrame(frame, display: false)
+        }
     }
 
     private func closePocket() {
@@ -246,6 +267,7 @@ final class Coordinator {
                 break
             }
             pocketModel.apply(pocket)
+            fitPocket(animated: true)
             pocketModel.toast = outcome.message
             updateWings(pocket)
         }

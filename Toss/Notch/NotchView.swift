@@ -3,6 +3,8 @@ import SwiftUI
 /// ノッチの黒い形、翼のグリフ、縁の光、住人。島は伸びない。
 struct NotchView: View {
     var model: NotchModel
+    /// 上の角の内側への丸み。実機のノッチと同じ曲がり方で、メニューバーに溶ける。
+    static let fillet: CGFloat = 8
 
     private var bodyWidth: CGFloat {
         model.hardwareWidth + (model.hasItems ? model.wingWidth * 2 : 0)
@@ -14,12 +16,12 @@ struct NotchView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            NotchShape(radius: 14)
+            NotchShape(radius: 14, fillet: model.hasNotch ? Self.fillet : 0)
                 .fill(model.hasNotch ? Color.black : Color.black.opacity(0.45))
-                .overlay(alignment: .top) { wings }
+                .overlay(alignment: .top) { wings.padding(.horizontal, model.hasNotch ? Self.fillet : 0) }
                 .overlay(alignment: .bottom) { if model.residentVisible { ResidentView(model: model) } }
-                .overlay { NotchShape(radius: 14).stroke(haloColor, lineWidth: 2).shadow(color: haloColor, radius: 5) }
-                .frame(width: bodyWidth, height: bodyHeight)
+                .overlay { NotchShape(radius: 14, fillet: model.hasNotch ? Self.fillet : 0).stroke(haloColor, lineWidth: 2).shadow(color: haloColor, radius: 5) }
+                .frame(width: bodyWidth + (model.hasNotch ? Self.fillet * 2 : 0), height: bodyHeight)
                 .scaleEffect(model.gulpScale, anchor: .top)
                 .scaleEffect(pressScale, anchor: .top)
                 .animation(.spring(duration: 0.35, bounce: 0.25), value: bodyWidth)
@@ -91,18 +93,30 @@ struct WingGlyph: View {
     }
 }
 
-/// 上は直線、下の角だけ丸い黒い形。
+/// 黒い形。上の角は外へ向かって内側に曲がり（実機の切り欠きと同じ）、下の角は丸い。
+/// rect は左右に fillet の分だけ広く、本体はその内側。
 struct NotchShape: Shape {
     var radius: CGFloat
+    var fillet: CGFloat = 0
 
     func path(in rect: CGRect) -> Path {
         var p = Path()
-        let r = min(radius, rect.height / 2, rect.width / 2)
+        let f = fillet
+        let left = rect.minX + f, right = rect.maxX - f
+        let r = min(radius, rect.height / 2, (right - left) / 2)
         p.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - r))
-        p.addArc(center: CGPoint(x: rect.minX + r, y: rect.maxY - r), radius: r, startAngle: .degrees(180), endAngle: .degrees(90), clockwise: true)
-        p.addLine(to: CGPoint(x: rect.maxX - r, y: rect.maxY))
-        p.addArc(center: CGPoint(x: rect.maxX - r, y: rect.maxY - r), radius: r, startAngle: .degrees(90), endAngle: .degrees(0), clockwise: true)
+        if f > 0 {
+            // 左上: (minX, minY) から (left, minY + f) へ、外側に膨らむ四分円
+            p.addArc(center: CGPoint(x: rect.minX, y: rect.minY + f), radius: f, startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
+        }
+        p.addLine(to: CGPoint(x: left, y: rect.maxY - r))
+        p.addArc(center: CGPoint(x: left + r, y: rect.maxY - r), radius: r, startAngle: .degrees(180), endAngle: .degrees(90), clockwise: true)
+        p.addLine(to: CGPoint(x: right - r, y: rect.maxY))
+        p.addArc(center: CGPoint(x: right - r, y: rect.maxY - r), radius: r, startAngle: .degrees(90), endAngle: .degrees(0), clockwise: true)
+        p.addLine(to: CGPoint(x: right, y: rect.minY + f))
+        if f > 0 {
+            p.addArc(center: CGPoint(x: rect.maxX, y: rect.minY + f), radius: f, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+        }
         p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
         p.closeSubpath()
         return p

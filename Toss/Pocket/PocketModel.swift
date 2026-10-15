@@ -8,6 +8,15 @@ final class PocketModel {
     var items: [Item] = []
     /// 落ちてくる途中か、見えているか（登場の弾みに使う）
     var visible = false
+    /// 描画した中身の高さ。SwiftUI が測って入れる。パネルはこれに合わせる。
+    var contentHeight: CGFloat = 160 {
+        didSet { if contentHeight != oldValue { onHeightChange?(contentHeight) } }
+    }
+    var onHeightChange: ((CGFloat) -> Void)?
+    var onClose: (() -> Void)?
+
+    static let width: CGFloat = 470
+    static let maxHeight: CGFloat = 480
     var pastCount = 0
     var toast: String?
     var expanded: Set<UUID> = []
