@@ -6,7 +6,7 @@ struct TossApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        MenuBarExtra("Toss", systemImage: "tray.and.arrow.down") {
+        MenuBarExtra("Toss", image: "MenuBarIcon") {
             Button("ポケットを開く") { delegate.togglePocket() }
             Divider()
             SettingsLink { Text("設定…") }

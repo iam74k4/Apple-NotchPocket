@@ -11,6 +11,9 @@
 #   make open         生成して Xcode で開く
 #   make clean        生成物とビルドの残りを消す
 #
+#   配布（release.mk）
+#     make archive / export / notarize / dmg / release
+#
 # Toss.xcodeproj は生成物で、コミットしない。設定は project.yml と Config/Base.xcconfig に書く。
 
 PROJECT      := Toss.xcodeproj
@@ -21,6 +24,8 @@ APP          := $(DERIVED)/Build/Products/Debug/Toss.app
 
 XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' \
               -derivedDataPath $(DERIVED) CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= -quiet
+
+include release.mk
 
 .PHONY: generate build test test-app ci run open clean check-version
 
