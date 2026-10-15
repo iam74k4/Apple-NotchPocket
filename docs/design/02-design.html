@@ -166,6 +166,8 @@ td.kk{font-family:var(--mono);font-size:13px;white-space:nowrap;font-weight:500}
 .tile .t b{display:block;font-size:14px}
 .tile .t p{font-size:12.5px;color:var(--fg-2);line-height:1.55}
 @media (prefers-reduced-motion: reduce){.n.gulp .nb,.n.think .hp,.eye,.cur,.nomu,.nomu .eye,.nomu .pupil,.nomu .mo,.nomu .bub{animation:none !important}}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:rgba(77,200,211,.12);border:1px solid rgba(77,200,211,.35);font-size:11.5px;font-weight:500;color:#fff}
+.chip em{font-style:normal;font-family:var(--mono);font-size:9.5px;color:#4dc8d3}
 </style>
 
 <div class="wrap">
@@ -238,6 +240,25 @@ td.kk{font-family:var(--mono);font-size:13px;white-space:nowrap;font-weight:500}
         <div class="pf"><span></span><span><i>全部戻す</i><i>すべて消す</i></span></div>
       </div>
     </div><div class="cap"><b>中身あり、理解カードが流れ込んでいる</b><p>素の行き先（貼り付け、翻訳…）は投げた瞬間に出る。1〜3 秒後、上に青緑の 1 行が足され、提案の行き先が先頭に入る。下書きは文字が流れ込む。見出しの × で消せる。</p><span class="m">row 13pt/11pt · button 11pt 600 · ai #4DC8D3 on #06282C · ext border-left 2pt</span></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Pocket row · v3 · 2026-10-16</div>
+  <h2>行は 3 つの要素だけ</h2>
+  <p class="note">AI の見出し、事実のチップ、主ボタン 1 つ。元の名前は見出しの下に小さく。依頼には返事の下書き、文書には 1 文の要約。ほかの行き先は「…」の中。</p>
+  <div class="board" style="grid-template-columns:1fr">
+    <div class="state"><div class="strip tall" style="height:330px"><div class="mb"><b>Finder</b><span class="r">10:15</span></div><div class="n w"><div class="nb"><div class="cam"></div><div class="wing l"><i class="gl t">T</i>1</div><div class="wing r"><i class="gl"></i>1</div></div></div>
+      <div class="pk"><div class="ph"><span class="pe">POCKET<b>2</b></span><span><span class="ib">⚙</span><span class="ib">×</span></span></div>
+        <div class="pi"><i class="pg">T</i><div><b>田中さんから、見積の期限を 10/24 に延ばす相談</b><span class="s"><span style="color:#4dc8d3;font-family:var(--mono);font-size:10px">依頼 · 返事が要る</span> 田中です。見積の期限、10/24（金）まで…</span></div><div class="pa"><i class="ai">リマインダー</i><i class="x">…</i></div>
+          <div style="grid-column:2 / -1;display:flex;gap:6px;flex-wrap:wrap"><span class="chip"><em>相手</em>田中さん</span><span class="chip"><em>期限</em>10/24</span><span class="chip"><em>件名</em>見積書</span></div>
+          <div class="ext"><span class="aik">返事の下書き</span><div class="aid">田中さん、10/24 までで問題ありません。更新版をお待ちしています。</div></div></div>
+        <div class="pi"><i class="pg file">PDF</i><div><b>見積書 · 1,284,000 円 · 2026 年 11 月 30 日</b><span class="s"><span style="color:#4dc8d3;font-family:var(--mono);font-size:10px">書類</span> 見積書.pdf · PDF · 24 KB</span></div><div class="pa"><i class="ai">コピー</i><i class="x">…</i></div>
+          <div style="grid-column:2 / -1;display:flex;gap:6px;flex-wrap:wrap"><span class="chip"><em>合計金額</em>1,284,000 円</span><span class="chip"><em>納期</em>2026 年 11 月 30 日</span></div>
+          <div style="grid-column:2 / -1;font-size:12px;color:#dfe3ea">株式会社サンプルから Web サイト改修の見積書。合計 1,284,000 円、納期 2026 年 11 月 30 日。</div></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);font-size:12.5px;color:rgba(255,255,255,.5)"><span style="color:#4dc8d3">✦</span>ポケットに聞く。例: 合計はいくら？</div>
+      </div>
+    </div><div class="cap"><b>見出し、チップ、主ボタン</b><p>読む前は元の名前が見出しで、1〜3 秒後に AI の見出しとチップが流れ込む。行き先は主ボタン 1 つだけ見せ、残りは「…」。</p><span class="m">headline 13.5pt 600 · chip label 9.5pt mono teal · value 11.5pt · primary teal pill</span></div></div>
   </div>
 </section>
 

@@ -201,6 +201,30 @@ td.v.ok{color:var(--ok)}
   </div>
 </section>
 
+<section id="status">
+  <div class="eyebrow">Status · 2026-10-16</div>
+  <h2>到達点</h2>
+  <p class="lead">リポジトリ Apple-Toss。実機で動いている。1.0 の芯は全部入り、1.1 の「仕舞う」と「聞く」を前倒しした。残りは配布の手順と、投げながら選ぶ。</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>領域</th><th>入ったもの</th><th>残り</th></tr></thead>
+      <tbody>
+        <tr><td class="k">投げる</td><td>ファイル、画像、テキスト、URL、ウインドウ。ドラッグ像の吸い込み、口が開く、2 拍の触覚と音、呑み込み、数字の弾み</td><td>投げながら選ぶ（扇）</td></tr>
+        <tr><td class="k">押す</td><td>クリック、⌃⌥Space（変更可）、二本指で下へ引く、上へ払って閉じる。↑↓ Enter ⌫</td><td></td></tr>
+        <tr><td class="k">叩く</td><td>速度判定、ボタンを押していない移動だけ、3 回叩いて較正、オフ</td><td></td></tr>
+        <tr><td class="k">読む</td><td>見出し（要点）、事実 3 つ、文書の要約、期限、依頼の返事の下書き。PDF と文書の中身、画像の OCR。受け取った側の立場を明記</td><td>固定 50 件での正答率の計測</td></tr>
+        <tr><td class="k">聞く</td><td>直近 6 件を文脈に、端末内で 3 文以内。文字が流れ込む</td><td>声で問う</td></tr>
+        <tr><td class="k">行き先</td><td>コピー、AirDrop、JPG に、リサイズ、zip、翻訳、Finder、文字をコピー、リマインダー、予定、ピン留め、消す。見えるのは主ボタン 1 つと「…」</td><td>共有シートとショートカット</td></tr>
+        <tr><td class="k">ポケット</td><td>ガラス、中身の分の高さ、消さない、過去と戻す、ピン留め、暗号化（Keychain）</td><td></td></tr>
+        <tr><td class="k">仕舞う</td><td>ウインドウを投げると最小化、翼にアイコン、戻す、閉じる、全部戻す、⌃⌥⇧Space。アクセシビリティはここで初めて</td><td>Dock の最小化を奪う</td></tr>
+        <tr><td class="k">光と住人</td><td>白の一閃、青緑の呼吸、緑のマイク。ノムの表情 7 つ、まばたき、揺れ</td><td></td></tr>
+        <tr><td class="k">初回と設定</td><td>案内 1 枚、最初の 1 回だけ自動で開く。設定は 1 画面、即時反映、ログイン時に起動、記録（検証の数字）</td><td></td></tr>
+        <tr><td class="k">配布</td><td>release.mk（archive / export / notarize / dmg）、アイコン、メニューバーのアイコン</td><td>Developer ID の証明書、Sparkle</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <section id="verbs">
   <div class="eyebrow">Verbs</div>
   <h2>3 つの動詞</h2>
@@ -253,7 +277,7 @@ td.v.ok{color:var(--ok)}
 <section id="card">
   <div class="eyebrow">Understanding</div>
   <h2>理解カード</h2>
-  <p class="lead">AI は裏方。カードの中で「見出し」と「下書き」の 1 行を足すだけで、素の行き先には触らない。</p>
+  <p class="lead">AI は主役だが、出方は静か。行は「見出し」「事実のチップ」「主ボタン 1 つ」だけ。文書には 1 文の要約、依頼には返事の下書き、期限があればリマインダーと予定。下の欄で投げた物について聞ける。</p>
   <ul class="bul">
     <li><b>順番。</b> 投げた瞬間に素の行き先の行ができる。モデルの答えは 1〜3 秒後に、行の上に見出しとして流れ込む。待たせないし、途中で並びが変わらない。</li>
     <li><b>返すもの。</b> 種類、20 文字の見出し、提案する行き先 1 つ、必要なときだけ下書き。構造で返させ、自由文は返させない。</li>
