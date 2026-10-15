@@ -27,6 +27,10 @@ final class NotchModel {
     var micLive = false
 
     var gulpScale = CGSize(width: 1, height: 1)
+    /// クリックで押し込んでいる間
+    var pressed = false
+    /// 数字が弾む合図
+    var countBump = false
 
     var residentVisible = false
     var residentMood: Mood = .idle
@@ -41,16 +45,19 @@ final class NotchModel {
 
     var hasItems: Bool { textCount + fileCount > 0 }
 
-    /// 一度だけ呑み込む。縮んで、膨らんで、戻る。
+    /// 一度だけ呑み込む。きゅっと縮んで、ぷくっと膨らんで、揺れて戻る。
     func gulp() {
         residentMood = .munch
-        withAnimation(.spring(duration: 0.18, bounce: 0.2)) { gulpScale = CGSize(width: 0.94, height: 0.9) }
+        withAnimation(.spring(duration: 0.12, bounce: 0.1)) { gulpScale = CGSize(width: 0.90, height: 0.84) }
         Task {
-            try? await Task.sleep(for: .milliseconds(180))
-            withAnimation(.spring(duration: 0.2, bounce: 0.4)) { gulpScale = CGSize(width: 1.03, height: 1.06) }
-            try? await Task.sleep(for: .milliseconds(200))
-            withAnimation(.spring(duration: 0.18, bounce: 0.2)) { gulpScale = CGSize(width: 1, height: 1) }
-            try? await Task.sleep(for: .milliseconds(400))
+            try? await Task.sleep(for: .milliseconds(120))
+            withAnimation(.spring(duration: 0.22, bounce: 0.55)) { gulpScale = CGSize(width: 1.08, height: 1.12) }
+            try? await Task.sleep(for: .milliseconds(170))
+            withAnimation(.spring(duration: 0.4, bounce: 0.45)) { gulpScale = CGSize(width: 1, height: 1) }
+            countBump = true
+            try? await Task.sleep(for: .milliseconds(260))
+            countBump = false
+            try? await Task.sleep(for: .milliseconds(300))
             residentMood = thinking > 0 ? .think : .idle
         }
     }

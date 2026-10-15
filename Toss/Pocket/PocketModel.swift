@@ -6,6 +6,8 @@ import TossCore
 @Observable
 final class PocketModel {
     var items: [Item] = []
+    /// 落ちてくる途中か、見えているか（登場の弾みに使う）
+    var visible = false
     var pastCount = 0
     var toast: String?
     var expanded: Set<UUID> = []

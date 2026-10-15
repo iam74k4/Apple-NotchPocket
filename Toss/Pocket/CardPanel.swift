@@ -4,6 +4,9 @@ import SwiftUI
 /// ノッチの下に落ちてくるカード（ポケットと初回の案内）。閉じるときは上に吸い込まれる。
 final class CardPanel: NSPanel {
     var onClose: (() -> Void)?
+    /// 中身が自分で登場の動きをするなら true（パネルはすぐ出し、alpha は動かさない）
+    var contentAnimates = false
+    var onVisibilityChange: ((Bool) -> Void)?
     private(set) var isShown = false
     private var hosting: NSView?
 
@@ -31,6 +34,13 @@ final class CardPanel: NSPanel {
 
     func show() {
         isShown = true
+        if contentAnimates {
+            alphaValue = 1
+            orderFrontRegardless()
+            makeKey()
+            onVisibilityChange?(true)
+            return
+        }
         let final = frame
         setFrame(final.offsetBy(dx: 0, dy: 10), display: false)
         orderFrontRegardless()
@@ -46,6 +56,14 @@ final class CardPanel: NSPanel {
     func hide() {
         guard isShown else { return }
         isShown = false
+        if contentAnimates {
+            onVisibilityChange?(false)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+                guard let self, !self.isShown else { return }
+                self.orderOut(nil)
+            }
+            return
+        }
         let final = frame
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.22

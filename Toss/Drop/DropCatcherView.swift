@@ -13,6 +13,9 @@ final class DropCatcherView: NSView {
     var onExit: (() -> Void)?
     var onDrop: (([Dropped]) -> Void)?
     var onClick: (() -> Void)?
+    var onPress: ((Bool) -> Void)?
+    /// 実機のノッチの高さ。ドラッグ像を吸い込む先（ノッチの中心）を決めるのに使う。
+    var hardwareHeight: CGFloat = 32
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -30,13 +33,29 @@ final class DropCatcherView: NSView {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    override func mouseDown(with event: NSEvent) {
+        onPress?(true)
+    }
+
     override func mouseUp(with event: NSEvent) {
-        if event.clickCount == 1 { onClick?() }
+        onPress?(false)
+        if event.clickCount == 1, bounds.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        // ドロップしたとき、ドラッグ像をノッチの中心へ吸い込む（updateDraggingItemsForDrag で行き先を決める）
+        sender.animatesToDestination = true
         onEnter?()
         return .copy
+    }
+
+    override func updateDraggingItemsForDrag(_ sender: NSDraggingInfo?) {
+        guard let sender else { return }
+        let center = CGPoint(x: bounds.midX, y: bounds.maxY - hardwareHeight / 2)
+        let target = CGRect(x: center.x - 3, y: center.y - 3, width: 6, height: 6)
+        sender.enumerateDraggingItems(options: [], for: self, classes: [NSPasteboardItem.self], searchOptions: [:]) { item, _, _ in
+            item.draggingFrame = target
+        }
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {

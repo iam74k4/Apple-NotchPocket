@@ -64,9 +64,15 @@ final class Coordinator {
         } else {
             let panel = NotchPanel(frame: frame)
             let drop = DropCatcherView(frame: NSRect(origin: .zero, size: frame.size))
-            drop.onEnter = { [weak self] in self?.notchModel.hovering = true }
+            drop.hardwareHeight = geometry.notchRect.height
+            drop.onEnter = { [weak self] in
+                guard let self, !notchModel.hovering else { return }
+                notchModel.hovering = true
+                Feedback.hover()
+            }
             drop.onExit = { [weak self] in self?.notchModel.hovering = false }
             drop.onDrop = { [weak self] dropped in self?.receive(dropped) }
+            drop.onPress = { [weak self] down in self?.notchModel.pressed = down }
             drop.onClick = { [weak self] in self?.togglePocket() }
             drop.host(NotchView(model: notchModel))
             panel.contentView = drop
@@ -79,6 +85,8 @@ final class Coordinator {
             pocket.setFrame(pocketFrame, display: true)
         } else {
             let pocket = CardPanel(frame: pocketFrame)
+            pocket.contentAnimates = true
+            pocket.onVisibilityChange = { [weak self] shown in self?.pocketModel.visible = shown }
             pocket.host(PocketView(model: pocketModel))
             pocket.onClose = { [weak self] in self?.closePocket() }
             pocketPanel = pocket
@@ -139,6 +147,7 @@ final class Coordinator {
         slam?.endDragSession()
         notchModel.gulp()
         notchModel.flashHalo()
+        Feedback.gulp()
         let firstThrow = !AppSettings.firstThrowDone
         if firstThrow {
             AppSettings.firstThrowDone = true
@@ -208,6 +217,7 @@ final class Coordinator {
 
     private func openPocket() {
         guard let pocketPanel, let geometry else { return }
+        Feedback.open()
         firstRunPanel?.hide()
         notchModel.residentVisible = false
         pocketPanel.setFrame(NotchGeometry.pocketFrame(below: geometry.notchRect, width: 470, height: 320), display: false)

@@ -7,6 +7,7 @@ enum SettingsKey {
     static let resident = "residentEnabled"   // Bool（既定 true）
     static let glyphs = "wingGlyphs"          // Bool（既定 true）
     static let residentIdleSeconds = "residentIdleSeconds" // Double（既定 600）
+    static let sound = "soundEnabled"             // Bool（既定 true。呑み込む音）
     static let firstRunShown = "firstRunShown"   // Bool。案内を閉じたか、一度投げたら true
     static let firstThrowDone = "firstThrowDone" // Bool。最初の 1 回だけポケットを自動で開く
 }
@@ -23,6 +24,10 @@ enum AppSettings {
     static var glyphs: Bool {
         get { UserDefaults.standard.object(forKey: SettingsKey.glyphs) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: SettingsKey.glyphs) }
+    }
+    static var sound: Bool {
+        get { UserDefaults.standard.object(forKey: SettingsKey.sound) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: SettingsKey.sound) }
     }
     static var firstRunShown: Bool {
         get { UserDefaults.standard.bool(forKey: SettingsKey.firstRunShown) }

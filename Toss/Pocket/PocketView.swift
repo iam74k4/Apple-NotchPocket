@@ -45,6 +45,10 @@ struct PocketView: View {
         .background(.black.opacity(0.9), in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.13)))
         .colorScheme(.dark)
+        .scaleEffect(model.visible ? 1 : 0.94, anchor: .top)
+        .offset(y: model.visible ? 0 : -14)
+        .opacity(model.visible ? 1 : 0)
+        .animation(model.visible ? .spring(duration: 0.42, bounce: 0.32) : .easeIn(duration: 0.16), value: model.visible)
     }
 }
 

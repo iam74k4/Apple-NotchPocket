@@ -5,6 +5,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.slam) private var slam: String = SlamSensitivity.medium.rawValue
     @AppStorage(SettingsKey.resident) private var resident: Bool = true
     @AppStorage(SettingsKey.glyphs) private var glyphs: Bool = true
+    @AppStorage(SettingsKey.sound) private var sound: Bool = true
 
     var body: some View {
         Form {
@@ -16,6 +17,7 @@ struct SettingsView: View {
             }
             .pickerStyle(.segmented)
             Toggle("翼のグリフ", isOn: $glyphs)
+            Toggle("呑み込む音", isOn: $sound)
             Toggle("住人（ノム）", isOn: $resident)
         }
         .formStyle(.grouped)
