@@ -7,6 +7,7 @@
 #   make test         TossCore のテスト（swift test。アプリ不要、秒単位）
 #   make test-app     アプリのテスト（TossTests）
 #   make ci           CI と同じ 3 つ（build / test / test-app）+ check-version
+#   make eval         読みの正答率（固定の入力セット。Apple Intelligence が要る）
 #   make run          ビルドしたアプリを起動する（メニューバーに出る。Dock には出ない）
 #   make open         生成して Xcode で開く
 #   make clean        生成物とビルドの残りを消す
@@ -27,7 +28,12 @@ XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'pla
 
 include release.mk
 
-.PHONY: generate build test test-app ci run open clean check-version
+.PHONY: generate build test test-app ci run open clean check-version eval
+
+# 読みの正答率。Apple Intelligence が使える Mac で、固定の入力セットを読ませて数える（1〜2 分）。
+eval: generate
+	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath $(DERIVED) \
+	  CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= -configuration Debug test -only-testing:TossTests/ReadingEvalTests 2>&1 | grep -E "^EVAL|TEST (SUCCEEDED|FAILED)"
 
 generate:
 	xcodegen generate --quiet

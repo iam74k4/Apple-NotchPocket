@@ -62,6 +62,10 @@ targets:
     platform: macOS
     sources:
       - path: TossTests
+        excludes: ["Fixtures/**"]
+      - path: TossTests/Fixtures
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: Toss
 
