@@ -12,7 +12,8 @@ struct PocketView: View {
                 Text("POCKET").font(.system(size: 10.5, weight: .medium, design: .monospaced)).tracking(1.5).foregroundStyle(.white.opacity(0.62))
                 Text("\(model.items.count)").font(.system(size: 10.5, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
                 if model.pastCount > 0 {
-                    Text("· 過去 \(model.pastCount)").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(.white.opacity(0.62))
+                    Button(model.showPast ? "過去 \(model.pastCount) を閉じる" : "過去 \(model.pastCount)") { model.showPast.toggle() }
+                        .buttonStyle(PillButtonStyle(plain: true))
                 }
                 Spacer()
                 SettingsLink { Image(systemName: "gearshape").font(.system(size: 11, weight: .semibold)) }
@@ -31,6 +32,13 @@ struct PocketView: View {
                     LazyVStack(spacing: 5) {
                         ForEach(model.items) { item in
                             PocketRow(item: item, model: model)
+                        }
+                        if model.showPast {
+                            Text("過去 · 30 日で消える").font(.system(size: 10.5, design: .monospaced)).tracking(1).foregroundStyle(.white.opacity(0.5))
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8).padding(.leading, 4)
+                            ForEach(model.pastItems) { item in
+                                PocketRow(item: item, model: model, isPast: true)
+                            }
                         }
                     }
                 }
@@ -64,6 +72,7 @@ struct PocketView: View {
 struct PocketRow: View {
     let item: Item
     var model: PocketModel
+    var isPast = false
 
     private var destinations: (visible: [Destination], more: [Destination]) {
         Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination)
@@ -76,15 +85,25 @@ struct PocketRow: View {
             HStack(spacing: 10) {
                 glyph
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    HStack(spacing: 5) {
+                        if item.pinned { Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(Color(red: 0.30, green: 0.78, blue: 0.83)) }
+                        Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    }
                     Text(item.subtitle).font(.system(size: 11)).foregroundStyle(.white.opacity(0.62))
                 }
                 Spacer(minLength: 8)
-                HStack(spacing: 4) {
-                    ForEach(split.visible) { d in button(d, suggested: d.id == item.understanding?.suggestedDestination) }
-                    if !split.more.isEmpty {
-                        Button(expanded ? "閉じる" : "その他 \(split.more.count)") { toggleExpanded() }
-                            .buttonStyle(PillButtonStyle(plain: true))
+                if isPast {
+                    HStack(spacing: 4) {
+                        Button("棚に戻す") { model.onBringBack?(item.id) }.buttonStyle(PillButtonStyle(plain: false))
+                        Button("消す") { model.press(Destinations.remove, on: item) }.buttonStyle(PillButtonStyle(plain: true))
+                    }
+                } else {
+                    HStack(spacing: 4) {
+                        ForEach(split.visible) { d in button(d, suggested: d.id == item.understanding?.suggestedDestination) }
+                        if !split.more.isEmpty {
+                            Button(expanded ? "閉じる" : "その他 \(split.more.count)") { toggleExpanded() }
+                                .buttonStyle(PillButtonStyle(plain: true))
+                        }
                     }
                 }
             }
@@ -154,7 +173,7 @@ struct PocketRow: View {
     }
 
     private func button(_ d: Destination, suggested: Bool) -> some View {
-        Button(d.name) { model.press(d, on: item) }
+        Button(d.id == Destinations.pin.id && item.pinned ? "ピンを外す" : d.name) { model.press(d, on: item) }
             .buttonStyle(PillButtonStyle(plain: false, accent: suggested))
     }
 

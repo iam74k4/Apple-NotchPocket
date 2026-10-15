@@ -16,6 +16,25 @@ final class PocketTests: XCTestCase {
         XCTAssertEqual(p.past.map(\.title), ["2", "1", "0"])
     }
 
+    func testピン留めは古くても棚に見える() {
+        var p = Pocket()
+        p.add(Item(kind: .text, title: "pinned", pinned: true))
+        for i in 0..<60 { p.add(Item(kind: .text, title: "\(i)")) }
+        XCTAssertTrue(p.recent.contains { $0.title == "pinned" })
+        XCTAssertEqual(p.recent.count, 51)
+        XCTAssertEqual(p.past.count, 10)
+    }
+
+    func test過去から戻すと先頭に来る() {
+        var p = Pocket()
+        p.add(Item(kind: .text, title: "old"))
+        for i in 0..<50 { p.add(Item(kind: .text, title: "\(i)")) }
+        let old = p.past.first!
+        p.bringBack(id: old.id)
+        XCTAssertEqual(p.recent.first?.title, "old")
+        XCTAssertEqual(p.past.count, 1)
+    }
+
     func test過去の30日たった物は消えるがピン留めは残る() {
         var p = Pocket()
         let old = Date(timeIntervalSinceNow: -40 * 24 * 3600)
@@ -23,7 +42,8 @@ final class PocketTests: XCTestCase {
         p.add(Item(kind: .text, title: "old", createdAt: old))
         for i in 0..<50 { p.add(Item(kind: .text, title: "\(i)")) }
         p.purge()
-        XCTAssertEqual(p.past.map(\.title), ["pinned"])
+        XCTAssertTrue(p.items.contains { $0.title == "pinned" })
+        XCTAssertFalse(p.items.contains { $0.title == "old" })
         XCTAssertEqual(p.count, 51)
     }
 

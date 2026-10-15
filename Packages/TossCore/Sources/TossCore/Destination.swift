@@ -23,8 +23,9 @@ public enum Destinations {
     public static let translate = Destination(id: "translate", name: "翻訳", accepts: [.text, .url])
     public static let reveal = Destination(id: "reveal", name: "Finder", accepts: [.file, .image])
     public static let remove = Destination(id: "remove", name: "消す", accepts: [.text, .url, .file, .image])
+    public static let pin = Destination(id: "pin", name: "ピン留め", accepts: [.text, .url, .file, .image])
 
-    public static let all: [Destination] = [copy, airdrop, imageToJPEG, imageResize, zip, translate, reveal, remove]
+    public static let all: [Destination] = [copy, airdrop, imageToJPEG, imageResize, zip, translate, reveal, pin, remove]
 
     /// 見えるのは 3 つまで。残りは「その他」。
     public static let visibleLimit = 3
@@ -32,9 +33,9 @@ public enum Destinations {
     /// 種類ごとの固定の順。同じ物を投げたら毎回同じ順で出す。
     public static func order(for kind: ItemKind) -> [Destination] {
         switch kind {
-        case .text, .url: return [copy, translate, remove]
-        case .file: return [airdrop, zip, reveal, copy, remove]
-        case .image: return [imageToJPEG, imageResize, airdrop, zip, reveal, copy, remove]
+        case .text, .url: return [copy, translate, pin, remove]
+        case .file: return [airdrop, zip, reveal, copy, pin, remove]
+        case .image: return [imageToJPEG, imageResize, airdrop, zip, reveal, copy, pin, remove]
         }
     }
 

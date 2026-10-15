@@ -17,10 +17,24 @@ public struct Pocket: Codable, Sendable, Equatable {
     public var count: Int { items.count }
     public var isEmpty: Bool { items.isEmpty }
 
-    /// 棚に見える分。
-    public var recent: [Item] { Array(items.prefix(Self.recentLimit)) }
-    /// 沈んだ分。
-    public var past: [Item] { Array(items.dropFirst(Self.recentLimit)) }
+    /// 棚に見える分。ピン留めは古くても見える。
+    public var recent: [Item] {
+        var n = 0
+        return items.filter { item in
+            if item.pinned { return true }
+            n += 1
+            return n <= Self.recentLimit
+        }
+    }
+    /// 沈んだ分（ピン留めでない、51 件目から）。
+    public var past: [Item] {
+        var n = 0
+        return items.filter { item in
+            if item.pinned { return false }
+            n += 1
+            return n > Self.recentLimit
+        }
+    }
 
     public mutating func add(_ item: Item) {
         items.insert(item, at: 0)
@@ -37,6 +51,14 @@ public struct Pocket: Codable, Sendable, Equatable {
 
     public func item(id: UUID) -> Item? {
         items.first { $0.id == id }
+    }
+
+    /// 過去から棚に戻す。いまの時刻にして先頭へ。
+    public mutating func bringBack(id: UUID, now: Date = Date()) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        var item = items.remove(at: i)
+        item.createdAt = now
+        items.insert(item, at: 0)
     }
 
     public mutating func pressed(destination id: String) {
@@ -93,6 +115,12 @@ public actor PocketStore {
 
     public func pressed(destination id: String) -> Pocket {
         pocket.pressed(destination: id)
+        save()
+        return pocket
+    }
+
+    public func bringBack(id: UUID) -> Pocket {
+        pocket.bringBack(id: id)
         save()
         return pocket
     }

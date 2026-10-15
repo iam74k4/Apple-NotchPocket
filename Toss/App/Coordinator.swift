@@ -38,6 +38,16 @@ final class Coordinator {
         copyHotKey = HotKey(keyCode: HotKey.v, modifiers: HotKey.controlOption, id: 2) { [weak self] in self?.copyFirst() }
         pocketModel.onAction = { [weak self] item, destination in self?.run(destination, on: item) }
         pocketModel.onClose = { [weak self] in self?.closePocket() }
+        pocketModel.onBringBack = { [weak self] id in
+            guard let self else { return }
+            Task {
+                let pocket = await store.bringBack(id: id)
+                pocketModel.apply(pocket)
+                fitPocket(animated: true)
+                updateWings(pocket)
+                pocketModel.toast = "棚に戻しました"
+            }
+        }
         pocketModel.onTranslated = { [weak self] id, text in
             guard let self else { return }
             Task {
@@ -322,6 +332,8 @@ final class Coordinator {
                 pocket = await store.remove(id: item.id)
             case .produced(let newItem, _):
                 pocket = await store.add(newItem)
+            case .updated(let changed, _):
+                pocket = await store.update(changed)
             case .done, .unavailable:
                 break
             }

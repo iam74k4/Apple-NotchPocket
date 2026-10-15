@@ -20,14 +20,19 @@ final class PocketModel {
 
     static let width: CGFloat = 470
     static let maxHeight: CGFloat = 480
-    var pastCount = 0
+    var pastItems: [Item] = []
+    var pastCount: Int { pastItems.count }
+    /// 過去を開いているか
+    var showPast = false
+    var onBringBack: ((UUID) -> Void)?
     var toast: String?
     var expanded: Set<UUID> = []
     var onAction: ((Item, Destination) -> Void)?
 
     func apply(_ pocket: Pocket) {
         items = pocket.recent
-        pastCount = pocket.past.count
+        pastItems = pocket.past
+        if pastItems.isEmpty { showPast = false }
     }
 
     func press(_ destination: Destination, on item: Item) {

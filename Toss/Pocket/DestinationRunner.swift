@@ -7,13 +7,14 @@ enum DestinationRunner {
     enum Outcome {
         case done(String)
         case produced(Item, String)
+        case updated(Item, String)
         case removed(String)
         case unavailable(String)
 
         var message: String {
             switch self {
             case .done(let m), .removed(let m), .unavailable(let m): return m
-            case .produced(_, let m): return m
+            case .produced(_, let m), .updated(_, let m): return m
             }
         }
     }
@@ -40,6 +41,10 @@ enum DestinationRunner {
             return .done("Finder で表示")
         case "remove":
             return .removed("消しました")
+        case "pin":
+            var updated = item
+            updated.pinned.toggle()
+            return .updated(updated, updated.pinned ? "ピン留めしました。過去に沈みません" : "ピンを外しました")
         case "zip":
             guard let path = item.path else { return .unavailable("ファイルではない") }
             return await zip(path: path)
