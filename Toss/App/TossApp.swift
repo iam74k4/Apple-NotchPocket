@@ -8,6 +8,9 @@ struct TossApp: App {
     var body: some Scene {
         MenuBarExtra("Toss", image: "MenuBarIcon") {
             Button("ポケットを開く") { delegate.togglePocket() }
+            if case .licensed = LicenseManager.shared.state {} else {
+                Text(LicenseManager.shared.label)
+            }
             Divider()
             SettingsLink { Text("設定…") }
             Divider()

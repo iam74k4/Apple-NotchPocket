@@ -35,6 +35,14 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.iam74k4.Toss
             CFBundleURLSchemes: [toss]
+        # 右クリック →「サービス」→「Toss に投げる」。ドラッグしにくいアプリ（メールの本文、ターミナル）から投げる口。
+        # 文、ファイル、URL を受け取る。ServiceProvider.tossToNotch が受ける。
+        NSServices:
+          - NSMenuItem:
+              default: Toss に投げる
+            NSMessage: tossToNotch
+            NSPortName: Toss
+            NSSendTypes: [public.utf8-plain-text, public.file-url, public.url]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)

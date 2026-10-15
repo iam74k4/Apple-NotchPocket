@@ -47,6 +47,14 @@ public struct Item: Identifiable, Codable, Sendable, Equatable {
         return Item(kind: .text, title: title, text: trimmed, createdAt: now)
     }
 
+    /// コピーした文が 1 つの URL だけなら、それを返す（⌃⌥T やサービスで来た文をリンクとして扱う）。
+    public static func urlInText(_ string: String) -> URL? {
+        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.contains(where: { $0.isWhitespace }), let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme), url.host != nil else { return nil }
+        return url
+    }
+
     /// URL を投げたとき（ブラウザのアドレスなど）。
     public static func url(_ url: URL, now: Date = Date()) -> Item {
         Item(kind: .url, title: url.host ?? url.absoluteString, text: url.absoluteString, createdAt: now)

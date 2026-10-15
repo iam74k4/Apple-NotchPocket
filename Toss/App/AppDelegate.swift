@@ -3,11 +3,16 @@ import AppKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var coordinator: Coordinator?
+    private var services: ServiceProvider?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let coordinator = Coordinator()
         self.coordinator = coordinator
         coordinator.start()
+        // 右クリックの「サービス」→「Toss に投げる」。登録は Info.plist の NSServices。
+        services = ServiceProvider(coordinator: coordinator)
+        NSApp.servicesProvider = services
+        NSUpdateDynamicServices()
     }
 
     func togglePocket() {

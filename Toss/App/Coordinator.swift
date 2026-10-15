@@ -20,7 +20,11 @@ final class Coordinator {
     private let fan = FanPanel()
     private var fanTimer: Timer?
     private var restoreHotKey: HotKey?
+    private var tossHotKey: HotKey?
+    /// 最後に投げたクリップボードの changeCount。同じ物を二度投げない。
+    private var tossedChangeCount = -1
     private var understander: any Understander = NoUnderstander()
+    private let license = LicenseManager.shared
 
     init() {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -44,6 +48,7 @@ final class Coordinator {
         }
         copyHotKey = HotKey(keyCode: HotKey.v, modifiers: HotKey.controlOption, id: 2) { [weak self] in self?.copyFirst() }
         restoreHotKey = HotKey(keyCode: HotKey.space, modifiers: HotKey.controlOptionShift, id: 3) { [weak self] in self?.stash.restoreLast() }
+        tossHotKey = HotKey(keyCode: HotKey.t, modifiers: HotKey.controlOption, id: 4) { [weak self] in self?.tossClipboard() }
         stash.onChange = { [weak self] in self?.stashChanged() }
         notchModel.onRestoreTab = { [weak self] id in self?.stash.restore(id: id) }
         pocketModel.onRestoreWindow = { [weak self] id in self?.stash.restore(id: id) }
@@ -91,6 +96,21 @@ final class Coordinator {
             MainActor.assumeIsolated { self?.applySettings() }
         }
         applySettings()
+        pocketModel.licenseNotice = license.notice
+        license.onChange = { [weak self] in self?.licenseChanged() }
+        // 日付が変わると残り日数も変わる。1 時間ごとに見直す
+        Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.license.refresh() }
+        }
+    }
+
+    /// 鍵が入った、または試用が終わった。知らせを更新し、読めるようになったなら読んでいない物を読む。
+    private func licenseChanged() {
+        pocketModel.licenseNotice = license.notice
+        fitPocket(animated: true)
+        guard license.canRead else { return }
+        let unread = pocketModel.items.filter { $0.understanding == nil }.prefix(5)
+        Task { for item in unread { await understand(item) } }
     }
 
     private var registeredHotKey: (UInt32, UInt32)?
@@ -286,6 +306,9 @@ final class Coordinator {
                 receive(dropped)
             case "pocket":
                 togglePocket()
+            case "clip":
+                // 開発用: toss://clip で ⌃⌥T と同じ
+                tossClipboard()
             case "ask":
                 // 開発用: toss://ask?q=…
                 if let q = query.first(where: { $0.name == "q" })?.value { openPocket(); ask(q) }
@@ -309,7 +332,26 @@ final class Coordinator {
         }
     }
 
-    private func receive(_ dropped: [DropCatcherView.Dropped], then destination: Destination? = nil) {
+    /// ⌃⌥T。コピーした物（文、ファイル、URL）をそのまま投げる。ドラッグできない場所からの口。
+    private func tossClipboard() {
+        let pb = NSPasteboard.general
+        if pb.changeCount == tossedChangeCount {
+            pocketModel.toast = "それはもう投げました"
+            openPocket()
+            return
+        }
+        let dropped = DropCatcherView.parse(pb)
+        guard !dropped.isEmpty else {
+            pocketModel.toast = "コピーした物がありません。文かファイルをコピーしてから ⌃ ⌥ T"
+            openPocket()
+            return
+        }
+        tossedChangeCount = pb.changeCount
+        receive(dropped)
+    }
+
+    /// サービスメニュー「Toss に投げる」や ⌃⌥T から。ドロップと同じ道を通る。
+    func receive(_ dropped: [DropCatcherView.Dropped], then destination: Destination? = nil) {
         var items: [Item] = []
         for d in dropped {
             switch d {
@@ -361,6 +403,10 @@ final class Coordinator {
         guard !q.isEmpty else { return }
         guard Asker.isAvailable else {
             pocketModel.toast = "この Mac では考えません。でも投げることはできます"
+            return
+        }
+        guard license.canRead else {
+            pocketModel.toast = "試用が終わりました。鍵を入れると聞けます"
             return
         }
         Metrics.bump(.asks)
@@ -434,6 +480,7 @@ final class Coordinator {
     }
 
     private func understand(_ item: Item) async {
+        guard license.canRead else { return }
         notchModel.thinking += 1
         pocketModel.thinkingIDs.insert(item.id)
         defer { notchModel.thinking -= 1; pocketModel.thinkingIDs.remove(item.id) }

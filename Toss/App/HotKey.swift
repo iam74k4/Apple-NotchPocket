@@ -6,6 +6,7 @@ import AppKit
 final class HotKey {
     nonisolated static let space = UInt32(kVK_Space)
     nonisolated static let v = UInt32(kVK_ANSI_V)
+    nonisolated static let t = UInt32(kVK_ANSI_T)
     nonisolated static let controlOption = UInt32(controlKey | optionKey)
     nonisolated static let controlOptionShift = UInt32(controlKey | optionKey | shiftKey)
 

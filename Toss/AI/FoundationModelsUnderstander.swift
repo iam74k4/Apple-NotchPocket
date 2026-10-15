@@ -197,9 +197,11 @@ struct FoundationModelsUnderstander: Understander {
             .prefix(3)
             .map { Fact(label: String($0.label.prefix(6)), value: String($0.value.prefix(24))) }
         var dueDate = Self.mentionsTime(body) ? Self.parseDate(r.dueDate).map { Self.fixYear($0) } : nil
-        // 「来週」とあるのに 3 日以内の日付なら、モデルが今週と取り違えている。1 週間足す
-        if let d = dueDate, body.contains("来週"), d < Date().addingTimeInterval(3 * 24 * 3600) {
-            dueDate = d.addingTimeInterval(7 * 24 * 3600)
+        // 相対的な日付（来週の火曜、明日 10 時）はモデルが取り違える。文に日付の語があれば DateResolver が勝つ。
+        // 長い文書（PDF の本文）は日付だらけなので、モデルが期限を出さなかった短い依頼の穴埋めだけにする
+        if let resolved = DateResolver.resolve(in: body),
+           item.kind == .text || item.kind == .url || (dueDate == nil && isRequest && body.count <= 400) {
+            dueDate = resolved.date
         }
         // 依頼の要約は言い換えになりがちなので出さない。文書でも入力の言い換えなら出さない
         var summary = r.summary.trimmingCharacters(in: .whitespacesAndNewlines)

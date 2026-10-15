@@ -19,12 +19,18 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.sound) private var sound: Bool = true
     @AppStorage(SettingsKey.haptics) private var haptics: Bool = true
     @AppStorage(SettingsKey.swipe) private var swipe: Bool = true
+    @State private var licenseKey = ""
+    @State private var licenseError: String?
+    private var license: LicenseManager { LicenseManager.shared }
 
     var body: some View {
         Form {
             LabeledContent("開くキー") { HotKeyRecorderView() }
+            LabeledContent("コピーした物を投げる") { Text("⌃ ⌥ T").monospaced() }
             LabeledContent("先頭をコピー") { Text("⌃ ⌥ V").monospaced() }
             LabeledContent("最後のウインドウを戻す") { Text("⌃ ⌥ ⇧ Space").monospaced() }
+            Text("ドラッグしにくい場所からは、右クリック →「サービス」→「Toss に投げる」でも投げられます。")
+                .font(.caption).foregroundStyle(.secondary)
             Picker("マウスで叩く", selection: $slam) {
                 Text("オン").tag(SlamSensitivity.medium.rawValue)
                 Text("オフ").tag(SlamSensitivity.off.rawValue)
@@ -60,6 +66,21 @@ struct SettingsView: View {
             if let launchError {
                 Text(launchError).font(.caption).foregroundStyle(.secondary)
             }
+            Section("ライセンス") {
+                LabeledContent("状態") { Text(license.label).foregroundStyle(.secondary) }
+                if case .licensed = license.state {
+                    Button("鍵を外す") { license.deactivate() }.buttonStyle(.bordered)
+                } else {
+                    TextField("TOSS1.… の鍵を貼る", text: $licenseKey)
+                        .textFieldStyle(.roundedBorder).font(.system(.body, design: .monospaced))
+                        .onSubmit(activate)
+                    HStack {
+                        Button("有効にする", action: activate).buttonStyle(.borderedProminent).disabled(licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        Text("買い切り 1,800 円。14 日はすべて使えます").font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let licenseError { Text(licenseError).font(.caption).foregroundStyle(.red) }
+                }
+            }
             Section("記録（端末の中だけ）") {
                 ForEach(Metrics.Key.allCases, id: \.rawValue) { key in
                     LabeledContent(key.label) {
@@ -74,9 +95,22 @@ struct SettingsView: View {
             .id(tick)
         }
         .onReceive(NotificationCenter.default.publisher(for: .tossSlamCalibrated)) { _ in calibrating = false }
+        .onAppear { license.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in tick += 1 }
         .formStyle(.grouped)
         .frame(width: 360)
         .padding(.vertical, 8)
+    }
+
+    private func activate() {
+        do {
+            try license.activate(licenseKey)
+            licenseKey = ""
+            licenseError = nil
+        } catch LicenseError.badSignature {
+            licenseError = "この鍵は合いません。買ったときのメールから、そのまま貼ってください"
+        } catch {
+            licenseError = "鍵の形が違います。TOSS1. で始まる 1 行です"
+        }
     }
 }

@@ -97,6 +97,7 @@ final class DropCatcherView: NSView {
             return [.url(first)]
         }
         if let string = pb.string(forType: .string) {
+            if let url = Item.urlInText(string) { return [.url(url)] }
             return [.text(string)]
         }
         return []

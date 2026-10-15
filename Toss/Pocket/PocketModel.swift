@@ -31,6 +31,8 @@ final class PocketModel {
     var showPast = false
     var onBringBack: ((UUID) -> Void)?
     var toast: String?
+    /// 試用の知らせ（残り 3 日以下、または終わった）。nil なら出さない
+    var licenseNotice: String?
     /// いま読んでいる項目（行に「読んでいます」を出す）
     var thinkingIDs: Set<UUID> = []
     /// 「ポケットに聞く」の答え
