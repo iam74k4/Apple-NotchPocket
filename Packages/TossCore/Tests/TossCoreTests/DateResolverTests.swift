@@ -116,3 +116,40 @@ struct DateResolverSpacingTests {
         #expect(DateResolver.mentionedDays(in: text, now: now, calendar: cal).count == 2)
     }
 }
+
+struct DateResolverEnglishTests {
+    // 2026-10-16 は金曜
+    let now: Date = {
+        var c = DateComponents(); c.year = 2026; c.month = 10; c.day = 16; c.hour = 11
+        return Calendar(identifier: .gregorian).date(from: c)!
+    }()
+    let cal = Calendar(identifier: .gregorian)
+
+    func ymdhm(_ r: DateResolver.Resolved?) -> String? {
+        guard let d = r?.date else { return nil }
+        let c = cal.dateComponents([.year, .month, .day, .hour, .minute], from: d)
+        return String(format: "%04d-%02d-%02d %02d:%02d", c.year!, c.month!, c.day!, c.hour!, c.minute!)
+    }
+
+    @Test func monthNameWithTime() {
+        #expect(ymdhm(DateResolver.resolve(in: "The server maintenance is scheduled for October 20 at 10 PM.", now: now, calendar: cal)) == "2026-10-20 22:00")
+        #expect(ymdhm(DateResolver.resolve(in: "Lunch on 3rd Nov, 12:30pm?", now: now, calendar: cal)) == "2026-11-03 12:30")
+    }
+
+    @Test func weekdaysAndRelative() {
+        #expect(ymdhm(DateResolver.resolve(in: "Could you send me the signed contract by Friday? Thanks.", now: now, calendar: cal)) == "2026-10-23 09:00")
+        #expect(ymdhm(DateResolver.resolve(in: "Let's meet next Tuesday at 3pm.", now: now, calendar: cal)) == "2026-10-20 15:00")
+        #expect(ymdhm(DateResolver.resolve(in: "Can we talk tomorrow at noon?", now: now, calendar: cal)) == "2026-10-17 12:00")
+        #expect(ymdhm(DateResolver.resolve(in: "Please finish it by the end of the month.", now: now, calendar: cal)) == "2026-10-31 09:00")
+    }
+
+    @Test func englishDeadlineWins() {
+        let r = DateResolver.resolve(in: "We met on October 2. Please reply by October 24.", now: now, calendar: cal)
+        #expect(ymdhm(r) == "2026-10-24 09:00")
+    }
+
+    @Test func wordsThatAreNotDates() {
+        #expect(DateResolver.resolve(in: "May I ask a question about the monitor?", now: now, calendar: cal) == nil)
+        #expect(DateResolver.resolve(in: "Thanks for the update, looks good.", now: now, calendar: cal) == nil)
+    }
+}

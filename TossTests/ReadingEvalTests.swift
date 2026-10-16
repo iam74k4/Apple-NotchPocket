@@ -21,6 +21,7 @@ final class ReadingEvalTests: XCTestCase {
         guard let understander = FoundationModelsUnderstander.makeIfAvailable() else {
             throw XCTSkip("Apple Intelligence が使えない")
         }
+        FoundationModelsUnderstander.trace = { print("EVAL trace: \($0)") }
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/reading.json")
         let fixtures = try JSONDecoder().decode([Fixture].self, from: Data(contentsOf: url))
         var kindOK = 0, draftOK = 0, draftTotal = 0, dueOK = 0, dueTotal = 0, factOK = 0, factTotal = 0

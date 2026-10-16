@@ -92,15 +92,54 @@ public enum DateResolver {
             }
             add(m[0], day)
         }
+        // 4. 英語: October 20, Oct 20th, 20 Oct, today, tomorrow, next Friday, Friday, end of month
+        let monthAlt = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
+        let monthIndex: (String) -> Int? = { name in
+            let keys = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+            return keys.firstIndex(of: String(name.lowercased().prefix(3))).map { $0 + 1 }
+        }
+        func monthDay(_ mo: Int, _ d: Int) -> Date? {
+            guard (1...12).contains(mo), (1...31).contains(d) else { return nil }
+            let year = cal.component(.year, from: today)
+            guard var day = cal.date(from: DateComponents(year: year, month: mo, day: d)) else { return nil }
+            if day < cal.date(byAdding: .day, value: -30, to: today)! { day = cal.date(byAdding: .year, value: 1, to: day)! }
+            return day
+        }
+        for m in matches("(?i)\\b(\(monthAlt))\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b", in: s) where !overlaps(m[0], candidates) {
+            if let mo = monthIndex(String(s[m[1]])), let d = Int(s[m[2]]) { add(m[0], monthDay(mo, d)) }
+        }
+        for m in matches("(?i)\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(\(monthAlt))\\b", in: s) where !overlaps(m[0], candidates) {
+            if let mo = monthIndex(String(s[m[2]])), let d = Int(s[m[1]]) { add(m[0], monthDay(mo, d)) }
+        }
+        let dayAlt = "sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?"
+        let weekdayIndex: (String) -> Int? = { name in
+            ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].firstIndex(of: String(name.lowercased().prefix(3))).map { $0 + 1 }
+        }
+        for m in matches("(?i)\\b(today|tonight|tomorrow|end of (?:the )?month|(next|this)\\s+(\(dayAlt))day|(\(dayAlt))day)\\b", in: s) where !overlaps(m[0], candidates) {
+            let word = String(s[m[1]]).lowercased()
+            var day: Date?
+            if word == "today" || word == "tonight" { day = today }
+            else if word == "tomorrow" { day = cal.date(byAdding: .day, value: 1, to: today) }
+            else if word.hasPrefix("end of") { day = endOfMonth(today, monthsAhead: 0, cal: cal) }
+            else if m[2].lowerBound != m[2].upperBound, let w = weekdayIndex(String(s[m[3]])) {
+                let ahead = String(s[m[2]]).lowercased() == "next" ? 1 : 0
+                day = next(weekday: w, from: today, cal: cal, weeksAhead: ahead, allowToday: ahead == 0)
+            } else if m[4].lowerBound != m[4].upperBound, let w = weekdayIndex(String(s[m[4]])) {
+                day = next(weekday: w, from: today, cal: cal, weeksAhead: nil, allowToday: false)
+            }
+            add(m[0], day)
+        }
         return candidates.sorted { $0.range.lowerBound < $1.range.lowerBound }
     }
 
     static func choose(from ordered: [Candidate], in s: String, cal: Calendar) -> Resolved? {
         // 「まで」「締切」「期限」「納期」が直後に付く日付が期限。なければ最初に出た日付
         let markers = ["まで", "締切", "締め切り", "期限", "納期", "〆切"]
+        let englishMarkers = ["by ", "due", "before ", "until ", "deadline", "no later than "]
         let deadline = ordered.first { c in
             let tail = s[c.range.upperBound...].prefix(10)
-            return markers.contains { tail.contains($0) }
+            let head = s[..<c.range.lowerBound].suffix(14).lowercased()
+            return markers.contains { tail.contains($0) } || englishMarkers.contains { head.contains($0) }
         }
         guard let first = deadline ?? ordered.first else { return nil }
 
@@ -118,6 +157,18 @@ public enum DateResolver {
                 if t[4].lowerBound != t[4].upperBound, let mm = Int(str[t[4]]) { minute = mm }
                 if t[5].lowerBound != t[5].upperBound, let mm = Int(str[t[5]]) { minute = mm }
                 hasTime = true
+            }
+        }
+        // 英語の時刻: at 10 PM, 3:30pm, 10 a.m., noon
+        if !hasTime {
+            let str = String(after)
+            if let t = matches(#"(?i)(?:at\s+)?\b(\d{1,2})(?::(\d{2}))?\s?(am|pm|a\.m\.|p\.m\.)"#, in: str).first, let h = Int(str[t[1]]), (1...12).contains(h) {
+                let pm = str[t[3]].lowercased().hasPrefix("p")
+                hour = pm ? (h % 12) + 12 : h % 12
+                if t[2].lowerBound != t[2].upperBound, let mm = Int(str[t[2]]) { minute = mm }
+                hasTime = true
+            } else if str.lowercased().contains("noon") {
+                hour = 12; hasTime = true
             }
         }
         guard let date = cal.date(bySettingHour: min(hour, 23), minute: minute, second: 0, of: first.day) else { return nil }

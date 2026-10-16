@@ -33,27 +33,93 @@ struct FoundationModelsUnderstander: Understander {
 
     static func cleanReply(_ raw: String) -> String {
         var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        for prefix in ["返事：", "返事:", "返信：", "返信:"] where s.hasPrefix(prefix) { s = String(s.dropFirst(prefix.count)) }
+        for prefix in ["受け取ったあなたの返事：", "受け取ったあなたの返事:", "あなたの返事：", "あなたの返事:", "返事：", "返事:", "返信：", "返信:",
+                       "Your reply to the sender:", "Your reply:", "Reply:"] where s.hasPrefix(prefix) { s = String(s.dropFirst(prefix.count)) }
+        s = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("\""), s.hasSuffix("\""), s.count > 2 { s = String(s.dropFirst().dropLast()) }
         s = s.trimmingCharacters(in: .whitespacesAndNewlines)
         if s.hasPrefix("「") && s.hasSuffix("」") { s = String(s.dropFirst().dropLast()) }
         return s
     }
 
+    /// 計測（make eval）で、落とした下書きと理由を見るため。普段は nil
+    nonisolated(unsafe) static var trace: ((String) -> Void)?
+
+    /// 下書きに、入力にない数字があるか。「12 月 10 日までに送ります」のような作り話を止める
+    static func inventsNumbers(_ draft: String, input: String) -> Bool {
+        let groups: (String) -> Set<String> = { s in
+            let half = s.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? s
+            return Set(half.replacingOccurrences(of: ",", with: "").split { !("0"..."9").contains($0) }.map(String.init))
+        }
+        return !groups(draft).isSubset(of: groups(input))
+    }
+
+    /// 日本語の文字がなく、英字が多い入力。返事を英語で書く
+    static func isEnglish(_ text: String) -> Bool {
+        let japanese = text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
+        let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) && $0.isASCII }.count
+        return !japanese && letters >= 12
+    }
+
     /// 入力の言い換えや、問いのままの文は下書きとして出さない。
     static func looksLikeReply(_ draft: String, to input: String) -> Bool {
         guard !draft.isEmpty else { return false }
-        if draft.hasSuffix("？") || draft.hasSuffix("?") || draft.hasSuffix("ますか。") { return false }
-        let a = Set(draft.filter { !$0.isWhitespace && !$0.isPunctuation })
-        let b = Set(input.filter { !$0.isWhitespace && !$0.isPunctuation })
+        // 入力にない数字（日付、金額、時刻）を作った下書きは出さない
+        if inventsNumbers(draft, input: input) { trace?("numbers: \(draft)"); return false }
+        if isEnglish(draft) {
+            // 英語は文字ではなく単語で比べる（英字は誰が書いても同じ文字の集まりになる）
+            let words: (String) -> Set<String> = { Set($0.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { $0.count > 2 }) }
+            let a = words(draft), b = words(input)
+            guard !a.isEmpty else { return false }
+            let ok = Double(a.intersection(b).count) / Double(a.count) < 0.7
+            if !ok { trace?("restates: \(draft)") }
+            return ok
+        }
+        if draft.hasSuffix("？") || draft.hasSuffix("?") || draft.hasSuffix("ますか。") { trace?("question: \(draft)"); return false }
+        // 言い換えかどうかは 2 文字の並びで見る。承諾の返事は日付や場所を写すので、文字の集まりでは似すぎる
+        let bigrams: (String) -> Set<String> = { s in
+            let c = Array(s.filter { !$0.isWhitespace && !$0.isPunctuation })
+            return c.count < 2 ? [] : Set((0..<(c.count - 1)).map { String(c[$0]) + String(c[$0 + 1]) })
+        }
+        let a = bigrams(draft), b = bigrams(input)
         guard !a.isEmpty else { return false }
         let overlap = Double(a.intersection(b).count) / Double(a.count)
-        return overlap < 0.8
+        if overlap >= 0.75 { trace?("restates: \(draft)") }
+        return overlap < 0.75
     }
 
     /// 文が「頼み」か。モデルの種類をこれで確かめる（承知しました、ありがとう、は依頼ではない）。
     static func looksLikeRequest(_ text: String) -> Bool {
         let cues = ["？", "?", "ますか", "ください", "お願い", "いただけ", "もらえ", "依頼", "でしょうか", "教えて", "可能で", "いかがで"]
-        return cues.contains { text.contains($0) }
+        let english = ["could you", "can you", "would you", "please", "let me know", "would it be possible"]
+        let lower = text.lowercased()
+        return cues.contains { text.contains($0) } || english.contains { lower.contains($0) }
+    }
+
+    /// 決まった返事。送り主の名前が読めれば宛名に入れる。
+    static func holdingReply(to body: String) -> String {
+        if isEnglish(body) {
+            let name = body.range(of: #"(?i)this is ([A-Z][a-z]+)"#, options: .regularExpression)
+                .map { String(body[$0]).split(separator: " ").last.map(String.init) ?? "" } ?? ""
+            return name.isEmpty ? "Thanks for your message. I'll check and get back to you soon." : "Hi \(name), thanks for your message. I'll check and get back to you soon."
+        }
+        var name = ""
+        for marker in ["です。", "です、", "と申します"] {
+            if let r = body.range(of: marker) {
+                let head = body[..<r.lowerBound]
+                let candidate = head.split(whereSeparator: { "。、\n 　".contains($0) }).last.map(String.init) ?? ""
+                if (1...6).contains(candidate.count), !candidate.contains("お世話") { name = candidate; break }
+            }
+        }
+        return name.isEmpty ? "ご連絡ありがとうございます。確認して、お返事します。" : "\(name)さん、ご連絡ありがとうございます。確認して、お返事します。"
+    }
+
+    /// はっきりした頼みの言い回し。
+    static func asksClearly(_ text: String) -> Bool {
+        let cues = ["お願いします", "お願いいたします", "ください", "いただけますか", "いただけますでしょうか", "できますか", "もらえますか"]
+        let english = ["could you", "can you", "would you", "please send", "please let me know"]
+        let lower = text.lowercased()
+        return cues.contains { text.contains($0) } || english.contains { lower.contains($0) }
     }
 
     /// 短い箇条書きや TODO はメモ。
@@ -76,7 +142,9 @@ struct FoundationModelsUnderstander: Understander {
     /// 入力に日時らしい語があるときだけ、期限を信じる。
     static func mentionsTime(_ input: String) -> Bool {
         let words = ["月", "日", "時", "/", "今日", "明日", "明後日", "来週", "今週", "来月", "週末", "曜", "まで", "期限", "納期", "締切", "締め切り"]
-        return words.contains { input.contains($0) } && input.contains { $0.isNumber }
+        if words.contains(where: { input.contains($0) }) && input.contains(where: { $0.isNumber }) { return true }
+        // 英語は曜日や月の名前だけでも日付になる。文に日付が読めるかで決める
+        return isEnglish(input) && DateResolver.resolve(in: input) != nil
     }
 
     /// モデルは年を間違えやすい（学習時の年を書く）。今年に寄せ、60 日以上過ぎていれば来年にする。
@@ -183,30 +251,49 @@ struct FoundationModelsUnderstander: Understander {
         else if item.kind == .image { modelKind = "image" }
         else if item.kind == .file, modelKind != "request" { modelKind = "document" }
         else if ["response", "reply", "answer", "acknowledgement", "thanks"].contains(modelKind) { modelKind = "info" }
+        else if Self.kindLabels[modelKind] == nil { modelKind = Self.looksLikeRequest(body) ? "request" : "info" }  // 「error」などの知らない種類
         else if item.kind == .text {
             if modelKind == "request", !Self.looksLikeRequest(body) { modelKind = "info" }
+            // 「確認お願いします」「送っていただけますか」のような、はっきりした頼みは依頼にする（モデルが情報と読んでも）
+            if modelKind == "info", Self.asksClearly(body) { modelKind = "request" }
             if modelKind != "request", Self.looksLikeMemo(body) { modelKind = "memo" }
             if modelKind == "document" { modelKind = Self.looksLikeMemo(body) ? "memo" : "info" }
         }
         let isRequest = modelKind == "request"
         // 依頼だけ、返事の下書きを別の呼び出しで作る。立場を取り違えにくい
         var draft = ""
-        if isRequest, item.kind == .text || item.kind == .url {
+        let english = Self.isEnglish(body)
+        if isRequest, english, item.kind == .text || item.kind == .url {
+            // 英語のメールには英語で返す
+            let replySession = LanguageModelSession(instructions: """
+                You RECEIVED the following message. Write only your reply to the sender, in English, in at most 2 sentences. \
+                Accept, decline, or ask exactly one question. Do not restate the request. Start with the sender's first name if it is given.
+                Example: "Hi, this is Mark. Could you send me the report by Friday?" -> "Hi Mark, sure, I'll send it by Friday."
+                Example: "Can you review the slides before Monday's meeting?" -> "Sure, I'll review them and send comments before Monday."
+                """)
+            for attempt in 0..<2 where !Self.looksLikeReply(draft, to: body) {
+                let options = GenerationOptions(sampling: attempt == 0 ? nil : .greedy, maximumResponseTokens: 100)
+                let framed = "Message you received:\n\(body)\n\nYour reply to the sender (you are the one being asked):"
+                if let reply = try? await replySession.respond(to: framed, options: options) { draft = Self.cleanReply(reply.content) }
+            }
+        } else if isRequest, item.kind == .text || item.kind == .url {
             let replySession = LanguageModelSession(instructions: """
                 あなたは次のメッセージを「受け取った人」です。送り主に返す返事だけを書いてください。 \
                 2 文以内。承諾するか、断るか、1 つだけ確認する。依頼の言い換えや、相手への頼みごとは書かない。 \
+                入力にない日付、金額、約束を作らない。 \
                 相手の名前で始める。日本語。
                 例: 入力「田中です。来週の金曜に打ち合わせできますか？」→ 返事「田中さん、来週の金曜で大丈夫です。時間はお任せします。」
                 例: 入力「鈴木です。見積の期限、10/24 まで延ばせますか？」→ 返事「鈴木さん、10/24 までで問題ありません。更新版をお待ちしています。」
                 例: 入力「加藤です。忘年会、12/19 か 12/20 のどちらが都合いいですか？」→ 返事「加藤さん、12/19 でお願いします。」
                 例: 入力「ログイン画面でエラーが出ます。確認お願いします。」→ 返事「ご連絡ありがとうございます。確認して、分かり次第お知らせします。」
                 """)
-            if let reply = try? await replySession.respond(to: body, options: GenerationOptions(maximumResponseTokens: 120)) {
+            let framed = "送り主から届いたメッセージ:\n\(body)\n\n受け取ったあなたの返事:"
+            if let reply = try? await replySession.respond(to: framed, options: GenerationOptions(maximumResponseTokens: 120)) {
                 draft = Self.cleanReply(reply.content)
             }
             if !Self.looksLikeReply(draft, to: body) {
-                let again = LanguageModelSession(instructions: "あなたは次のメッセージを受け取った人です。送り主に返す承諾の返事を、相手の名前で始めて 1 文だけ書いてください。日本語。")
-                if let reply = try? await again.respond(to: body, options: GenerationOptions(maximumResponseTokens: 80)) {
+                let again = LanguageModelSession(instructions: "あなたは次のメッセージを受け取った人です。送り主に返す承諾の返事を、相手の名前で始めて 1 文だけ書いてください。日付や数字は入力にある物だけを使う。日本語。")
+                if let reply = try? await again.respond(to: "送り主から届いたメッセージ:\n\(body)\n\n受け取ったあなたの返事:", options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 80)) {
                     let second = Self.cleanReply(reply.content)
                     if Self.looksLikeReply(second, to: body) { draft = second }
                 }
@@ -214,6 +301,11 @@ struct FoundationModelsUnderstander: Understander {
         }
         let destination = Destinations.destination(id: r.destination)?.id
         let kindLabel = Self.kindLabels[modelKind] ?? r.kind
+        // それでも下書きが無ければ、決まった返事（受け取りと、確認して返すこと）。何も約束しないので、外れない
+        if isRequest, item.kind == .text, !Self.looksLikeReply(draft, to: body) {
+            draft = Self.holdingReply(to: body)
+            Self.trace?("fallback: \(draft)")
+        }
         let allowDraft = isRequest && Self.looksLikeReply(draft, to: body)
         let unknown: Set<String> = ["不明", "なし", "未定", "未記載", "記載なし", "n/a", "none", "unknown", "-", "—"]
         var facts = r.facts
@@ -234,15 +326,24 @@ struct FoundationModelsUnderstander: Understander {
                 facts = Array(facts.prefix(3))
             }
         }
-        var dueDate = Self.mentionsTime(body) ? Self.parseDate(r.dueDate).map { Self.fixYear($0) } : nil
-        // モデルの日付は、文に出てくる日のときだけ信じる（例文の日付を写すことがある）。外れていたら、文の日付で置き換える
-        let modelSawDate = dueDate != nil
-        if let d = dueDate, !DateResolver.isMentioned(d, in: body) { dueDate = nil }
+        // モデルの日付は、文に出てくる日のときだけ信じる（例文の日付を写すことがある）。外れていたら、文の日付で置き換える。
+        // 年はモデルが学習時の年を書きがちなので今年に寄せるが、文に書いてある年（2027 年 10 月 31 日）はそのまま
+        let modelDate = Self.mentionsTime(body) ? Self.parseDate(r.dueDate) : nil
+        let modelSawDate = modelDate != nil
+        var dueDate: Date? = nil
+        if let d = modelDate {
+            if DateResolver.isMentioned(d, in: body) { dueDate = d }
+            else if case let fixed = Self.fixYear(d), DateResolver.isMentioned(fixed, in: body) { dueDate = fixed }
+        }
         if modelSawDate, dueDate == nil, let resolved = DateResolver.resolve(in: body) { dueDate = resolved.date }
         // 相対的な日付（来週の火曜、明日 10 時）はモデルが取り違える。文に日付の語があれば DateResolver が勝つ。
         // 長い文書（PDF の本文）は日付だらけなので、モデルが期限を出さなかった短い依頼の穴埋めだけにする
         if let resolved = DateResolver.resolve(in: body),
            item.kind == .text || item.kind == .url || (dueDate == nil && isRequest && body.count <= 400) {
+            dueDate = resolved.date
+        }
+        // ファイルと画像でモデルが日付を出さなかったときは、文の中のこれからの日付で補う（予定表、旅程、請求書の期限）。過ぎた日付（レシート）は使わない
+        if dueDate == nil, item.kind == .file || item.kind == .image, let resolved = DateResolver.resolve(in: body), resolved.date > Date() {
             dueDate = resolved.date
         }
         // 依頼の要約は言い換えになりがちなので出さない。文書でも入力の言い換えなら出さない
@@ -261,6 +362,13 @@ struct FoundationModelsUnderstander: Understander {
             title = ([stem] + facts.prefix(2).map(\.value)).joined(separator: " · ")
         }
         if item.kind == .url, title.isEmpty || title == item.title { title = item.text ?? item.title }
+        // 依頼の見出しは送り主から受け取った側の立場で。「中村です。…」なのに「中村さんへ」と書いたら「中村さんから」に
+        if isRequest, let r = title.range(of: "さんへ") {
+            let name = String(title[..<r.lowerBound]).components(separatedBy: CharacterSet(charactersIn: "、 ,")).last ?? ""
+            if !name.isEmpty, body.hasPrefix(name) || body.contains(name + "です") || body.lowercased().contains(name.lowercased()) {
+                title.replaceSubrange(r, with: "さんから")
+            }
+        }
         // 見出しに取り違えた金額が入っていたら、正しい金額に
         if let right = facts.first?.value { for wrong in wrongAmounts where title.contains(wrong) { title = title.replacingOccurrences(of: wrong, with: right) } }
         return Understanding(kind: kindLabel, title: String(title.prefix(40)), suggestedDestination: destination,
