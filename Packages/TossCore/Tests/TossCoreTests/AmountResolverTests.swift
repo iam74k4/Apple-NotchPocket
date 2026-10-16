@@ -35,6 +35,10 @@ struct AmountResolverTests {
         #expect(AmountResolver.resolve(in: "Amount due: €450")?.value == "€450")
     }
 
+    @Test func strongestWordWinsOverEarlierLine() {
+        #expect(AmountResolver.resolve(in: "コーヒー 税込 480円\nケーキ 520円\n合計 1,000円")?.value == "1,000円")
+    }
+
     @Test func noKeywordNoAmount() {
         #expect(AmountResolver.resolve(in: "数量は 50 台、納品は 12 月上旬を希望します。") == nil)
         #expect(AmountResolver.resolve(in: "第 3 四半期の売上は前年比 12% 増でした。") == nil)

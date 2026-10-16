@@ -12,8 +12,8 @@ public enum AmountResolver {
 
     /// 強いほど先。お釣り、お預かり、小計は拾わない。
     static let keys: [(words: [String], label: String)] = [
-        (["合計金額", "ご請求金額", "請求金額", "お支払金額", "お支払い金額", "総額", "合計", "税込", "Grand total", "Amount due", "Balance due", "Total due", "Total", "TOTAL", "total"], "合計"),
-        (["報酬", "月額", "年額", "謝礼", "費用", "料金", "価格", "予算", "見積額", "金額", "代金", "Fee", "Price", "Amount"], ""),
+        (["合計金額", "ご請求金額", "請求金額", "お支払金額", "お支払い金額", "総額", "合計", "Grand total", "Amount due", "Balance due", "Total due", "Total", "TOTAL", "total"], "合計"),
+        (["税込", "報酬", "月額", "年額", "謝礼", "費用", "料金", "価格", "予算", "見積額", "金額", "代金", "Fee", "Price", "Amount"], ""),
     ]
     static let ignored = ["お釣り", "おつり", "お釣", "釣銭", "お預かり", "お預り", "預り", "小計", "割引", "値引", "Subtotal", "SUBTOTAL", "subtotal", "Sub total", "Change", "CHANGE", "Discount"]
 
@@ -21,9 +21,10 @@ public enum AmountResolver {
     public static func resolve(in text: String) -> Amount? {
         let s = text.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? text
         let lines = s.components(separatedBy: CharacterSet.newlines.union(CharacterSet(charactersIn: "/。")))
+        // 強い言葉から順に、全部の行を探す（行の順で先に見つかった弱い言葉に負けない）
         for (rank, group) in keys.enumerated() {
-            for line in lines {
-                for word in group.words {
+            for word in group.words {
+                for line in lines {
                     guard let r = line.range(of: word) else { continue }
                     // 言葉の前に「お釣り」などが付く行は飛ばす
                     if ignored.contains(where: { line.contains($0) && line.range(of: $0)!.lowerBound < r.lowerBound }) { continue }

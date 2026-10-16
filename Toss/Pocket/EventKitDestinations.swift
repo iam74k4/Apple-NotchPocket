@@ -22,13 +22,13 @@ enum EventKitDestinations {
     }
 
     /// 予定を入れる。時刻のない日付は終日。長さは文から読み（無ければ 1 時間）、場所があれば入れる。
-    static func addEvent(title: String, notes: String?, start: Date, minutes: Int?, location: String?) async throws -> String {
+    static func addEvent(title: String, notes: String?, start: Date, timed: Bool, minutes: Int?, location: String?) async throws -> String {
         guard try await store.requestFullAccessToEvents() else { throw CocoaError(.userCancelled) }
         let event = EKEvent(eventStore: store)
         event.title = title
         event.notes = notes
         event.location = location
-        if Upcoming.hasTime(start) {
+        if timed {
             event.startDate = start
             event.endDate = start.addingTimeInterval(TimeInterval((minutes ?? 60) * 60))
         } else {

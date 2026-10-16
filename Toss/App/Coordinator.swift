@@ -574,7 +574,9 @@ final class Coordinator {
     }
 
     private func reload() async {
-        if await store.setAside != nil {
+        if await store.isReadOnly {
+            pocketModel.toast = String(localized: "ポケットの保存を読めませんでした。上書きしないよう、この起動では保存しません")
+        } else if await store.setAside != nil {
             pocketModel.toast = String(localized: "前のポケットを開けませんでした。消さずに残してあり、次に開けたら戻します")
         } else if case let n = await store.restoredCount, n > 0 {
             pocketModel.toast = String(localized: "前のポケットから \(n) 件戻しました")

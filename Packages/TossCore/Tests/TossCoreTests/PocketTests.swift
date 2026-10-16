@@ -186,3 +186,43 @@ final class PocketRestoreTests: XCTestCase {
         XCTAssertEqual(p.count, 3, "二度戻しても増えない")
     }
 }
+
+
+final class PocketStoreMergeTests: XCTestCase {
+    func test取り込んだ古い物は時刻の順に入る() async throws {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("toss-merge-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        let url = d.appendingPathComponent("pocket.bin")
+        let key = PocketStoreSafetyTests.ShiftCipher(shift: 5)
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        let first = PocketStore(url: url, cipher: key)
+        _ = await first.add(Item.text("古い", now: t0)!)
+        // 鍵束が使えない起動（アプリは封をせずに保存する）。前の保存は退避され、新しい物を投げた
+        let outage = PocketStore(url: url, cipher: PlainCipher())
+        _ = await outage.add(Item.text("新しい", now: t0.addingTimeInterval(3600))!)
+        // 鍵が戻った起動。封のない保存も読め、退避した古い保存は時刻の順に戻る
+        let back = PocketStore(url: url, cipher: key)
+        let titles = await back.snapshot().items.map(\.title)
+        XCTAssertEqual(titles, ["新しい", "古い"], "新しい物が上、古い物が下")
+        let restored = await back.restoredCount
+        XCTAssertEqual(restored, 1)
+    }
+
+    func test読めない保存がある起動では上書きしない() async throws {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("toss-ro-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        let url = d.appendingPathComponent("pocket.bin")
+        let store = PocketStore(url: url, cipher: PlainCipher())
+        _ = await store.add(Item.text("大事")!)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: url.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path) }
+        let blocked = PocketStore(url: url, cipher: PlainCipher())
+        let readOnly = await blocked.isReadOnly
+        XCTAssertTrue(readOnly)
+        _ = await blocked.add(Item.text("上書きしない")!)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+        let after = PocketStore(url: url, cipher: PlainCipher())
+        let titles = await after.snapshot().items.map(\.title)
+        XCTAssertEqual(titles, ["大事"])
+    }
+}

@@ -20,10 +20,11 @@ public enum Upcoming {
               let until = calendar.date(byAdding: .day, value: 3, to: today) else { return [] }
         return items.compactMap { item -> Entry? in
             guard let due = item.understanding?.dueDate, due >= from, due < until else { return nil }
-            let overdue = isOverdue(due, now: now, calendar: calendar)
+            let timed = item.understanding?.dueHasTime ?? hasTime(due, calendar: calendar)
+            let overdue = isOverdue(due, timed: timed, now: now, calendar: calendar)
             let days = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: due)).day ?? 0
-            return Entry(item: item, due: due, label: label(for: due, now: now, calendar: calendar), overdue: overdue,
-                         daysAhead: days, time: timeText(due, calendar: calendar))
+            return Entry(item: item, due: due, label: label(for: due, timed: timed, now: now, calendar: calendar), overdue: overdue,
+                         daysAhead: days, time: timed ? timeText(due, calendar: calendar) : nil)
         }
         .sorted { $0.due < $1.due }
         .prefix(limit)
@@ -36,22 +37,22 @@ public enum Upcoming {
         return !(c.minute == 0 && (c.hour == 0 || c.hour == 9))
     }
 
-    static func isOverdue(_ due: Date, now: Date, calendar: Calendar) -> Bool {
-        hasTime(due, calendar: calendar) ? due < now : calendar.startOfDay(for: due) < calendar.startOfDay(for: now)
+    static func isOverdue(_ due: Date, timed: Bool? = nil, now: Date, calendar: Calendar) -> Bool {
+        (timed ?? hasTime(due, calendar: calendar)) ? due < now : calendar.startOfDay(for: due) < calendar.startOfDay(for: now)
     }
 
     static func timeText(_ due: Date, calendar: Calendar) -> String? {
-        guard hasTime(due, calendar: calendar) else { return nil }
         let c = calendar.dateComponents([.hour, .minute], from: due)
         return "\(c.hour!):\(String(format: "%02d", c.minute!))"
     }
 
-    public static func label(for due: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
-        if isOverdue(due, now: now, calendar: calendar) { return "期限切れ" }
+    public static func label(for due: Date, timed: Bool? = nil, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let timed = timed ?? hasTime(due, calendar: calendar)
+        if isOverdue(due, timed: timed, now: now, calendar: calendar) { return "期限切れ" }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: due)).day ?? 0
         let day = days == 0 ? "今日" : days == 1 ? "明日" : days == 2 ? "明後日" : "\(calendar.component(.month, from: due))/\(calendar.component(.day, from: due))"
-        guard hasTime(due, calendar: calendar) else { return day }
-        let c = calendar.dateComponents([.hour, .minute], from: due)
-        return "\(day) \(c.hour!):\(String(format: "%02d", c.minute!))"
+        guard timed, let time = timeText(due, calendar: calendar) else { return day }
+        return "\(day) \(time)"
     }
+
 }

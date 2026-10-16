@@ -36,7 +36,11 @@ enum FileAccess {
                 return FileManager.default.fileExists(atPath: path) && !isSandboxed ? item : nil
             }
             if url.path.contains("/.Trash/") { return nil }
-            if isSandboxed, opened[item.id] == nil, url.startAccessingSecurityScopedResource() { opened[item.id] = url }
+            if isSandboxed, opened[item.id]?.path != url.path {
+                // 動いた物は、新しい場所で許可を開き直す
+                opened.removeValue(forKey: item.id)?.stopAccessingSecurityScopedResource()
+                if url.startAccessingSecurityScopedResource() { opened[item.id] = url }
+            }
             if stale || url.path != path {
                 let oldName = (path as NSString).lastPathComponent
                 updated.path = url.path
@@ -63,9 +67,11 @@ enum FileAccess {
     static func write(near source: URL, name: String, ext: String, _ body: (URL) -> Bool) -> (url: URL, inDownloads: Bool)? {
         let beside = unique(source.deletingLastPathComponent().appendingPathComponent(name).appendingPathExtension(ext))
         if body(beside), FileManager.default.fileExists(atPath: beside.path) { return (beside, false) }
+        try? FileManager.default.removeItem(at: beside)   // 書きかけを残さない（unique で選んだ、元は無かった名前）
         log.info("could not write beside \(source.lastPathComponent, privacy: .public); falling back to Downloads")
         let fallback = unique(downloads.appendingPathComponent(name).appendingPathExtension(ext))
         if body(fallback), FileManager.default.fileExists(atPath: fallback.path) { return (fallback, true) }
+        try? FileManager.default.removeItem(at: fallback)
         return nil
     }
 

@@ -350,8 +350,11 @@ struct FoundationModelsUnderstander: Understander {
         if let amount = AmountResolver.resolve(in: body) {
             let digits = amount.value.filter(\.isNumber)
             if !facts.contains(where: { $0.value.filter(\.isNumber) == digits }) {
-                let moneyLabels = ["金額", "合計", "料金", "価格", "報酬", "謝礼", "代金", "費用", "総額", "支払"]
-                let isMoney: (Fact) -> Bool = { f in moneyLabels.contains { f.label.contains($0) } || f.value.contains("円") || f.value.contains("¥") }
+                let moneyLabels = ["金額", "合計", "料金", "価格", "報酬", "謝礼", "代金", "費用", "総額", "支払", "total", "amount", "price", "fee", "cost", "due", "balance"]
+                let currency = ["円", "¥", "$", "€", "£"]
+                let isMoney: (Fact) -> Bool = { f in
+                    moneyLabels.contains { f.label.lowercased().contains($0) } || currency.contains { f.value.contains($0) }
+                }
                 wrongAmounts = facts.filter(isMoney).map(\.value)
                 facts.removeAll(where: isMoney)
                 facts.insert(Fact(label: amount.label, value: amount.value), at: 0)
@@ -363,20 +366,24 @@ struct FoundationModelsUnderstander: Understander {
         let modelDate = Self.mentionsTime(body) ? Self.parseDate(r.dueDate) : nil
         let modelSawDate = modelDate != nil
         var dueDate: Date? = nil
+        // 時刻まで書いてあったか（モデルの ISO 8601 に T があるか、規則で読んだ時刻があるか）
+        var dueHasTime = r.dueDate.contains("T")
         if let d = modelDate {
             if DateResolver.isMentioned(d, in: body) { dueDate = d }
             else if case let fixed = Self.fixYear(d), DateResolver.isMentioned(fixed, in: body) { dueDate = fixed }
         }
-        if modelSawDate, dueDate == nil, let resolved = DateResolver.resolve(in: body) { dueDate = resolved.date }
+        if modelSawDate, dueDate == nil, let resolved = DateResolver.resolve(in: body) { dueDate = resolved.date; dueHasTime = resolved.hasTime }
         // 相対的な日付（来週の火曜、明日 10 時）はモデルが取り違える。文に日付の語があれば DateResolver が勝つ。
         // 長い文書（PDF の本文）は日付だらけなので、モデルが期限を出さなかった短い依頼の穴埋めだけにする
         if let resolved = DateResolver.resolve(in: body),
            item.kind == .text || item.kind == .url || (dueDate == nil && isRequest && body.count <= 400) {
             dueDate = resolved.date
+            dueHasTime = resolved.hasTime
         }
         // ファイルと画像でモデルが日付を出さなかったときは、文の中のこれからの日付で補う（予定表、旅程、請求書の期限）。過ぎた日付（レシート）は使わない
         if dueDate == nil, item.kind == .file || item.kind == .image, let resolved = DateResolver.resolve(in: body), resolved.date > Date() {
             dueDate = resolved.date
+            dueHasTime = resolved.hasTime
         }
         // 依頼の要約は言い換えになりがちなので出さない。文書でも入力の言い換えなら出さない
         var summary = r.summary.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -403,9 +410,11 @@ struct FoundationModelsUnderstander: Understander {
         }
         // 見出しに取り違えた金額が入っていたら、正しい金額に
         if let right = facts.first?.value { for wrong in wrongAmounts where title.contains(wrong) { title = title.replacingOccurrences(of: wrong, with: right) } }
-        return Understanding(kind: kindLabel, title: String(title.prefix(40)), suggestedDestination: destination,
-                             draft: (allowDraft && !draft.isEmpty) ? draft : nil, facts: Array(facts),
-                             summary: summary.isEmpty ? nil : String(summary.prefix(90)), dueDate: dueDate)
+        var understanding = Understanding(kind: kindLabel, title: String(title.prefix(40)), suggestedDestination: destination,
+                                          draft: (allowDraft && !draft.isEmpty) ? draft : nil, facts: Array(facts),
+                                          summary: summary.isEmpty ? nil : String(summary.prefix(90)), dueDate: dueDate)
+        understanding.dueHasTime = dueDate == nil ? nil : dueHasTime
+        return understanding
     }
 #else
     static func makeIfAvailable() -> FoundationModelsUnderstander? { nil }

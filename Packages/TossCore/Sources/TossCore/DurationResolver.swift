@@ -13,16 +13,23 @@ public enum DurationResolver {
             if d > 0 && d <= 12 * 60 { return d }
         }
         // 2. 長さ: 1 時間半、2 時間、30 分、1.5 時間
-        if let m = first(#"(\d+(?:\.\d+)?)\s?時間(半)?"#, in: s), let h = Double(m[1]) {
+        // 「2 時間前」「10 分後」は長さではない
+        func notRelative(_ match: String) -> Bool {
+            guard let r = s.range(of: match) else { return true }
+            let next = s[r.upperBound...].drop { $0 == " " }
+            return !(next.hasPrefix("前") || next.hasPrefix("後"))
+        }
+        if let m = first(#"(\d+(?:\.\d+)?)\s?時間(半)?"#, in: s), let h = Double(m[1]), notRelative(m[0]) {
             return Int(h * 60) + (m[2].isEmpty ? 0 : 30)
         }
-        if let m = first(#"(\d{1,3})\s?分(?:間|ほど|程度|くらい|ぐらい)?"#, in: s), let n = Int(m[1]), (5...600).contains(n) {
-            // 「10 分前」「5 分後」は長さではない
-            if let r = s.range(of: m[0]), s[r.upperBound...].hasPrefix("前") || s[r.upperBound...].hasPrefix("後") { return nil }
+        // 「10時15分」の 15 分は時刻の一部で、長さではない
+        if let m = first(#"(?<![時:\d])(?<!時 )(\d{1,3})\s?分(?:間|ほど|程度|くらい|ぐらい)?"#, in: s), let n = Int(m[1]), (5...600).contains(n), notRelative(m[0]) {
             return n
         }
         // 3. 英語: for 45 minutes, for an hour, 2 hours
         let lower = s.lowercased()
+        if lower.contains("half an hour") || lower.contains("half hour") { return 30 }
+        if lower.contains("an hour and a half") || lower.contains("hour and a half") { return 90 }
         if lower.contains("an hour") || lower.contains("one hour") { return 60 }
         if let m = first(#"(\d+(?:\.\d+)?)\s?(hours?|hrs?)"#, in: lower), let h = Double(m[1]) { return Int(h * 60) }
         if let m = first(#"(\d{1,3})\s?(minutes?|mins?)"#, in: lower), let n = Int(m[1]) { return n }

@@ -26,6 +26,8 @@ public struct Understanding: Codable, Sendable, Equatable {
     public var summary: String?
     /// 期限や日時。リマインダーと予定に使う。
     public var dueDate: Date?
+    /// 期限に時刻まで書いてあったか（9:00 ちょうどの会議を終日にしないため）。古い保存では nil で、そのときは時刻から推し量る。
+    public var dueHasTime: Bool?
 
     public init(kind: String, title: String, suggestedDestination: String? = nil, draft: String? = nil,
                 facts: [Fact] = [], summary: String? = nil, dueDate: Date? = nil) {
@@ -38,7 +40,7 @@ public struct Understanding: Codable, Sendable, Equatable {
         self.dueDate = dueDate
     }
 
-    enum CodingKeys: String, CodingKey { case kind, title, suggestedDestination, draft, facts, summary, dueDate }
+    enum CodingKeys: String, CodingKey { case kind, title, suggestedDestination, draft, facts, summary, dueDate, dueHasTime }
 
     /// 古い保存（facts などがない）も読めるように。
     public init(from decoder: Decoder) throws {
@@ -50,6 +52,13 @@ public struct Understanding: Codable, Sendable, Equatable {
         facts = try c.decodeIfPresent([Fact].self, forKey: .facts) ?? []
         summary = try c.decodeIfPresent(String.self, forKey: .summary)
         dueDate = try c.decodeIfPresent(Date.self, forKey: .dueDate)
+        dueHasTime = try c.decodeIfPresent(Bool.self, forKey: .dueHasTime)
+    }
+
+    /// 期限に時刻があるか。記録があればそれ、なければ 0 時と 9 時ちょうど以外を時刻ありとみなす。
+    public var dueIsTimed: Bool {
+        guard let due = dueDate else { return false }
+        return dueHasTime ?? Upcoming.hasTime(due)
     }
 }
 

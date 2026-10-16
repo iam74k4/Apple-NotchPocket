@@ -153,3 +153,35 @@ struct DateResolverEnglishTests {
         #expect(DateResolver.resolve(in: "Thanks for the update, looks good.", now: now, calendar: cal) == nil)
     }
 }
+
+
+struct DateResolverReviewTests {
+    let now: Date = {
+        var c = DateComponents(); c.year = 2026; c.month = 10; c.day = 16; c.hour = 11
+        return Calendar(identifier: .gregorian).date(from: c)!
+    }()
+    let cal = Calendar(identifier: .gregorian)
+    func ymdhm(_ r: DateResolver.Resolved?) -> String? {
+        guard let d = r?.date else { return nil }
+        let c = cal.dateComponents([.year, .month, .day, .hour, .minute], from: d)
+        return String(format: "%04d-%02d-%02d %02d:%02d", c.year!, c.month!, c.day!, c.hour!, c.minute!)
+    }
+
+    @Test func pmBeatsBareClock() {
+        #expect(ymdhm(DateResolver.resolve(in: "Meeting tomorrow at 3:30pm", now: now, calendar: cal)) == "2026-10-17 15:30")
+        #expect(ymdhm(DateResolver.resolve(in: "Call tomorrow at 10:00 PM", now: now, calendar: cal)) == "2026-10-17 22:00")
+        #expect(ymdhm(DateResolver.resolve(in: "明日 15:30 から", now: now, calendar: cal)) == "2026-10-17 15:30")
+    }
+
+    @Test func dateRightBeforeTime() {
+        #expect(ymdhm(DateResolver.resolve(in: "10月24日15時から会議", now: now, calendar: cal)) == "2026-10-24 15:00")
+        #expect(ymdhm(DateResolver.resolve(in: "11月5日10時半に伺います", now: now, calendar: cal)) == "2026-11-05 10:30")
+        #expect(ymdhm(DateResolver.resolve(in: "10月24日15:00", now: now, calendar: cal)) == "2026-10-24 15:00")
+        #expect(DateResolver.mentionedDays(in: "10月24日15時から会議", now: now, calendar: cal).count == 1)
+    }
+
+    @Test func impossibleDatesAreNotDates() {
+        #expect(DateResolver.resolve(in: "2026/2/30 まで", now: now, calendar: cal) == nil)
+        #expect(DateResolver.resolve(in: "2/30 に", now: now, calendar: cal) == nil)
+    }
+}

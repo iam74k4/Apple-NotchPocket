@@ -59,6 +59,7 @@ enum DestinationRunner {
             let body = item.text ?? item.extractedText ?? ""
             let place = item.understanding?.facts.first { ["場所", "会場", "住所", "Location", "Place"].contains(where: $0.label.contains) }?.value
             do { return .done(try await EventKitDestinations.addEvent(title: title, notes: body.isEmpty ? nil : body, start: date,
+                                                                       timed: item.understanding?.dueDate == nil ? (DateResolver.resolve(in: body)?.hasTime ?? false) : (item.understanding?.dueIsTimed ?? false),
                                                                        minutes: DurationResolver.minutes(in: body), location: place)) }
             catch { return .unavailable(String(localized: "予定に入れられませんでした。システム設定で許可を確認してください")) }
         case "copyText":
@@ -90,19 +91,33 @@ enum DestinationRunner {
     }
 
     /// ditto で zip。隣に「名前.zip」を作り、書けなければダウンロードに。ポケットにも入れる。
+    /// zip は大きな物だと時間がかかるので、画面を止めないよう ditto の終わりを待つだけにする。途中で失敗した書きかけは消す。
     @MainActor
     private static func zip(path: String) async -> Outcome {
         let src = URL(fileURLWithPath: path)
-        let written = FileAccess.write(near: src, name: src.deletingPathExtension().lastPathComponent, ext: "zip") { dest in
+        let name = src.deletingPathExtension().lastPathComponent
+        let beside = FileAccess.unique(src.deletingLastPathComponent().appendingPathComponent(name).appendingPathExtension("zip"))
+        var dest = beside, inDownloads = false
+        var ok = await runDitto(src, beside)
+        if !ok {
+            try? FileManager.default.removeItem(at: beside)   // unique で選んだ名前なので、消すのは書きかけだけ
+            dest = FileAccess.unique(FileAccess.downloads.appendingPathComponent(name).appendingPathExtension("zip"))
+            inDownloads = true
+            ok = await runDitto(src, dest)
+            if !ok { try? FileManager.default.removeItem(at: dest) }
+        }
+        guard ok, FileManager.default.fileExists(atPath: dest.path) else { return .unavailable(String(localized: "zip に失敗")) }
+        return .produced(FileAccess.producedItem(at: dest), inDownloads ? String(localized: "ダウンロードに zip を作りました") : String(localized: "zip にしました"))
+    }
+
+    nonisolated static func runDitto(_ src: URL, _ dest: URL) async -> Bool {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
             process.arguments = ["-c", "-k", "--sequesterRsrc", "--keepParent", src.path, dest.path]
-            guard (try? process.run()) != nil else { return false }
-            process.waitUntilExit()
-            return process.terminationStatus == 0
+            process.terminationHandler = { continuation.resume(returning: $0.terminationStatus == 0) }
+            do { try process.run() } catch { continuation.resume(returning: false) }
         }
-        guard let written else { return .unavailable(String(localized: "zip に失敗")) }
-        return .produced(FileAccess.producedItem(at: written.url), written.inDownloads ? String(localized: "ダウンロードに zip を作りました") : String(localized: "zip にしました"))
     }
 
     @MainActor

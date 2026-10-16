@@ -100,7 +100,11 @@ public actor PocketStore {
         var setAside: URL?
         var canSave = true
         var pocket = Pocket()
-        if let data = try? Data(contentsOf: url) {
+        let exists = FileManager.default.fileExists(atPath: url.path)
+        if exists, (try? Data(contentsOf: url)) == nil {
+            // 保存はあるのに読めない（権限、壊れたディスク）。上書きしないよう、この起動では保存しない
+            canSave = false
+        } else if let data = try? Data(contentsOf: url) {
             if let opened = Self.open(data, cipher: cipher) {
                 pocket = opened
             } else {
@@ -114,23 +118,38 @@ public actor PocketStore {
             try? FileManager.default.removeItem(at: legacyURL)
         }
         // 以前に退避した保存で、今の鍵で開ける物があれば取り込む（鍵束が一時的に使えなかった、など）
+        // 取り込みは投げた時刻の順に差し込む（古い保存の物が、新しい物の上に来ない）。保存できたあとで印を付け替える
         var restored = 0
-        for backup in Self.backups(near: url) where backup != setAside {
-            guard let data = try? Data(contentsOf: backup), let old = Self.open(data, cipher: cipher) else { continue }
-            let known = Set(pocket.items.map(\.id))
-            for item in old.items.reversed() where !known.contains(item.id) {
-                pocket.add(item)
-                restored += 1
+        var merged: [URL] = []
+        if canSave {
+            for backup in Self.backups(near: url) where backup != setAside {
+                guard let data = try? Data(contentsOf: backup), let old = Self.open(data, cipher: cipher) else { continue }
+                let known = Set(pocket.items.map(\.id))
+                for item in old.items where !known.contains(item.id) {
+                    pocket.restore(item)
+                    restored += 1
+                }
+                merged.append(backup)
             }
-            let done = backup.deletingLastPathComponent().appendingPathComponent(backup.lastPathComponent.replacingOccurrences(of: "unreadable", with: "restored"))
-            try? FileManager.default.moveItem(at: backup, to: done)
         }
         self.pocket = pocket
         self.setAside = setAside
         self.restoredCount = restored
         self.canSave = canSave
-        if canSave, restored > 0 || setAside != nil { Self.write(pocket, to: url, cipher: cipher) }
+        if canSave, restored > 0 || setAside != nil || !merged.isEmpty {
+            if Self.write(pocket, to: url, cipher: cipher) {
+                for backup in merged {
+                    let done = backup.deletingLastPathComponent().appendingPathComponent(backup.lastPathComponent.replacingOccurrences(of: "unreadable", with: "restored"))
+                    try? FileManager.default.moveItem(at: backup, to: done)
+                }
+            } else {
+                self.restoredCount = 0   // 保存できなかったので、次の起動でもう一度取り込む
+            }
+        }
     }
+
+    /// この起動では保存しない（読めない保存を上書きしないため）
+    public var isReadOnly: Bool { !canSave }
 
     /// 封を開けて読む。封を開けられなければ、封をしていない古い保存として読んでみる。
     private static func open(_ data: Data, cipher: any PocketCipher) -> Pocket? {
@@ -213,7 +232,8 @@ public actor PocketStore {
     }
 
     /// 保存に失敗しても落とさない。次の変更で再試行する。
-    private static func write(_ pocket: Pocket, to url: URL, cipher: any PocketCipher) {
+    @discardableResult
+    private static func write(_ pocket: Pocket, to url: URL, cipher: any PocketCipher) -> Bool {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
@@ -221,7 +241,9 @@ public actor PocketStore {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             let sealed = try cipher.seal(try encoder.encode(pocket))
             try sealed.write(to: url, options: .atomic)
+            return true
         } catch {
+            return false
         }
     }
 }

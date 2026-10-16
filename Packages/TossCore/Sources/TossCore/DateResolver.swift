@@ -47,14 +47,14 @@ public enum DateResolver {
         // 1. 2026/10/24, 2026-10-24, 2026年10月24日
         for m in matches(#"(20\d{2})\s?[/\-年]\s?(\d{1,2})\s?[/\-月]\s?(\d{1,2})(?:\s?日)?"#, in: s) {
             let y = Int(s[m[1]])!, mo = Int(s[m[2]])!, d = Int(s[m[3]])!
-            add(m[0], cal.date(from: DateComponents(year: y, month: mo, day: d)))
+            add(m[0], exact(year: y, month: mo, day: d, cal: cal))
         }
         // 2. 10/24, 10月24日（年なし。30 日以上前なら来年）。「3日間」「10日分」は日付ではない
-        for m in matches(#"(?<![\d/])(\d{1,2})\s?[/月]\s?(\d{1,2})(?:\s?日)?(?![\d日間分割週か月年時:/])"#, in: s) {
+        for m in matches(#"(?<![\d/])(\d{1,2})\s?[/月]\s?(\d{1,2})(?:\s?日(?!間|分|後|前)|(?![\d日間分割週か月年時:/]))"#, in: s) {
             let mo = Int(s[m[1]])!, d = Int(s[m[2]])!
             guard (1...12).contains(mo), (1...31).contains(d), !overlaps(m[0], candidates) else { continue }
             let year = cal.component(.year, from: today)
-            guard var day = cal.date(from: DateComponents(year: year, month: mo, day: d)) else { continue }
+            guard var day = exact(year: year, month: mo, day: d, cal: cal) else { continue }
             if day < cal.date(byAdding: .day, value: -30, to: today)! { day = cal.date(byAdding: .year, value: 1, to: day)! }
             add(m[0], day)
         }
@@ -146,7 +146,17 @@ public enum DateResolver {
         // 時刻。日付の語のあと 24 文字以内にある「15時」「15:30」「午後3時」「10時半」。なければ 9:00
         let after = s[first.range.upperBound...].prefix(24)
         var hour = 9, minute = 0, hasTime = false
-        if let t = matches(#"(午前|午後|朝|昼|夕方|夜)?\s?(\d{1,2})\s?(?:時\s?(半|(\d{1,2})\s?分)?|:(\d{2}))"#, in: String(after)).first {
+        // 英語の時刻（3:30pm、10 PM）を先に見る。午前・午後の付いた読みが、裸の「3:30」より正しい
+        do {
+            let str = String(after)
+            if let t = matches(#"(?i)(?:at\s+)?\b(\d{1,2})(?::(\d{2}))?\s?(am|pm|a\.m\.|p\.m\.)"#, in: str).first, let h = Int(str[t[1]]), (1...12).contains(h) {
+                let pm = str[t[3]].lowercased().hasPrefix("p")
+                hour = pm ? (h % 12) + 12 : h % 12
+                if t[2].lowerBound != t[2].upperBound, let mm = Int(str[t[2]]) { minute = mm }
+                hasTime = true
+            }
+        }
+        if !hasTime, let t = matches(#"(午前|午後|朝|昼|夕方|夜)?\s?(\d{1,2})\s?(?:時\s?(半|(\d{1,2})\s?分)?|:(\d{2}))"#, in: String(after)).first {
             let str = String(after)
             if let h = Int(str[t[2]]), (0...24).contains(h) {
                 hour = h
@@ -159,23 +169,21 @@ public enum DateResolver {
                 hasTime = true
             }
         }
-        // 英語の時刻: at 10 PM, 3:30pm, 10 a.m., noon
-        if !hasTime {
-            let str = String(after)
-            if let t = matches(#"(?i)(?:at\s+)?\b(\d{1,2})(?::(\d{2}))?\s?(am|pm|a\.m\.|p\.m\.)"#, in: str).first, let h = Int(str[t[1]]), (1...12).contains(h) {
-                let pm = str[t[3]].lowercased().hasPrefix("p")
-                hour = pm ? (h % 12) + 12 : h % 12
-                if t[2].lowerBound != t[2].upperBound, let mm = Int(str[t[2]]) { minute = mm }
-                hasTime = true
-            } else if str.lowercased().contains("noon") {
-                hour = 12; hasTime = true
-            }
+        if !hasTime, String(after).lowercased().contains("noon") {
+            hour = 12; hasTime = true
         }
         guard let date = cal.date(bySettingHour: min(hour, 23), minute: minute, second: 0, of: first.day) else { return nil }
         return Resolved(date: date, phrase: first.phrase, hasTime: hasTime)
     }
 
     // MARK: 部品
+
+    /// その日が暦に本当にあるときだけ（2/30 を 3/2 に繰り越さない）。
+    static func exact(year: Int, month: Int, day: Int, cal: Calendar) -> Date? {
+        guard let date = cal.date(from: DateComponents(year: year, month: month, day: day)) else { return nil }
+        let c = cal.dateComponents([.year, .month, .day], from: date)
+        return c.year == year && c.month == month && c.day == day ? date : nil
+    }
 
     /// 全角の数字と記号を半角に。
     static func normalize(_ text: String) -> String {

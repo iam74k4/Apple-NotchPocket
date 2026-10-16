@@ -24,6 +24,19 @@ struct UpcomingTests {
         #expect(Upcoming.label(for: at(15, 9), now: now, calendar: cal) == "期限切れ")
     }
 
+    @Test func nineOClockMeetingKeepsItsTime() {
+        let now = at(16, 8)
+        var meeting = item("定例", due: at(17, 9))
+        meeting.understanding?.dueHasTime = true
+        let list = Upcoming.list([meeting], now: now, calendar: cal)
+        #expect(list.first?.label == "明日 9:00")
+        #expect(list.first?.time == "9:00")
+        #expect(meeting.understanding?.dueIsTimed == true)
+        var dayOnly = item("締切", due: at(17, 9))
+        dayOnly.understanding?.dueHasTime = false
+        #expect(Upcoming.list([dayOnly], now: now, calendar: cal).first?.label == "明日")
+    }
+
     @Test func listsSoonestFirstAndSkipsFarOrOld() {
         let now = at(16, 11)
         let items = [item("来週", due: at(23, 9)), item("明日", due: at(17, 10)), item("なし", due: nil),
