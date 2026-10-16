@@ -3,7 +3,9 @@ import TossCore
 
 /// 初回の 30 秒。案内は 1 枚だけ。投げる文がその場にあり、つまんで上のノッチへ投げると消える。二度と出ない。
 struct FirstRunView: View {
-    static var sentence: String { String(localized: "田中です。見積の期限、金曜まで延ばせますか？木曜に更新版をもらえると助かります。") }
+    /// 最初に投げてもらう文。誰が何をするかがはっきりした頼み（読んだ見出しと返事の下書きが取り違えにくい）。
+    /// 英語は別の文（返事の下書きが一番まっすぐ出る物を、実機で比べて選んだ）
+    static var sentence: String { String(localized: "佐藤です。来週の打ち合わせ、木曜の 15 時からでも大丈夫ですか？") }
     static let size = CGSize(width: 360, height: 258)
 
     @AppStorage(SettingsKey.resident) private var resident: Bool = true

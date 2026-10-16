@@ -51,6 +51,30 @@ struct FoundationModelsUnderstander: Understander {
     /// 計測（make eval）で、落とした下書きと理由を見るため。普段は nil
     nonisolated(unsafe) static var trace: ((String) -> Void)?
 
+    /// 英語の下書きの最後に付いた問い（"…by Friday. Is there a specific version?"）は落とす。前の文で返事になっている
+    static func dropTrailingQuestion(_ draft: String) -> String {
+        guard isEnglish(draft) else { return draft }
+        var sentences: [String] = []
+        var current = ""
+        for ch in draft {
+            current.append(ch)
+            if ".!?".contains(ch) { sentences.append(current.trimmingCharacters(in: .whitespaces)); current = "" }
+        }
+        let rest = current.trimmingCharacters(in: .whitespaces)
+        if !rest.isEmpty { sentences.append(rest) }
+        while sentences.count > 1, sentences.last?.hasSuffix("?") == true { sentences.removeLast() }
+        return sentences.joined(separator: " ")
+    }
+
+    /// 見出しの長さをそろえる。日本語は 40 文字。英語は 60 文字までで、語の途中では切らない（"…works for " のように切れていた）
+    static func clipTitle(_ title: String) -> String {
+        guard isEnglish(title) else { return String(title.prefix(40)) }
+        guard title.count > 60 else { return title }
+        let cut = String(title.prefix(60))
+        guard let space = cut.lastIndex(of: " ") else { return cut }
+        return String(cut[..<space]).trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-"))
+    }
+
     /// 下書きに、入力にない数字があるか。「12 月 10 日までに送ります」のような作り話を止める
     static func inventsNumbers(_ draft: String, input: String) -> Bool {
         let groups: (String) -> Set<String> = { s in
@@ -79,7 +103,16 @@ struct FoundationModelsUnderstander: Understander {
             let words: (String) -> Set<String> = { Set($0.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { $0.count > 2 }) }
             let a = words(draft), b = words(input)
             guard !a.isEmpty else { return false }
-            let ok = Double(a.intersection(b).count) / Double(a.count) < 0.7
+            let ratio = Double(a.intersection(b).count) / Double(a.count)
+            // 承諾の返事は頼まれた物の言葉を写す（"Sure, I'll send the quote by Friday."）。言い換えと見なすのは、
+            // 頼みの形（could you、please）や三人称の言い換え（Mark asks…）が残っているときだけ。ほかは、ほぼ写しのときだけ
+            let lower = " " + draft.lowercased() + " "
+            let restating = [" could you ", " can you ", " would you ", " please ", " asks ", " asked ", " wants ", " requests ", " requested "]
+                .contains { lower.contains($0) }
+            // 自分の側の約束（I'll、Sure、works for me）は、頼まれた物の言葉を写しても返事になっている
+            let commits = [" i'll ", " i will ", " i can ", " sure", " yes", " happy to", " no problem", " works for me",
+                           " sounds good", " will do", " of course", " absolutely"].contains { lower.contains($0) }
+            let ok = restating ? ratio < 0.6 : (commits || ratio < 0.9)
             if !ok { trace?("restates: \(draft)") }
             return ok
         }
@@ -342,7 +375,7 @@ struct FoundationModelsUnderstander: Understander {
             for attempt in 0..<2 where !Self.looksLikeReply(draft, to: body) {
                 let options = GenerationOptions(samplingMode: attempt == 0 ? nil : .greedy, maximumResponseTokens: 100)
                 let framed = "Message you received:\n\(body)\n\nYour reply to the sender (you are the one being asked):"
-                if let reply = try? await replySession.respond(to: framed, options: options) { draft = Self.cleanReply(reply.content) }
+                if let reply = try? await replySession.respond(to: framed, options: options) { draft = Self.dropTrailingQuestion(Self.cleanReply(reply.content)) }
             }
         } else if isRequest, item.kind == .text || item.kind == .url {
             let replySession = LanguageModelSession(instructions: """
@@ -449,7 +482,7 @@ struct FoundationModelsUnderstander: Understander {
         }
         // 見出しに取り違えた金額が入っていたら、正しい金額に
         if let right = facts.first?.value { for wrong in wrongAmounts where title.contains(wrong) { title = title.replacingOccurrences(of: wrong, with: right) } }
-        var understanding = Understanding(kind: kindLabel, title: String(title.prefix(40)), suggestedDestination: destination,
+        var understanding = Understanding(kind: kindLabel, title: Self.clipTitle(title), suggestedDestination: destination,
                                           draft: (allowDraft && !draft.isEmpty) ? draft : nil, facts: Array(facts),
                                           summary: summary.isEmpty ? nil : String(summary.prefix(90)), dueDate: dueDate)
         understanding.dueHasTime = dueDate == nil ? nil : dueHasTime

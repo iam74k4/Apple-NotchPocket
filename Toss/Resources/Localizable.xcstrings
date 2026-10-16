@@ -1199,6 +1199,16 @@
         }
       }
     },
+    "佐藤です。来週の打ち合わせ、木曜の 15 時からでも大丈夫ですか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hi, this is Mark. Could you send me the updated quote by Friday? Thanks."
+          }
+        }
+      }
+    },
     "使った日": {
       "localizations": {
         "en": {
@@ -1779,16 +1789,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status"
-          }
-        }
-      }
-    },
-    "田中です。見積の期限、金曜まで延ばせますか？木曜に更新版をもらえると助かります。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hi, this is Mark. Could you extend the quote deadline to Friday? An updated version by Thursday would help."
           }
         }
       }

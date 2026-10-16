@@ -713,7 +713,7 @@ final class Coordinator {
     }
 
     private func reload() async {
-        if DemoPocket.isOn, await store.snapshot().isEmpty {
+        if DemoPocket.isOn, DemoPocket.seeds, await store.snapshot().isEmpty {
             let english = !(Bundle.main.preferredLocalizations.first ?? "ja").hasPrefix("ja")
             for item in DemoPocket.items(english: english).reversed() { _ = await store.add(item) }
         }

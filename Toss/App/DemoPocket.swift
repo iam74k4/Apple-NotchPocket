@@ -5,6 +5,8 @@ import TossCore
 /// 見た目の確かめと、App Store・ランディング用の画面を撮るため。読み取り済みの状態で入れる（モデルを待たない）。
 enum DemoPocket {
     static var isOn: Bool { ProcessInfo.processInfo.environment["TOSS_DEMO"] != nil }
+    /// TOSS_DEMO=empty なら見本を入れない（初めて使う人の画面を見る。-firstRunShown NO -firstThrowDone NO と一緒に）
+    static var seeds: Bool { ProcessInfo.processInfo.environment["TOSS_DEMO"] != "empty" }
 
     /// 保存先は一時フォルダ。毎回まっさらから始める
     static func storeURL() -> URL {
