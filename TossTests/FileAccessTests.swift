@@ -65,3 +65,25 @@ final class FileAccessTests: XCTestCase {
         XCTAssertEqual(FileAccess.prepare(text), text)
     }
 }
+
+/// モデルが読めなかったときの規則だけの読み
+final class PlainReadingTests: XCTestCase {
+    func test依頼の文は依頼で期限と決まった返事が付く() {
+        let item = Item.text("佐藤です。来週の火曜 15 時までに見積を送っていただけますか？")!
+        let u = FoundationModelsUnderstander.plainReading(item, body: item.text!)
+        XCTAssertTrue(u.kind.hasPrefix("依頼"))
+        XCTAssertNotNil(u.dueDate)
+        XCTAssertEqual(u.dueHasTime, true)
+        XCTAssertEqual(u.draft, "佐藤さん、ご連絡ありがとうございます。確認して、お返事します。")
+    }
+
+    func testファイルは書類で金額が付き過ぎた日付は期限にしない() {
+        var item = Item.file(path: "/tmp/レシート.pdf")
+        item.extractedText = "2025/1/5\nカフェラテ 580\n合計 1,300\nお釣り 700"
+        let u = FoundationModelsUnderstander.plainReading(item, body: item.extractedText!)
+        XCTAssertEqual(u.kind, "書類")
+        XCTAssertEqual(u.title, "レシート")
+        XCTAssertEqual(u.facts.first?.value, "1,300")
+        XCTAssertNil(u.dueDate)
+    }
+}

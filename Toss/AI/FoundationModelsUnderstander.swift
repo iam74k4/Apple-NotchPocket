@@ -195,6 +195,35 @@ struct FoundationModelsUnderstander: Understander {
         return nil
     }
 
+    /// モデルが読めなかったときの、規則だけの読み。
+    static func plainReading(_ item: Item, body: String) -> Understanding {
+        let content = item.text ?? item.extractedText ?? ""
+        var kind: String
+        switch item.kind {
+        case .image: kind = "image"
+        case .url: kind = "link"
+        case .file: kind = asksClearly(content) ? "request" : "document"
+        case .text: kind = (looksLikeRequest(content) || asksClearly(content)) ? "request" : (looksLikeMemo(content) ? "memo" : "info")
+        }
+        if item.kind == .text, kind == "memo", asksClearly(content) { kind = "request" }
+        let firstLine = content.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+        let stem = (item.title as NSString).deletingPathExtension
+        let title = item.kind == .text ? String(firstLine.prefix(40)) : stem
+        var facts: [Fact] = []
+        if let amount = AmountResolver.resolve(in: content) { facts.append(Fact(label: amount.label, value: amount.value)) }
+        var due: Date?
+        var timed = false
+        if let resolved = DateResolver.resolve(in: content), item.kind == .text || resolved.date > Date() {
+            due = resolved.date
+            timed = resolved.hasTime
+        }
+        var u = Understanding(kind: kindLabels[kind] ?? kind, title: title.isEmpty ? item.title : title, suggestedDestination: nil,
+                              draft: kind == "request" && item.kind == .text ? holdingReply(to: content) : nil, facts: facts,
+                              summary: nil, dueDate: due)
+        u.dueHasTime = due == nil ? nil : timed
+        return u
+    }
+
     /// リンクの決まった読み。サイトと、URL の最後の部分。モデルを使わない。
     static func plainLink(_ item: Item) -> Understanding? {
         guard let s = item.text, let url = URL(string: s), let host = url.host else { return nil }
@@ -274,7 +303,9 @@ struct FoundationModelsUnderstander: Understander {
             } catch {
                 // リンクは決まった読みで返す（URL だけでは中身が分からないので、場所と名前だけ）
                 if item.kind == .url, let link = Self.plainLink(item) { return link }
-                throw error
+                // それでも読めなければ、規則だけで最低限を返す（種類、見出し、金額、期限、依頼なら決まった返事）。何も付かないよりよい
+                Self.trace?("plain reading: \(error)")
+                return Self.plainReading(item, body: body)
             }
         }
         var modelKind = r.kind.lowercased()
