@@ -42,7 +42,7 @@ enum Asker {
             """)
         let prompt = "ポケットの中身（関係が深い順）:\n\(AskContext.build(question: question, items: items))\n\n質問: \(question)"
         var last = ""
-        for try await partial in session.streamResponse(to: prompt, options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 200)) {
+        for try await partial in session.streamResponse(to: prompt, options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 200)) {
             last = clean(partial.content)
             await onPartial(last)
         }

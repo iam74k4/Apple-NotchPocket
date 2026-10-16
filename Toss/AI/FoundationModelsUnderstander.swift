@@ -270,7 +270,7 @@ struct FoundationModelsUnderstander: Understander {
             let retry = LanguageModelSession(instructions: "Read the input and fill the fields briefly in \(language == .japanese ? "Japanese" : "English"). Facts: at most 2 short words copied from the input.")
             do {
                 r = try await retry.respond(to: String(body.prefix(1200)), generating: Reading.self,
-                                            options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 240)).content
+                                            options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 240)).content
             } catch {
                 // リンクは決まった読みで返す（URL だけでは中身が分からないので、場所と名前だけ）
                 if item.kind == .url, let link = Self.plainLink(item) { return link }
@@ -304,7 +304,7 @@ struct FoundationModelsUnderstander: Understander {
                 Example: "Can you review the slides before Monday's meeting?" -> "Sure, I'll review them and send comments before Monday."
                 """)
             for attempt in 0..<2 where !Self.looksLikeReply(draft, to: body) {
-                let options = GenerationOptions(sampling: attempt == 0 ? nil : .greedy, maximumResponseTokens: 100)
+                let options = GenerationOptions(samplingMode: attempt == 0 ? nil : .greedy, maximumResponseTokens: 100)
                 let framed = "Message you received:\n\(body)\n\nYour reply to the sender (you are the one being asked):"
                 if let reply = try? await replySession.respond(to: framed, options: options) { draft = Self.cleanReply(reply.content) }
             }
@@ -325,7 +325,7 @@ struct FoundationModelsUnderstander: Understander {
             }
             if !Self.looksLikeReply(draft, to: body) {
                 let again = LanguageModelSession(instructions: "あなたは次のメッセージを受け取った人です。送り主に返す承諾の返事を、相手の名前で始めて 1 文だけ書いてください。日付や数字は入力にある物だけを使う。日本語。")
-                if let reply = try? await again.respond(to: "送り主から届いたメッセージ:\n\(body)\n\n受け取ったあなたの返事:", options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 80)) {
+                if let reply = try? await again.respond(to: "送り主から届いたメッセージ:\n\(body)\n\n受け取ったあなたの返事:", options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 80)) {
                     let second = Self.cleanReply(reply.content)
                     if Self.looksLikeReply(second, to: body) { draft = second }
                 }
