@@ -12,6 +12,7 @@
 | 04 | design/04-story.html | 使い方のイメージ図 | 最新 · 正 |
 | 05 | design/05-ai.html | Apple Intelligence の設計と連携 | 補足 |
 | 06 | site/index.html | ランディング（検証用。実機のスクリーンショット。python3 -m http.server で見る） | 検証用 |
+| 07 | design/07-competition.html | 競合（ノッチアプリと棚アプリ 8 本との比較、差別化、危うさ、打ち手） | 補足 |
 | 09 | design/09-concepts.html | 構想の経緯（ノッチアプリ 7 案から Toss まで） | 経緯 |
 
 ハブ: https://claude.ai/artifact/3Ecazn3giWEp9NE2PRYSn8

@@ -1,0 +1,136 @@
+<title>Toss の競合</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: same system as the Toss hub. Verdict first, then the comparison table, then what only Toss does, the risks, and the moves. */
+:root{
+  --bg:#f2f3f5; --surface:#ffffff; --surface-2:#e8eaee; --fg:#16181d; --fg-2:#5f6572; --line:#d5d8df;
+  --accent:#0d8a96; --accent-ink:#ffffff; --accent-soft:#d8eff1; --warn:#b4530a; --warn-soft:#fbeadc;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a; --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; --warn:#fb923c; --warn-soft:#3a2414; color-scheme:dark }
+}
+:root[data-theme="dark"]{ --bg:#0f1115; --surface:#171a20; --surface-2:#20242c; --fg:#eceef2; --fg-2:#9aa1ad; --line:#2b303a; --accent:#4dc8d3; --accent-ink:#06282c; --accent-soft:#153a3f; --warn:#fb923c; --warn-soft:#3a2414; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:980px;margin:0 auto;padding-inline:20px;padding-block:44px 80px;display:flex;flex-direction:column;gap:44px}
+h1{font-size:clamp(28px,4.4vw,42px);font-weight:700;letter-spacing:-.015em;line-height:1.2;margin:10px 0 0;text-wrap:balance}
+h2{font-size:clamp(19px,2.4vw,24px);font-weight:700;letter-spacing:-.01em;margin:8px 0 0;text-wrap:balance}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.statusbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--fg-2)}
+.st{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;padding:3px 9px;border-radius:999px;white-space:nowrap;background:var(--surface-2);color:var(--fg-2)}
+.lead{font-size:17px;color:var(--fg-2);max-width:40em;margin-top:14px}
+.verdict{background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;max-width:46em}
+.verdict b{font-size:16px}
+.tscroll{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--fg-2);font-weight:500;background:var(--surface-2);position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.k{font-weight:700;white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.toss td{background:var(--accent-soft)}
+.y{color:var(--accent);font-weight:600}
+.n{color:var(--fg-2)}
+.note{color:var(--fg-2);font-size:13px;max-width:52em;margin-top:10px}
+.bul{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px 24px}
+.bul li{font-size:14px;line-height:1.65;padding-left:14px;position:relative;min-width:0}
+.bul li::before{content:"";position:absolute;left:0;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.bul.risk li::before{background:var(--warn)}
+.bul b{font-weight:600}
+.src{font-size:12.5px;color:var(--fg-2);display:flex;flex-direction:column;gap:4px;margin-top:12px}
+.src a{word-break:break-all}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="statusbar"><span class="eyebrow">Toss · 07 · 競合</span><span class="st">補足 · 2026-10-16 調べ</span></div>
+  <h1>Toss の競合</h1>
+  <p class="lead">ノッチアプリは 15 本を超え、棚とAirDrop はどこにでもある。Apple Intelligence を使うノッチアプリも 3 本ある。ただ、投げた物を読んで「次にやること」に変えるのは、調べた範囲では Toss だけだった。</p>
+</header>
+
+<section class="verdict">
+  <span class="eyebrow">Verdict</span>
+  <b>差別化は「AI がある」ではなく「投げた物が行動になる」に置く。</b>
+  <p>他の AI 付きノッチアプリは、チャット、クリップボードの要約、メモの書き直しまで。投げたファイルから期限や金額を拾い、リマインダー、予定、返事の下書きに変える物は見つからなかった。棚、AirDrop、メディア操作で戦うと、3.99 ドルや無料の相手に負ける。</p>
+</section>
+
+<section>
+  <div class="eyebrow">Compare</div>
+  <h2>主な競合と Toss</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>アプリ</th><th>値段</th><th>開き方</th><th>棚・AirDrop</th><th>端末内の AI でやること</th><th>投げた物を読んで行動に</th></tr></thead>
+      <tbody>
+        <tr class="toss"><td class="k">Toss</td><td class="num">1,800 円 買い切り、14 日試用</td><td>ホバーでは開かない。クリック、⌃⌥Space、二本指、叩く</td><td class="y">あり</td><td>投げた物を読む（見出し、事実、期限、要約）。依頼に返事の下書き。ポケットに聞く</td><td class="y">あり。期限からリマインダーと予定、金額と日付は規則で読む</td></tr>
+        <tr><td class="k">OmniNotch</td><td class="num">19.99 ドル（セール 5 ドル）</td><td>ホバー（クリックに変更可）</td><td class="y">あり</td><td>ノッチの中のチャット。要約、書き直し、抽出</td><td class="n">記載なし</td></tr>
+        <tr><td class="k">NotchNest</td><td class="num">無料、買い切り 14.99 ドル か 月 2.99 ドル</td><td>ホバー</td><td class="y">あり</td><td>コピーした文の要約と言い換え、予定のまとめ、メモの整え</td><td class="n">記載なし</td></tr>
+        <tr><td class="k">NotchPad</td><td class="num">無料、Pro 9.99 ドル</td><td>ホバー、Control 2 回</td><td class="n">メモ中心</td><td>メモの書き直し、要約、翻訳、フォルダの提案</td><td class="n">文書を取り込んでメモにする</td></tr>
+        <tr><td class="k">NotchNook</td><td class="num">約 25 ドル か 月 3 ドル</td><td>上端にカーソル、二本指</td><td class="y">あり</td><td class="n">記載なし</td><td class="n">なし</td></tr>
+        <tr><td class="k">NotchPop</td><td class="num">3.99 ドル（5 台 14.99 ドル）</td><td>ホバー</td><td class="y">あり</td><td>コーディング作業の進み具合の表示</td><td class="n">なし</td></tr>
+        <tr><td class="k">Alcove</td><td class="num">約 14.99 ドル</td><td>ホバー</td><td class="n">棚は予告のみ</td><td class="n">記載なし</td><td class="n">なし</td></tr>
+        <tr><td class="k">Dropover</td><td class="num">無料、Pro 6.99 ドル（App Store）</td><td>ドラッグ中に棚が出る</td><td class="y">あり</td><td class="n">記載なし</td><td class="n">なし</td></tr>
+        <tr><td class="k">Yoink</td><td class="num">9 ドル（App Store と直販）</td><td>ドラッグ中に棚が出る</td><td class="y">あり</td><td class="n">記載なし</td><td class="n">なし</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">値段と機能は各社のページと記事から。NotchNook と Alcove の値段は他社の比較記事による二次情報。「記載なし」は、ページに書かれていないという意味で、機能が無いと確かめたわけではない。</p>
+</section>
+
+<section>
+  <div class="eyebrow">Only Toss</div>
+  <h2>Toss にしかないこと</h2>
+  <ul class="bul">
+    <li><b>投げた物が行動になる。</b> 依頼には返事の下書き、期限があればリマインダーと予定が主ボタンに来る。他は読んだ結果を文で返すだけ。</li>
+    <li><b>日付と金額を取り違えない。</b> 「来週の火曜」「10/24 まで」「合計 1,300」は規則で読む。レシートのお釣りを金額にしない。固定 50 件で期限 18/18、事実 11/11。</li>
+    <li><b>ホバーで開かない。</b> 競合の大半はカーソルを上に寄せただけで開く。Toss は投げる、押す、叩くにだけ応える。誤って開かない。</li>
+    <li><b>ポケットに聞く。</b> 質問に関係する物を選んで答える。9 件のポケットに 13 問で 13/13。</li>
+    <li><b>投げる口が多い。</b> ドロップ、右クリックのサービス、⌃⌥T、ショートカット、Spotlight。ウインドウを投げれば仕舞える。</li>
+    <li><b>静か。</b> 待機中の CPU は 0%。通知を出さない。画面共有に映らない。</li>
+  </ul>
+</section>
+
+<section>
+  <div class="eyebrow">Risks</div>
+  <h2>危ういところ</h2>
+  <ul class="bul risk">
+    <li><b>値段の見え方。</b> 1,800 円は NotchPop や Dropover の 2 倍以上。棚アプリとして比べられると高い。読む機能を先に見せないと売れない。</li>
+    <li><b>AI 付きは増えている。</b> OmniNotch、NotchNest、NotchPad はすでに端末内の AI を使う。「AI 付きノッチアプリ」という言い方では埋もれる。</li>
+    <li><b>macOS 27 の新しい力。</b> WWDC26 の発表では、Foundation Models に画像の入力が入った。競合も画像を直接読めるようになる。Toss も追う必要がある。</li>
+    <li><b>Apple 自身。</b> 共有メニューや Spotlight から同じことができるようになれば、入口の価値が下がる。</li>
+    <li><b>対応機の狭さ。</b> macOS 26 以上と Apple Intelligence が要る。オフの人には知らせを出すが、売れる相手はその分だけ狭い。</li>
+  </ul>
+</section>
+
+<section>
+  <div class="eyebrow">Moves</div>
+  <h2>打ち手</h2>
+  <ul class="bul">
+    <li><b>言い方を変える。</b> 「ノッチアプリ」ではなく「投げると、次にやることが並ぶ」。ランディングの最初の 1 画面は、依頼の文を投げて返事の下書きとリマインダーが出る絵にする。</li>
+    <li><b>確かさを数字で出す。</b> 期限と金額を取り違えないことを、計測の数字ごと見せる。AI 付きの競合はここを語っていない。</li>
+    <li><b>App Store を主に。</b> 試用は App 内課金の 0 円「14 日間の試用」。Dropover と Yoink も App Store で売っており、棚アプリが並ぶ場所で読む機能の違いを見せる。</li>
+    <li><b>macOS 27 で画像を直接読む。</b> 文字の読み取りを経ずにレシートや写真を読む。対応機の範囲を見て入れる時期を決める。</li>
+  </ul>
+</section>
+
+<section>
+  <div class="eyebrow">Sources</div>
+  <h2>出典</h2>
+  <div class="src">
+    <a href="https://omninotch.app/" target="_blank" rel="noopener">OmniNotch 公式</a>
+    <a href="https://apps.apple.com/us/app/notchnest-dynamic-notch-bar/id6747612321?mt=12" target="_blank" rel="noopener">NotchNest（App Store）</a>
+    <a href="https://notchpad.app/" target="_blank" rel="noopener">NotchPad 公式</a>
+    <a href="https://notchpop.com/compare" target="_blank" rel="noopener">NotchPop の比較ページ</a>
+    <a href="https://lowyat.net/2024/327211/notchnook-dynamic-island-macbooks-us25" target="_blank" rel="noopener">NotchNook の値段（Lowyat、2024）</a>
+    <a href="https://setapp.com/uk/apps/notchnook" target="_blank" rel="noopener">NotchNook（Setapp）</a>
+    <a href="https://daringfireball.net/linked/2026/05/15/dropover" target="_blank" rel="noopener">Dropover と Yoink の値段（Daring Fireball、2026-05）</a>
+    <a href="https://apple.co/3dIxItL" target="_blank" rel="noopener">Dropover（App Store）</a>
+    <a href="https://developer.apple.com/videos/play/wwdc2026/241/" target="_blank" rel="noopener">What's new in the Foundation Models framework（WWDC26）</a>
+    <a href="https://www.macrumors.com/2026/06/08/apple-unveils-xcode-and-models-improvements/" target="_blank" rel="noopener">MacRumors（2026-06-08）</a>
+  </div>
+</section>
+</div>
