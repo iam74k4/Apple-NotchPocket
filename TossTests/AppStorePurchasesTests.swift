@@ -1,3 +1,4 @@
+import Security
 import StoreKit
 import StoreKitTest
 import XCTest
@@ -26,5 +27,36 @@ final class AppStorePurchasesTests: XCTestCase {
         XCTAssertTrue(trial, "0 円の試用を受け取れる")
         let full = try await AppStorePurchases.purchase(AppStorePurchases.fullID)
         XCTAssertTrue(full, "1,800 円で解除できる")
+    }
+
+    /// 購入記録の読み直し。ad-hoc 署名では空になるので、Apple Development で署名したときだけ確かめる（make test-store-signed）
+    func test購入記録から状態が進む() async throws {
+        let signed = Bundle.main.object(forInfoDictionaryKey: "CFBundleIdentifier") != nil && (try? SecurityScopedCheck.isDeveloperSigned()) == true
+        try XCTSkipUnless(signed, "Apple Development で署名したビルドでだけ")
+        var state = await AppStorePurchases.state()
+        XCTAssertEqual(state, .notStarted)
+        _ = try await AppStorePurchases.purchase(AppStorePurchases.trialID)
+        state = await AppStorePurchases.state()
+        print("STORE after trial: \(state)")
+        XCTAssertEqual(state, .trial(daysLeft: 14))
+        _ = try await AppStorePurchases.purchase(AppStorePurchases.fullID)
+        state = await AppStorePurchases.state()
+        print("STORE after full: \(state)")
+        guard case .licensed = state else { return XCTFail("解除のあとは licensed: \(state)") }
+    }
+}
+
+/// 自分（テストの host アプリ）が Apple Development で署名されているか。
+enum SecurityScopedCheck {
+    static func isDeveloperSigned() throws -> Bool {
+        var code: SecCode?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return false }
+        var staticCode: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return false }
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let dict = info as? [String: Any], let certs = dict[kSecCodeInfoCertificates as String] as? [SecCertificate], let leaf = certs.first else { return false }
+        let name = SecCertificateCopySubjectSummary(leaf) as String? ?? ""
+        return name.hasPrefix("Apple Development")
     }
 }
