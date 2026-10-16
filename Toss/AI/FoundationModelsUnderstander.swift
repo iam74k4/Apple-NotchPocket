@@ -279,11 +279,12 @@ struct FoundationModelsUnderstander: Understander {
         }
         var modelKind = r.kind.lowercased()
         // 種類はモデルの答えを、入力の形で確かめる。URL はリンク。頼みの言葉がなければ依頼ではない。短い箇条書きはメモ
+        // 知らない種類（error、todo など）は、頼みの有無でまず依頼か情報に寄せる。そのあと文の形（メモなど）で確かめる
+        if ["response", "reply", "answer", "acknowledgement", "thanks"].contains(modelKind) { modelKind = "info" }
+        if Self.kindLabels[modelKind] == nil { modelKind = Self.looksLikeRequest(body) ? "request" : "info" }
         if item.kind == .url { modelKind = "link" }
         else if item.kind == .image { modelKind = "image" }
         else if item.kind == .file, modelKind != "request" { modelKind = "document" }
-        else if ["response", "reply", "answer", "acknowledgement", "thanks"].contains(modelKind) { modelKind = "info" }
-        else if Self.kindLabels[modelKind] == nil { modelKind = Self.looksLikeRequest(body) ? "request" : "info" }  // 「error」などの知らない種類
         else if item.kind == .text {
             if modelKind == "request", !Self.looksLikeRequest(body) { modelKind = "info" }
             // 「確認お願いします」「送っていただけますか」のような、はっきりした頼みは依頼にする（モデルが情報と読んでも）
@@ -349,7 +350,10 @@ struct FoundationModelsUnderstander: Understander {
         var wrongAmounts: [String] = []
         if let amount = AmountResolver.resolve(in: body) {
             let digits = amount.value.filter(\.isNumber)
-            if !facts.contains(where: { $0.value.filter(\.isNumber) == digits }) {
+            if let i = facts.firstIndex(where: { $0.value.filter(\.isNumber) == digits }) {
+                // 同じ金額なら、入力に書いてあるとおりの形（88,000 円、$1,296.00）で見せる
+                facts[i] = Fact(label: facts[i].label, value: amount.value)
+            } else {
                 let moneyLabels = ["金額", "合計", "料金", "価格", "報酬", "謝礼", "代金", "費用", "総額", "支払", "total", "amount", "price", "fee", "cost", "due", "balance"]
                 let currency = ["円", "¥", "$", "€", "£"]
                 let isMoney: (Fact) -> Bool = { f in
