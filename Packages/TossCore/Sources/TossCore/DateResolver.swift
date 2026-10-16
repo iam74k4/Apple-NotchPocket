@@ -11,13 +11,33 @@ public enum DateResolver {
         public var hasTime: Bool
     }
 
+    /// 文に出てくる日（時刻なし、その日の 0 時）をすべて。モデルが出した日付が文にあるかを確かめるのに使う。
+    public static func mentionedDays(in text: String, now: Date = Date(), calendar: Calendar = .current) -> [Date] {
+        var cal = calendar
+        cal.locale = Locale(identifier: "ja_JP")
+        return candidates(in: normalize(text), now: now, cal: cal).map { cal.startOfDay(for: $0.day) }
+    }
+
+    /// その日が文に出てくるか。
+    public static func isMentioned(_ date: Date, in text: String, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        let day = calendar.startOfDay(for: date)
+        return mentionedDays(in: text, now: now, calendar: calendar).contains { calendar.isDate($0, inSameDayAs: day) }
+    }
+
     /// 文の中で最初に見つかった日付を、時刻付きで返す。
     public static func resolve(in text: String, now: Date = Date(), calendar: Calendar = .current) -> Resolved? {
         var cal = calendar
         cal.locale = Locale(identifier: "ja_JP")
-        let today = cal.startOfDay(for: now)
         let s = normalize(text)
-        var candidates: [(range: Range<String.Index>, day: Date, phrase: String)] = []
+        let found = candidates(in: s, now: now, cal: cal)
+        return choose(from: found, in: s, cal: cal)
+    }
+
+    typealias Candidate = (range: Range<String.Index>, day: Date, phrase: String)
+
+    static func candidates(in s: String, now: Date, cal: Calendar) -> [Candidate] {
+        let today = cal.startOfDay(for: now)
+        var candidates: [Candidate] = []
 
         func add(_ r: Range<String.Index>, _ day: Date?) {
             guard let day else { return }
@@ -25,12 +45,12 @@ public enum DateResolver {
         }
 
         // 1. 2026/10/24, 2026-10-24, 2026年10月24日
-        for m in matches(#"(20\d{2})[/\-年](\d{1,2})[/\-月](\d{1,2})日?"#, in: s) {
+        for m in matches(#"(20\d{2})\s?[/\-年]\s?(\d{1,2})\s?[/\-月]\s?(\d{1,2})(?:\s?日)?"#, in: s) {
             let y = Int(s[m[1]])!, mo = Int(s[m[2]])!, d = Int(s[m[3]])!
             add(m[0], cal.date(from: DateComponents(year: y, month: mo, day: d)))
         }
         // 2. 10/24, 10月24日（年なし。30 日以上前なら来年）。「3日間」「10日分」は日付ではない
-        for m in matches(#"(?<![\d/])(\d{1,2})[/月](\d{1,2})日?(?![\d日間分割週か月年時:/])"#, in: s) {
+        for m in matches(#"(?<![\d/])(\d{1,2})\s?[/月]\s?(\d{1,2})(?:\s?日)?(?![\d日間分割週か月年時:/])"#, in: s) {
             let mo = Int(s[m[1]])!, d = Int(s[m[2]])!
             guard (1...12).contains(mo), (1...31).contains(d), !overlaps(m[0], candidates) else { continue }
             let year = cal.component(.year, from: today)
@@ -72,8 +92,11 @@ public enum DateResolver {
             }
             add(m[0], day)
         }
+        return candidates.sorted { $0.range.lowerBound < $1.range.lowerBound }
+    }
+
+    static func choose(from ordered: [Candidate], in s: String, cal: Calendar) -> Resolved? {
         // 「まで」「締切」「期限」「納期」が直後に付く日付が期限。なければ最初に出た日付
-        let ordered = candidates.sorted { $0.range.lowerBound < $1.range.lowerBound }
         let markers = ["まで", "締切", "締め切り", "期限", "納期", "〆切"]
         let deadline = ordered.first { c in
             let tail = s[c.range.upperBound...].prefix(10)
@@ -108,7 +131,7 @@ public enum DateResolver {
         text.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? text
     }
 
-    static func overlaps(_ r: Range<String.Index>, _ list: [(range: Range<String.Index>, day: Date, phrase: String)]) -> Bool {
+    static func overlaps(_ r: Range<String.Index>, _ list: [Candidate]) -> Bool {
         list.contains { $0.range.overlaps(r) }
     }
 

@@ -119,6 +119,16 @@ struct FoundationModelsUnderstander: Understander {
         return nil
     }
 
+    /// リンクの決まった読み。サイトと、URL の最後の部分。モデルを使わない。
+    static func plainLink(_ item: Item) -> Understanding? {
+        guard let s = item.text, let url = URL(string: s), let host = url.host else { return nil }
+        let last = url.pathComponents.filter { $0 != "/" }.last?.removingPercentEncoding ?? ""
+        let name = last.replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "_", with: " ")
+        let site = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        return Understanding(kind: kindLabels["link"] ?? "リンク", title: name.isEmpty ? site : "\(name) · \(site)", suggestedDestination: Destinations.open.id,
+                             draft: nil, facts: [Fact(label: "サイト", value: site)], summary: nil, dueDate: nil)
+    }
+
     static func makeIfAvailable() -> FoundationModelsUnderstander? {
         guard case .available = SystemLanguageModel.default.availability else { return nil }
         return FoundationModelsUnderstander()
@@ -152,8 +162,21 @@ struct FoundationModelsUnderstander: Understander {
             Example facts: 金額 = 1,284,000 円, 納期 = 11/30
             Example dueDate: 2026-11-30
             """)
-        let response = try await session.respond(to: body, generating: Reading.self, options: GenerationOptions(maximumResponseTokens: 320))
-        let r = response.content
+        let r: Reading
+        do {
+            r = try await session.respond(to: body, generating: Reading.self, options: GenerationOptions(maximumResponseTokens: 320)).content
+        } catch {
+            // 型どおりに書き切れなかった（長すぎる、途中で切れた）。決まった選び方で、もう一度だけ短く読む
+            let retry = LanguageModelSession(instructions: "Read the input and fill the fields briefly in Japanese. Facts: at most 2 short words copied from the input.")
+            do {
+                r = try await retry.respond(to: String(body.prefix(1200)), generating: Reading.self,
+                                            options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 240)).content
+            } catch {
+                // リンクは決まった読みで返す（URL だけでは中身が分からないので、場所と名前だけ）
+                if item.kind == .url, let link = Self.plainLink(item) { return link }
+                throw error
+            }
+        }
         var modelKind = r.kind.lowercased()
         // 種類はモデルの答えを、入力の形で確かめる。URL はリンク。頼みの言葉がなければ依頼ではない。短い箇条書きはメモ
         if item.kind == .url { modelKind = "link" }
@@ -175,6 +198,8 @@ struct FoundationModelsUnderstander: Understander {
                 相手の名前で始める。日本語。
                 例: 入力「田中です。来週の金曜に打ち合わせできますか？」→ 返事「田中さん、来週の金曜で大丈夫です。時間はお任せします。」
                 例: 入力「鈴木です。見積の期限、10/24 まで延ばせますか？」→ 返事「鈴木さん、10/24 までで問題ありません。更新版をお待ちしています。」
+                例: 入力「加藤です。忘年会、12/19 か 12/20 のどちらが都合いいですか？」→ 返事「加藤さん、12/19 でお願いします。」
+                例: 入力「ログイン画面でエラーが出ます。確認お願いします。」→ 返事「ご連絡ありがとうございます。確認して、分かり次第お知らせします。」
                 """)
             if let reply = try? await replySession.respond(to: body, options: GenerationOptions(maximumResponseTokens: 120)) {
                 draft = Self.cleanReply(reply.content)
@@ -191,12 +216,29 @@ struct FoundationModelsUnderstander: Understander {
         let kindLabel = Self.kindLabels[modelKind] ?? r.kind
         let allowDraft = isRequest && Self.looksLikeReply(draft, to: body)
         let unknown: Set<String> = ["不明", "なし", "未定", "未記載", "記載なし", "n/a", "none", "unknown", "-", "—"]
-        let facts = r.facts
+        var facts = r.facts
             .filter { !$0.label.isEmpty && !$0.value.isEmpty && !unknown.contains($0.value.trimmingCharacters(in: .whitespaces).lowercased()) }
             .filter { $0.value != $0.label && !$0.value.contains("。") && $0.value.count <= 20 && Self.grounded($0.value, in: body) }
             .prefix(3)
             .map { Fact(label: String($0.label.prefix(6)), value: String($0.value.prefix(24))) }
+        // お金は規則で読む。言葉の付いた金額（合計、報酬、謝礼）があり、モデルの事実に無ければ、お金らしい事実を差し替えて先頭に置く
+        var wrongAmounts: [String] = []
+        if let amount = AmountResolver.resolve(in: body) {
+            let digits = amount.value.filter(\.isNumber)
+            if !facts.contains(where: { $0.value.filter(\.isNumber) == digits }) {
+                let moneyLabels = ["金額", "合計", "料金", "価格", "報酬", "謝礼", "代金", "費用", "総額", "支払"]
+                let isMoney: (Fact) -> Bool = { f in moneyLabels.contains { f.label.contains($0) } || f.value.contains("円") || f.value.contains("¥") }
+                wrongAmounts = facts.filter(isMoney).map(\.value)
+                facts.removeAll(where: isMoney)
+                facts.insert(Fact(label: amount.label, value: amount.value), at: 0)
+                facts = Array(facts.prefix(3))
+            }
+        }
         var dueDate = Self.mentionsTime(body) ? Self.parseDate(r.dueDate).map { Self.fixYear($0) } : nil
+        // モデルの日付は、文に出てくる日のときだけ信じる（例文の日付を写すことがある）。外れていたら、文の日付で置き換える
+        let modelSawDate = dueDate != nil
+        if let d = dueDate, !DateResolver.isMentioned(d, in: body) { dueDate = nil }
+        if modelSawDate, dueDate == nil, let resolved = DateResolver.resolve(in: body) { dueDate = resolved.date }
         // 相対的な日付（来週の火曜、明日 10 時）はモデルが取り違える。文に日付の語があれば DateResolver が勝つ。
         // 長い文書（PDF の本文）は日付だらけなので、モデルが期限を出さなかった短い依頼の穴埋めだけにする
         if let resolved = DateResolver.resolve(in: body),
@@ -219,6 +261,8 @@ struct FoundationModelsUnderstander: Understander {
             title = ([stem] + facts.prefix(2).map(\.value)).joined(separator: " · ")
         }
         if item.kind == .url, title.isEmpty || title == item.title { title = item.text ?? item.title }
+        // 見出しに取り違えた金額が入っていたら、正しい金額に
+        if let right = facts.first?.value { for wrong in wrongAmounts where title.contains(wrong) { title = title.replacingOccurrences(of: wrong, with: right) } }
         return Understanding(kind: kindLabel, title: String(title.prefix(40)), suggestedDestination: destination,
                              draft: (allowDraft && !draft.isEmpty) ? draft : nil, facts: Array(facts),
                              summary: summary.isEmpty ? nil : String(summary.prefix(90)), dueDate: dueDate)

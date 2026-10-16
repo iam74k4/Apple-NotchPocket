@@ -91,3 +91,28 @@ struct DateResolverTests {
         #expect(ymdhm(r) == "2026-10-17 09:00")
     }
 }
+
+struct DateResolverSpacingTests {
+    let now: Date = {
+        var c = DateComponents(); c.year = 2026; c.month = 10; c.day = 16; c.hour = 11
+        return Calendar(identifier: .gregorian).date(from: c)!
+    }()
+    let cal = Calendar(identifier: .gregorian)
+
+    @Test func spacedJapaneseDates() {
+        let r = DateResolver.resolve(in: "講演の依頼です。11 月 20 日 14 時から 1 時間", now: now, calendar: cal)
+        #expect(r?.hasTime == true)
+        #expect(cal.component(.day, from: r!.date) == 20 && cal.component(.hour, from: r!.date) == 14)
+        let y = DateResolver.resolve(in: "納期: 2026 年 11 月 30 日", now: now, calendar: cal)
+        #expect(cal.component(.month, from: y!.date) == 11 && cal.component(.day, from: y!.date) == 30)
+    }
+
+    @Test func modelDateMustBeInText() {
+        let text = "11/3 羽田 08:10 → 福岡 10:05\n11/5 福岡 18:30 → 羽田 20:10"
+        var c = DateComponents(); c.year = 2026; c.month = 11; c.day = 30
+        #expect(!DateResolver.isMentioned(cal.date(from: c)!, in: text, now: now, calendar: cal), "例文の 11/30 を写しただけ")
+        c.day = 3
+        #expect(DateResolver.isMentioned(cal.date(from: c)!, in: text, now: now, calendar: cal))
+        #expect(DateResolver.mentionedDays(in: text, now: now, calendar: cal).count == 2)
+    }
+}

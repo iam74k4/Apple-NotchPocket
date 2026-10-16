@@ -49,8 +49,10 @@ final class ReadingEvalTests: XCTestCase {
             }
             if let fact = f.expectFact {
                 factTotal += 1
+                // 空白の有無は問わない（「3万円」と「3 万円」は同じ）
                 let all = (u.facts.map(\.value) + [u.title]).joined(separator: " ")
-                if all.contains(fact) { factOK += 1 } else { misses.append("\(f.id): fact \(fact) not in \(all)") }
+                let squash: (String) -> String = { $0.filter { !$0.isWhitespace } }
+                if squash(all).contains(squash(fact)) { factOK += 1 } else { misses.append("\(f.id): fact \(fact) not in \(all)") }
             }
             print("EVAL \(f.id) | \(u.kind) | \(u.title) | facts=\(u.facts.map { "\($0.label)=\($0.value)" }) | due=\(u.dueDate.map { "\($0)" } ?? "-") | draft=\(u.draft ?? "-")")
         }

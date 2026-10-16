@@ -34,6 +34,8 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
 - 売り場は未決定。ユーザーは App Store を想定していた（10/16）。推奨は App Store を主に。`make run-sandbox` でサンドボックス版を確かめられる
   （Bundle ID .sandbox、サービス名も分ける、試しの鍵を消して起動）。結果の表は docs/release.md。
 - ファイルは Item.bookmark で覚える（FileAccess.prepare が使う直前に解き、サンドボックスでは許可を開く）。書き出しは FileAccess.write（隣、だめならダウンロード、上書きしない）。
+- 読み: お金は AmountResolver、日付は DateResolver（どちらも TossCore、規則で決定的）。モデルの日付は DateResolver.isMentioned で文にある日だけ採る。
+  10/16 昼の計測は 種類 32/32、下書き 32/32、期限 9/9、事実 6/6（make eval）。
 - PocketStore は開けない保存を pocket.unreadable-*.bin に残し、開ける鍵で起動したら取り込む。KeychainCipher は読めないときに新しい鍵を作らない。
 - 開発用: toss://act?dest=…&title=見出し で項目を名指しできる。ログは `/usr/bin/log show --predicate 'subsystem == "com.iam74k4.Toss"'`（zsh の log は別物）。
 - 未着手: Dock の最小化を奪う、Sparkle、実機での署名と公証（Developer ID の証明書がこの Mac にない。release.mk は用意済み）、
