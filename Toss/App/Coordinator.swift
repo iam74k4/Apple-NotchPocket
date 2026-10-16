@@ -374,7 +374,8 @@ final class Coordinator {
                 var dropped: [DropCatcherView.Dropped] = []
                 for q in query {
                     if q.name == "path", let v = q.value { dropped.append(.fileURL(URL(fileURLWithPath: v))) }
-                    if q.name == "text", let v = q.value { dropped.append(.text(v)) }
+                    // 文が URL だけならリンク（ドラッグ、サービス、ショートカットと同じ扱い。共有メニューの選んだ文からも来る）
+                    if q.name == "text", let v = q.value { dropped += DropCatcherView.parse(text: v) }
                     if q.name == "url", let v = q.value, let u = URL(string: v) { dropped.append(.url(u)) }
                 }
                 receive(dropped)
@@ -743,6 +744,7 @@ final class Coordinator {
 
     /// ポケットの中身を画面に。翼の数も合わせる。数字を弾ませるのは、読み終えたとき（bump: true）だけ
     private func show(_ pocket: Pocket, bump: Bool = false) {
+        pocketModel.clock = Date()
         pocketModel.apply(pocket)
         updateWings(pocket, bump: bump)
     }
@@ -769,7 +771,8 @@ final class Coordinator {
 
     /// 日付が進むと「やること」から外れる物がある（払い終えた日、14 日より前）。数え直すだけで、弾みも一閃もしない
     private func recountWings() {
-        let actions = NextActions.list(pocketModel.items)
+        pocketModel.clock = Date()
+        let actions = pocketModel.actions
         notchModel.todoCount = actions.count
         notchModel.overdue = actions.contains { $0.isOverdue() }
         lastTodoCount = actions.count

@@ -3,6 +3,8 @@ import AppKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var coordinator: Coordinator?
+    /// 起動の途中で届いた URL（共有メニューで、止まっているアプリが起こされたとき）。applicationDidFinishLaunching より先に来る
+    private var pendingURLs: [URL] = []
     private var services: ServiceProvider?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -15,6 +17,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         services = ServiceProvider(coordinator: coordinator)
         NSApp.servicesProvider = services
         NSUpdateDynamicServices()
+        if !pendingURLs.isEmpty {
+            coordinator.handle(pendingURLs)
+            pendingURLs = []
+        }
     }
 
     func togglePocket() {
@@ -35,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// toss:// で外から投げる。開発中の確認用で、1.2 の CLI の土台。
     func application(_ application: NSApplication, open urls: [URL]) {
-        coordinator?.handle(urls)
+        guard let coordinator else { pendingURLs += urls; return }
+        coordinator.handle(urls)
     }
 }

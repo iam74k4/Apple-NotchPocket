@@ -11,6 +11,21 @@ for t in wins pbkeep nudge; do
   [ -x $SP/$t ] || swiftc -O -o $SP/$t $REPO/tools/storeshots/$t.swift
 done
 DEMO=$REPO/build/DerivedData/Build/Products/Debug/NotchPocket.app
+# 始める前に動いていた本物の NotchPocket（デモでない物）を控え、終わったら（途中で止めても）起動し直す。
+# 撮っている間は、デモを起動するために本物を止める。控えたクリップボードも必ず消す
+REAL=""
+for pid in $(pgrep -x NotchPocket); do
+  if ! ps -E -o command= -p $pid | grep -q TOSS_DEMO; then
+    exe=$(ps -o comm= -p $pid); REAL=${exe%/Contents/MacOS/NotchPocket}
+  fi
+done
+cleanup() {
+  rm -f $SP/clip.plist
+  pkill -x NotchPocket; sleep 1
+  [ -n "$REAL" ] && [ -d "$REAL" ] && open "$REAL"
+}
+trap cleanup EXIT INT TERM
+[ -n "$REAL" ] && echo "note: stopping your NotchPocket while capturing; it is restarted at the end ($REAL)"
 OUT=$REPO/build/shots/store/raw-$L
 mkdir -p $OUT
 wins() { $SP/wins; }

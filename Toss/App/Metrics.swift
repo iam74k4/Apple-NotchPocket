@@ -25,6 +25,8 @@ enum Metrics {
     }
 
     static func bump(_ key: Key, by n: Int = 1) {
+        // デモ（画面を撮る、見本で確かめる）は本物の使い方ではない。2 週間の判定を汚さない
+        guard !DemoPocket.isOn else { return }
         var dict = UserDefaults.standard.dictionary(forKey: prefix + day()) as? [String: Int] ?? [:]
         dict[key.rawValue, default: 0] += n
         UserDefaults.standard.set(dict, forKey: prefix + day())

@@ -597,6 +597,16 @@
         }
       }
     },
+    "やること %lld 件（期限切れ %lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld to do (%2$lld overdue)"
+          }
+        }
+      }
+    },
     "ウインドウを仕舞うには、アクセシビリティで NotchPocket をオンにしてください": {
       "localizations": {
         "en": {

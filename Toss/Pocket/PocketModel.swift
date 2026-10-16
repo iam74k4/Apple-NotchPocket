@@ -91,8 +91,10 @@ final class PocketModel {
     var lastOpenedAt: Date?
     var onAction: ((Item, Destination) -> Void)?
 
+    /// 「やること」を数える時刻。1 分ごとと日付が変わったときに進める（期限を過ぎた支払いが外れる、などを画面に反映する）
+    var clock = Date()
     /// やること（急ぐ順）
-    var actions: [NextAction] { NextActions.list(items) }
+    var actions: [NextAction] { NextActions.list(items, now: clock) }
     /// やること以外（片付けた物も入る）。ポケットの順のまま
     var rest: [Item] {
         let ids = Set(actions.map(\.id))

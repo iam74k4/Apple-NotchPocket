@@ -8,16 +8,14 @@ struct TossApp: App {
 
     var body: some Scene {
         MenuBarExtra("NotchPocket", image: "MenuBarIcon") {
-            // やることの先頭 3 つ。ノッチが見えない画面で使っているときの入口。押すとポケットがその行を選んで開く
-            let todos = Array(PocketModel.shared.actions.prefix(3))
-            if !todos.isEmpty {
-                Section("やること") {
-                    ForEach(todos) { action in
-                        Button { delegate.showPocket(selecting: action.id) } label: {
-                            Text(action.item.understanding?.title ?? action.item.title)
-                            Text(PocketRow.joined(Wording.glance(Glance.line(for: action.item), item: action.item, overdue: action.isOverdue())))
-                        }
-                    }
+            // やることの数だけ。ノッチが見えない画面で使っているときの入口で、押すとポケットが先頭のやることを選んで開く。
+            // 見出しや下書きは出さない。メニューは画面共有と収録に映る（ポケットとノッチは映らない）
+            let model = PocketModel.shared
+            let todos = model.actions
+            if let first = todos.first {
+                let overdue = todos.filter { $0.isOverdue(now: model.clock) }.count
+                Button(overdue > 0 ? String(localized: "やること \(todos.count) 件（期限切れ \(overdue)）") : String(localized: "やること \(todos.count) 件")) {
+                    delegate.showPocket(selecting: first.id)
                 }
                 Divider()
             }
