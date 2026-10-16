@@ -1,0 +1,2 @@
+/* サービスメニューの項目名（Info.plist の NSServices）。英語の表示 */
+"Toss に投げる" = "Toss It";
