@@ -225,15 +225,31 @@ public actor PocketStore {
     }
 
     /// 投げた物を入れる。同じ物がもう入っていれば、新しく足さずに先頭へ戻す。足したら true、戻したら false
-    public func receive(_ item: Item, now: Date = Date()) -> (pocket: Pocket, added: Bool, item: Item) {
+    /// needsReading: 新しく入った、または同じ場所のファイルの中身が変わっていて、読み直しが要る
+    public func receive(_ item: Item, now: Date = Date()) -> (pocket: Pocket, added: Bool, item: Item, needsReading: Bool) {
         if let existing = pocket.duplicate(of: item) {
             pocket.bringBack(id: existing.id, now: now)
+            var changed = false
+            if item.kind == .file || item.kind == .image {
+                // 同じ場所でも、今投げた物の覚え方（ブックマーク）が正しい。大きさが違えば別の中身なので読み直す
+                changed = item.byteCount != existing.byteCount
+                pocket.modify(id: existing.id) { current in
+                    current.bookmark = item.bookmark ?? current.bookmark
+                    current.title = item.title
+                    if changed {
+                        current.byteCount = item.byteCount
+                        current.understanding = nil
+                        current.extractedText = nil
+                        current.translated = nil
+                    }
+                }
+            }
             save()
-            return (pocket, false, pocket.item(id: existing.id) ?? existing)
+            return (pocket, false, pocket.item(id: existing.id) ?? existing, changed)
         }
         pocket.add(item)
         save()
-        return (pocket, true, item)
+        return (pocket, true, item, true)
     }
 
     public func restore(_ item: Item) -> Pocket {

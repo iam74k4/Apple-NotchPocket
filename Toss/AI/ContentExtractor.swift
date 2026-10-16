@@ -48,6 +48,17 @@ enum ContentExtractor {
         return trimmed.isEmpty ? nil : String(trimmed.prefix(limit))
     }
 
+    /// 先頭だけを文字にする。UTF-8（途中で切れた最後の文字は捨てる）、だめなら Shift_JIS、EUC-JP、UTF-16。どれでもなければ nil
+    nonisolated static func decode(_ data: Data) -> String? {
+        for cut in 0...3 where data.count > cut {
+            if let s = String(data: data.dropLast(cut), encoding: .utf8) { return s }
+        }
+        for encoding: String.Encoding in [.shiftJIS, .japaneseEUC, .utf16] {
+            if let s = String(data: data, encoding: encoding), !s.contains("\u{FFFD}") { return s }
+        }
+        return nil
+    }
+
     nonisolated private static func plain(_ url: URL) -> String? {
         if url.pathExtension.lowercased() == "rtf", let data = try? Data(contentsOf: url),
            let attributed = try? NSAttributedString(data: data, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil) {
@@ -57,31 +68,52 @@ enum ContentExtractor {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         guard let data = try? handle.read(upToCount: headBytes), !data.isEmpty else { return nil }
-        let s = String(decoding: data, as: UTF8.self)
+        guard let s = decode(data) else { return nil }
         let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : String(trimmed.prefix(limit))
     }
 
     /// 画像の文字。日本語と英語。
     private static func ocr(_ url: URL) async -> String? {
-        // 画像の読み込みも画面の外で
+        // 画像の読み込みも画面の外で。大きな画像は長辺 4096 px に縮めて読む（何億画素でもメモリを食わない。文字は十分読める）
         guard let cg = await Task.detached(priority: .userInitiated, operation: { () -> CGImage? in
             guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-            return CGImageSourceCreateImageAtIndex(source, 0, nil)
+            let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                            kCGImageSourceThumbnailMaxPixelSize: 4096,
+                                            kCGImageSourceCreateThumbnailWithTransform: true]
+            return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         }).value else { return nil }
         return await withCheckedContinuation { continuation in
+            // 完了の知らせと失敗が両方来ても、返すのは 1 回だけ（2 回返すと落ちる）
+            let once = ResumeOnce(continuation)
             let request = VNRecognizeTextRequest { request, _ in
                 let lines = (request.results as? [VNRecognizedTextObservation])?.compactMap { $0.topCandidates(1).first?.string } ?? []
                 let text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-                continuation.resume(returning: text.isEmpty ? nil : String(text.prefix(limit)))
+                once.resume(text.isEmpty ? nil : String(text.prefix(limit)))
             }
             request.recognitionLevel = .accurate
             request.recognitionLanguages = ["ja-JP", "en-US"]
             request.usesLanguageCorrection = true
             let handler = VNImageRequestHandler(cgImage: cg, options: [:])
             DispatchQueue.global(qos: .userInitiated).async {
-                do { try handler.perform([request]) } catch { continuation.resume(returning: nil) }
+                do { try handler.perform([request]) } catch { once.resume(nil) }
             }
         }
+    }
+}
+
+/// 続きを 1 回だけ返す。
+final class ResumeOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<String?, Never>?
+
+    init(_ continuation: CheckedContinuation<String?, Never>) { self.continuation = continuation }
+
+    func resume(_ value: String?) {
+        lock.lock()
+        let c = continuation
+        continuation = nil
+        lock.unlock()
+        c?.resume(returning: value)
     }
 }

@@ -187,6 +187,15 @@ struct DateResolverReviewTests {
         #expect(ymdhm(DateResolver.resolve(in: "1/2 に新年会", now: now, calendar: cal)) == "2027-01-02 09:00", "分量の言葉が無ければ日付")
     }
 
+    @Test func unitLikeWordsStillDates() {
+        #expect(DateResolver.resolve(in: "10/24 本番です", now: now, calendar: cal) != nil)
+        #expect(DateResolver.resolve(in: "10/24 個人面談", now: now, calendar: cal) != nil)
+        #expect(DateResolver.resolve(in: "12/1 量産開始", now: now, calendar: cal) != nil)
+        #expect(DateResolver.resolve(in: "10/24 Ozawa meeting", now: now, calendar: cal) != nil)
+        #expect(DateResolver.resolve(in: "1/2 本を入れる", now: now, calendar: cal) == nil, "本 のあとがひらがななら単位")
+        #expect(DateResolver.resolve(in: "1/2 杯", now: now, calendar: cal) == nil)
+    }
+
     @Test func impossibleDatesAreNotDates() {
         #expect(DateResolver.resolve(in: "2026/2/30 まで", now: now, calendar: cal) == nil)
         #expect(DateResolver.resolve(in: "2/30 に", now: now, calendar: cal) == nil)

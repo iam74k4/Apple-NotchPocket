@@ -265,3 +265,26 @@ final class PocketModifyTests: XCTestCase {
         XCTAssertEqual(saved.understanding?.title, "打ち合わせ", "読みも残る")
     }
 }
+
+
+final class PocketReceiveRefreshTests: XCTestCase {
+    func test同じ場所の別の中身は読み直す() async throws {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("toss-refresh-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        let store = PocketStore(url: d.appendingPathComponent("pocket.bin"))
+        var first = Item.file(path: "/tmp/invoice.pdf", byteCount: 100)
+        first.bookmark = Data([1])
+        _ = await store.receive(first)
+        _ = await store.modify(id: first.id) { $0.understanding = Understanding(kind: "書類", title: "古い請求書") }
+        var second = Item.file(path: "/tmp/invoice.pdf", byteCount: 200)
+        second.bookmark = Data([2])
+        let r = await store.receive(second)
+        XCTAssertFalse(r.added)
+        XCTAssertTrue(r.needsReading)
+        XCTAssertEqual(r.item.id, first.id, "行は増えない")
+        XCTAssertNil(r.item.understanding, "古い読みは捨てる")
+        XCTAssertEqual(r.item.bookmark, Data([2]), "新しい覚え方に替える")
+        let same = await store.receive(Item.file(path: "/tmp/invoice.pdf", byteCount: 200))
+        XCTAssertFalse(same.needsReading)
+    }
+}

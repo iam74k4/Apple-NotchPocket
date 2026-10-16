@@ -55,11 +55,18 @@ public enum DateResolver {
             guard (1...12).contains(mo), (1...31).contains(d), !overlaps(m[0], candidates) else { continue }
             // 「1/2 カップ」「大さじ 1/2」のような分量は日付ではない
             if s[m[0]].contains("/") {
-                let after = s[m[0].upperBound...].drop { $0 == " " }.prefix(4).lowercased()
+                let after = String(s[m[0].upperBound...].drop { $0 == " " }.prefix(8)).lowercased()
                 let before = s[..<m[0].lowerBound].suffix(4)
                 // 文は半角に寄せてあるので（カタカナも半角になる）、言葉も同じように寄せて比べる
                 let units = ["カップ", "杯", "個", "本", "枚", "切れ", "量", "cup", "tsp", "tbsp", "inch", "in.", "lb", "oz", "の確率", "程度"].map(normalize)
-                if units.contains(where: { after.hasPrefix($0) }) || ["大さじ", "小さじ", "約"].contains(where: { before.hasSuffix($0) || before.hasSuffix($0 + " ") }) { continue }
+                // 単位の言葉のあとに漢字や英字が続くなら、別の言葉の頭（「本番」「個人」「量産」「Ozawa」）なので単位ではない
+                let isUnit: (String) -> Bool = { unit in
+                    guard after.hasPrefix(unit) else { return false }
+                    guard let next = after.dropFirst(unit.count).first else { return true }
+                    let continues = next.isLetter && !(next.unicodeScalars.first.map { (0x3040...0x309F).contains($0.value) } ?? false)
+                    return !continues
+                }
+                if units.contains(where: isUnit) || ["大さじ", "小さじ", "約"].contains(where: { before.hasSuffix($0) || before.hasSuffix($0 + " ") }) { continue }
             }
             let year = cal.component(.year, from: today)
             guard var day = exact(year: year, month: mo, day: d, cal: cal) else { continue }

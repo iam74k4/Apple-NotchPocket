@@ -197,6 +197,7 @@ struct FoundationModelsUnderstander: Understander {
 
     /// モデルが読めなかったときの、規則だけの読み。
     static func plainReading(_ item: Item, body: String) -> Understanding {
+        if item.kind == .url, let link = plainLink(item) { return link }
         let content = item.text ?? item.extractedText ?? ""
         var kind: String
         switch item.kind {
@@ -312,7 +313,10 @@ struct FoundationModelsUnderstander: Understander {
         // 種類はモデルの答えを、入力の形で確かめる。URL はリンク。頼みの言葉がなければ依頼ではない。短い箇条書きはメモ
         // 知らない種類（error、todo など）は、頼みの有無でまず依頼か情報に寄せる。そのあと文の形（メモなど）で確かめる
         if ["response", "reply", "answer", "acknowledgement", "thanks"].contains(modelKind) { modelKind = "info" }
-        if Self.kindLabels[modelKind] == nil { modelKind = Self.looksLikeRequest(body) ? "request" : "info" }
+        if Self.kindLabels[modelKind] == nil {
+            // ファイルは書類に（依頼と言い切れるとき以外）。文は頼みの有無で
+            modelKind = item.kind == .text ? (Self.looksLikeRequest(body) ? "request" : "info") : "document"
+        }
         if item.kind == .url { modelKind = "link" }
         else if item.kind == .image { modelKind = "image" }
         else if item.kind == .file, modelKind != "request" { modelKind = "document" }

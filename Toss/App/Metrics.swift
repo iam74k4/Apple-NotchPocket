@@ -66,10 +66,13 @@ enum Metrics {
         var pressOK: Bool { pressRate >= 0.3 }
     }
 
+    /// 1 日あたりは、直近 14 日のうち最初に使った日から今日までの日数で割る（使わなかった日も数える。使い始めたばかりでも薄まらない）
     static func verdict() -> Verdict {
-        let days = max(1, activeDays(14))
+        let span = (0..<14).last { i in
+            UserDefaults.standard.dictionary(forKey: prefix + day(Calendar.current.date(byAdding: .day, value: -i, to: Date())!)) != nil
+        }.map { $0 + 1 } ?? 1
         let t = total(.throws_, days: 14), p = total(.presses, days: 14)
-        return Verdict(days: activeDays(14), throwsPerDay: Double(t) / Double(days), pressRate: t == 0 ? 0 : Double(p) / Double(t))
+        return Verdict(days: activeDays(14), throwsPerDay: Double(t) / Double(span), pressRate: t == 0 ? 0 : min(1, Double(p) / Double(t)))
     }
 
     static func count(_ key: Key, on date: Date = Date()) -> Int {

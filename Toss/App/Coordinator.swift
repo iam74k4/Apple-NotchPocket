@@ -429,11 +429,14 @@ final class Coordinator {
         Task {
             var pocket = await store.snapshot()
             var toRead: [Item] = []
+            var stored: [Item] = []   // 行き先はポケットに入っている物に（重複なら前からある物）
             var repeated = 0
             for item in items {
                 let result = await store.receive(item)
                 pocket = result.pocket
-                if result.added { toRead.append(item) } else { repeated += 1 }
+                stored.append(result.item)
+                if !result.added { repeated += 1 }
+                if result.needsReading { toRead.append(result.item) }
             }
             pocketModel.apply(pocket)
             if repeated > 0 {
@@ -447,7 +450,7 @@ final class Coordinator {
                 openPocket()
             }
             if let destination {
-                for item in items { run(destination, on: item) }
+                for item in stored { run(destination, on: item) }
             }
             // 一度にたくさん投げたら、モデルで読むのは先頭の 20 件まで。残りは規則だけで読む（何分も読み続けない）
             for (i, item) in toRead.enumerated() {
@@ -584,6 +587,10 @@ final class Coordinator {
         pocketModel.thinkingIDs.insert(item.id)
         defer { notchModel.thinking -= 1; pocketModel.thinkingIDs.remove(item.id) }
         var updated = FileAccess.prepare(item) ?? item
+        if updated.path != item.path || updated.bookmark != item.bookmark {
+            let found = updated
+            _ = await store.modify(id: item.id) { Self.copyLocation(from: found, to: &$0) }
+        }
         // まず中身の文字を取り出す（PDF、文書、画像の OCR）。取り出せたら保存して「文字をコピー」が出る
         if updated.extractedText == nil, let text = await ContentExtractor.extract(updated) {
             updated.extractedText = text
@@ -700,17 +707,25 @@ final class Coordinator {
         undoExpiry?.cancel()
         pocketModel.undoTitle = nil
         Task {
+            // 消したあとで同じ物を投げ直していたら、二重に戻さない
+            if await store.snapshot().duplicate(of: item) != nil {
+                pocketModel.toast = String(localized: "もう入っています")
+                return
+            }
             let pocket = await store.restore(item)
             pocketModel.apply(pocket)
             updateWings(pocket)
             fitPocket(animated: true)
             pocketModel.toast = String(localized: "元に戻しました")
             Self.log.notice("undo restored items=\(pocket.count, privacy: .public)")
+            // 読んでいる途中で消した物は、読みが無いまま戻るので読み直す
+            if item.understanding == nil { await understand(item) }
         }
     }
 
     private func run(_ destination: Destination, on item: Item) {
-        Metrics.bump(.presses)
+        // 「行き先を押した」は、投げた物を使ったときだけ数える（消す、ピン留めは数えない）
+        if destination.id != Destinations.remove.id, destination.id != Destinations.pin.id { Metrics.bump(.presses) }
         lastSlamOpen = 0
         if destination.id == Destinations.translate.id {
             if let translated = item.translated {
