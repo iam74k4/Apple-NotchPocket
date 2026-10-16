@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import PDFKit
 import TossCore
-import Vision
+@preconcurrency import Vision
 
 /// 投げられたファイルから文字を取り出す。PDF は PDFKit、文書は読むだけ、画像は Vision の OCR。すべて端末内。
 enum ContentExtractor {

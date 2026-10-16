@@ -577,9 +577,10 @@ final class Coordinator {
             defer { notchModel.thinking -= 1 }
             let text: String
             do {
-                text = try await Asker.ask(q, items: items) { [weak self] partial in
-                    guard let self, askGeneration == generation else { return }
-                    pocketModel.answer = .init(question: q, text: partial, done: false)
+                // Coordinator はアプリと同じだけ生きる。Task がもう self を持っているので、ここも同じく持つ
+                text = try await Asker.ask(q, items: items) { partial in
+                    guard self.askGeneration == generation else { return }
+                    self.pocketModel.answer = .init(question: q, text: partial, done: false)
                 }
             } catch {
                 text = String(localized: "読もうとしましたが、むずかしい。人間に任せます。")
@@ -788,7 +789,7 @@ final class Coordinator {
     }
 
     private func openPocket() {
-        guard let pocketPanel, let geometry else { return }
+        guard let pocketPanel, geometry != nil else { return }
         firstRunPanel?.hide()
         notchModel.residentVisible = false
         recountWings()
