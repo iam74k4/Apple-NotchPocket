@@ -2,6 +2,24 @@
 
 売り場は未決定（App Store か直販か、両方か）。2026-10-16 の時点で、直販の手順（下の 4 段）と、App Store 版のサンドボックスの確かめ（`make run-sandbox`）の両方を用意してある。
 
+## あなたが押すこと（売り場を決めたあと）
+
+私（Claude）では進められない手順。上から順に。
+
+**App Store に出す場合**
+1. Xcode → Settings → Accounts で Apple ID（チーム NL9ZXK2SGR）を確かめ、「Manage Certificates」で **Apple Distribution** と **Mac Installer Distribution** を作る。
+2. App Store Connect で新規 App を作る（Bundle ID `com.iam74k4.Toss`、SKU は自由）。
+3. App 内課金を 2 つ作る: `com.iam74k4.Toss.trial`（非消耗型、0 円、表示名「14 日間の試用」）と `com.iam74k4.Toss.full`（非消耗型、1,800 円、「Toss」）。
+4. 文面は docs/appstore/metadata.md を貼る。プライバシーは「データを収集しない」。
+5. プライバシーポリシーとサポートの URL を公開する（docs/site/privacy.html を置ける公開の場所）。
+6. ここまで済んだら私に伝えてください。StoreKit の試用と解除、サンドボックスの設定（ウインドウを仕舞う機能の扱い）、アーカイブと提出の手順を入れます。
+
+**直販の場合**
+1. Xcode → Settings → Accounts → Manage Certificates で **Developer ID Application** を作る。
+2. `xcrun notarytool store-credentials toss --apple-id … --team-id NL9ZXK2SGR --password <App 用パスワード>` を 1 回。
+3. 決済の会社（Lemon Squeezy、Paddle、Gumroad など）を選んでアカウントを作る。
+4. 私に伝えてください。`make release` で公証済みの dmg、買ったら鍵が届く流れ、Sparkle を入れます。
+
 ## App Store 版の確かめ（2026-10-16、実機）
 
 `make run-sandbox` は App Store と同じサンドボックスで、Bundle ID を `.sandbox` に分けて ad-hoc 署名で起動する。本番のデータ、設定、鍵束の項目には触らない。
