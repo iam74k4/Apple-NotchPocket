@@ -18,6 +18,8 @@ final class NotchModel {
     var itemCount = 0
     /// 「やること」の数。右の翼に出す数字はこれだけ
     var todoCount = 0
+    /// 期限を過ぎた「やること」があるか。数字をオレンジにする（ポケットの期限切れの日付と同じ色）
+    var overdue = false
     var showGlyphs = true
     /// 仕舞ったウインドウのタブ（左の翼）。新しい物が先頭。
     struct Tab: Identifiable, Equatable {

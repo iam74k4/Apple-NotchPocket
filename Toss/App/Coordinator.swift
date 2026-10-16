@@ -753,9 +753,11 @@ final class Coordinator {
     /// 片付けや消すで 0 になったら白く一閃。
     private func updateWings(_ pocket: Pocket, bump: Bool) {
         let recent = pocket.recent
-        let todo = NextActions.list(recent).count
+        let actions = NextActions.list(recent)
+        let todo = actions.count
         notchModel.itemCount = recent.count
         notchModel.todoCount = todo
+        notchModel.overdue = actions.contains { $0.isOverdue() }
         notchModel.showGlyphs = AppSettings.glyphs
         if let last = lastTodoCount {
             if bump, todo > last { notchModel.bumpCount() }
@@ -766,9 +768,10 @@ final class Coordinator {
 
     /// 日付が進むと「やること」から外れる物がある（払い終えた日、14 日より前）。数え直すだけで、弾みも一閃もしない
     private func recountWings() {
-        let todo = NextActions.list(pocketModel.items).count
-        notchModel.todoCount = todo
-        lastTodoCount = todo
+        let actions = NextActions.list(pocketModel.items)
+        notchModel.todoCount = actions.count
+        notchModel.overdue = actions.contains { $0.isOverdue() }
+        lastTodoCount = actions.count
     }
 
     // MARK: ポケット

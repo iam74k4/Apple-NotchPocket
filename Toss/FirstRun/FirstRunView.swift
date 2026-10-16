@@ -19,7 +19,7 @@ struct FirstRunView: View {
                 .padding(.horizontal, 10).padding(.vertical, 7)
                 .background(Color(red: 0.71, green: 0.84, blue: 1.0), in: RoundedRectangle(cornerRadius: 7))
                 .onDrag { NSItemProvider(object: Self.sentence as NSString) }
-            Text("つまんで、上の黒い切り欠きへ。ノッチが呑み込んで、下に一覧が出ます。この案内は二度と出ません。")
+            Text("つまんで、上の黒い切り欠きへ。Mac が読んで、返事の下書きが「やること」に並びます。この案内は二度と出ません。")
                 .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.62))
                 .fixedSize(horizontal: false, vertical: true)
             Divider().overlay(.white.opacity(0.12))

@@ -50,7 +50,7 @@ struct SettingsView: View {
                 }
             }
             Toggle("ノッチの上で二本指で引いて開く", isOn: $swipe)
-            Toggle("翼のグリフ", isOn: $glyphs)
+            Toggle("ノッチの横に、やることの数を出す", isOn: $glyphs)
             Toggle("呑み込む音", isOn: $sound)
             Toggle("トラックパッドの触覚", isOn: $haptics)
             Toggle("住人（ノム）", isOn: $resident)

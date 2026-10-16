@@ -477,12 +477,12 @@
         }
       }
     },
-    "つまんで、上の黒い切り欠きへ。ノッチが呑み込んで、下に一覧が出ます。この案内は二度と出ません。": {
+    "つまんで、上の黒い切り欠きへ。Mac が読んで、返事の下書きが「やること」に並びます。この案内は二度と出ません。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grab it and drop it on the black notch above. The notch swallows it and a list drops down. This guide won't show again."
+            "value": "Drag it onto the black notch at the top. Your Mac reads it, and a reply draft shows up under To do. You'll only see this once."
           }
         }
       }
@@ -573,6 +573,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld to do"
+          }
+        }
+      }
+    },
+    "やること %lld 件、期限切れあり": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld to do, some overdue"
           }
         }
       }
@@ -754,6 +764,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opens the pocket below the notch."
+          }
+        }
+      }
+    },
+    "ノッチの横に、やることの数を出す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the to-do count beside the notch"
           }
         }
       }
@@ -1852,16 +1872,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Translation comes in 1.1"
-          }
-        }
-      }
-    },
-    "翼のグリフ": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wing glyphs"
           }
         }
       }

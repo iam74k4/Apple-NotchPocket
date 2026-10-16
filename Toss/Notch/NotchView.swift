@@ -128,7 +128,7 @@ struct NotchView: View {
             }
             .frame(width: model.wingWidth, height: model.hardwareHeight)
             Spacer().frame(width: model.hardwareWidth)
-            WingCount(count: model.todoCount, bump: model.countBump)
+            WingCount(count: model.todoCount, overdue: model.overdue, bump: model.countBump)
                 .frame(width: model.wingWidth, height: model.hardwareHeight)
                 .opacity(model.showGlyphs ? dim : 0)
         }
@@ -186,21 +186,23 @@ struct WingTabs: View {
     }
 }
 
-/// 右の翼の数字。「やること」の数。グリフも地も無い白い数字だけ。0 なら出さない。
+/// 右の翼の数字。「やること」の数。グリフも地も無い白い数字だけ。期限を過ぎた物があればオレンジ。0 なら出さない。
 struct WingCount: View {
     let count: Int
+    var overdue = false
     var bump = false
 
     var body: some View {
         Text("\(count)")
             .font(.system(size: 11, weight: .medium)).monospacedDigit()
-            .foregroundStyle(.white)
+            .foregroundStyle(overdue ? Color.orange : .white)
             .contentTransition(.numericText(value: Double(count)))
             .scaleEffect(bump ? 1.3 : 1)
             .animation(.spring(duration: 0.3, bounce: 0.5), value: bump)
             .animation(.spring(duration: 0.3, bounce: 0.3), value: count)
             .opacity(count > 0 ? 1 : 0)
-            .accessibilityLabel(String(localized: "やること \(count) 件"))
+            .animation(.easeOut(duration: 0.3), value: overdue)
+            .accessibilityLabel(overdue ? String(localized: "やること \(count) 件、期限切れあり") : String(localized: "やること \(count) 件"))
     }
 }
 
