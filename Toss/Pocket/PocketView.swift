@@ -391,7 +391,7 @@ struct FactChip: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            Text(fact.label).font(.system(size: 9.5, weight: .medium, design: .monospaced)).foregroundStyle(tossTeal)
+            Text(Wording.local(fact.label)).font(.system(size: 9.5, weight: .medium, design: .monospaced)).foregroundStyle(tossTeal)
             Text(fact.value).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white).lineLimit(1)
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
