@@ -68,6 +68,14 @@ enum DestinationRunner {
             pb.clearContents()
             pb.setString(text, forType: .string)
             return .done(String(localized: "文字をコピーしました（\(text.count) 文字）"))
+        case "copyReply":
+            guard let draft = item.understanding?.draft, !draft.isEmpty else { return .unavailable(String(localized: "返事の下書きがありません")) }
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            pb.setString(draft, forType: .string)
+            return .done(String(localized: "返事をコピーしました。⌘V で貼り付け"))
+        case "markDone":
+            return .done(String(localized: "済みにしました"))
         case "remove":
             return .removed(String(localized: "消しました"))
         case "pin":
