@@ -1,4 +1,4 @@
-# Toss
+# NotchPocket
 
 MacBook のノッチに何でも投げると、Mac の中の AI が読んで、次にやることを並べてくれる棚。
 インターネットには何も送らない。
@@ -6,8 +6,8 @@ MacBook のノッチに何でも投げると、Mac の中の AI が読んで、�
 - 投げる: 文、ファイル、画像をノッチへドロップ。ノッチが呑み込む。
 - 押す: ノッチをクリック、または ⌃⌥Space。ポケットが下に落ちてくる。
 - 叩く: マウスなら、上端中央に勢いよく当てても開く。ゆっくり乗せただけでは何も起きない。
-- ドラッグしにくい場所から: 右クリック →「サービス」→「Toss に投げる」。コピーしてから ⌃⌥T でも投げられる。
-- ショートカットと Spotlight: 「Toss に投げる」「ファイルを Toss に投げる」「ポケットに聞く」「ポケットを開く」。
+- ドラッグしにくい場所から: 右クリック →「サービス」→「NotchPocket に投げる」。コピーしてから ⌃⌥T でも投げられる。
+- ショートカットと Spotlight: 「NotchPocket に投げる」「ファイルを NotchPocket に投げる」「ポケットに聞く」「ポケットを開く」。
 
 買い切り 1,800 円、14 日はすべて使える。鍵はこの Mac の中で確かめるだけで、何も送らない。
 
@@ -18,7 +18,7 @@ MacBook のノッチに何でも投げると、Mac の中の AI が読んで、�
 ```bash
 brew install xcodegen
 make build        # 署名なしでビルド（CI と同じ）
-make test         # TossCore のテスト（swift test）
+make test         # NotchPocketCore のテスト（swift test）
 make run          # ビルドしてメニューバーに出す
 make open         # Xcode で開く
 ```

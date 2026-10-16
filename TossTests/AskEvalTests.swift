@@ -60,4 +60,38 @@ final class AskEvalTests: XCTestCase {
         }
         print("EVAL ask \(ok)/\(Self.questions.count)")
     }
+
+    /// 英語で聞いたら、英語で答えるか。英語のポケットに英語の問いを 5 つ。答えにかなが混ざったら外れ。
+    func testAskEnglish() async throws {
+        guard Asker.isAvailable else { throw XCTSkip("Apple Intelligence が使えない") }
+        func file(_ title: String, _ text: String, kind: ItemKind = .file) -> Item {
+            var i = Item(kind: kind, title: title, path: "/tmp/" + title)
+            i.extractedText = text
+            return i
+        }
+        let items: [Item] = [
+            Item.text("Hi, this is Mark. Could you send me the signed contract by Friday? Thanks.")!,
+            file("Invoice-1042.pdf", "INVOICE 1042\nAcme Inc.\nTotal due: $1,296.00\nDue date: November 11, 2026"),
+            file("IMG_3001.HEIC", "Blue Bottle Coffee\nLatte 5.50\nCroissant 4.25\nTotal 12.25\nCash 20.00\nChange 7.75", kind: .image),
+            file("itinerary.txt", "Nov 3 SFO 08:10 → SEA 10:05 AS1234\nHotel: Pike Street Inn\nNov 5 SEA 18:30 → SFO 20:40"),
+        ]
+        let questions: [(String, [String])] = [
+            ("What is the invoice total?", ["1,296"]),
+            ("How much was the coffee receipt total?", ["12.25"]),
+            ("What time does the flight to SEA leave?", ["8:10", "08:10"]),
+            ("What is the name of the hotel?", ["Pike Street"]),
+            ("What does Mark need?", ["contract"]),
+        ]
+        var ok = 0
+        for (q, expect) in questions {
+            let answer: String
+            do { answer = try await Asker.ask(q, items: items) { _ in } } catch { answer = "error \(error)" }
+            let english = !answer.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) }
+            let hit = english && expect.contains { answer.contains($0) }
+            if hit { ok += 1 }
+            print("EVAL ask-en \(hit ? "ok" : "MISS") | \(q) | \(answer.replacingOccurrences(of: "\n", with: " "))")
+        }
+        print("EVAL ask-en \(ok)/\(questions.count)")
+        XCTAssertGreaterThanOrEqual(ok, 4, "英語の問いに英語で答えられていない")
+    }
 }

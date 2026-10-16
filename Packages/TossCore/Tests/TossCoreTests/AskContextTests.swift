@@ -38,4 +38,20 @@ struct AskContextTests {
         #expect(text.contains("金額（合計）: 1,300"))
         #expect(text.count <= 600 + 900)
     }
+
+    @Test func englishQuestionsGetEnglishLabels() {
+        #expect(AskContext.isEnglish("What is the invoice total?"))
+        #expect(!AskContext.isEnglish("請求書の合計は？"))
+        #expect(!AskContext.isEnglish("Invoice の合計は？"), "かなや漢字が混ざれば日本語")
+        #expect(!AskContext.isEnglish("123?"), "文字が無ければ日本語のまま")
+        var invoice = Item.text("Invoice 1042. Total $1,296.00. Due Oct 23.")!
+        invoice.understanding = Understanding(kind: "書類", title: "Invoice 1042 from Acme", facts: [Fact(label: "Total", value: "$1,296.00")],
+                                              dueDate: Date(timeIntervalSince1970: 1_792_000_000))
+        let en = AskContext.build(question: "What is the invoice total?", items: [invoice])
+        #expect(en.contains("Gist: Invoice 1042 from Acme") && en.contains("Facts: Total $1,296.00") && en.contains("Due: ") && en.contains("Text: "))
+        #expect(!en.contains("要点") && !en.contains("期限・日時") && !en.contains("本文"))
+        let ja = AskContext.build(question: "請求書の合計は？", items: [invoice])
+        #expect(ja.contains("要点: ") && ja.contains("期限・日時: "))
+        #expect(AskContext.legs(in: "11/3 羽田 08:10 → 福岡 10:05", english: true) == ["to 福岡: departs 羽田 at 08:10, arrives 福岡 at 10:05"])
+    }
 }

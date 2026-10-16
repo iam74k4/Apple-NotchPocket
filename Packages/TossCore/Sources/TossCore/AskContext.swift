@@ -10,12 +10,21 @@ public enum AskContext {
         return scored.sorted { a, b in a.1 != b.1 ? a.1 > b.1 : a.2 < b.2 }.map(\.0)
     }
 
+    /// 質問が英語か（かなも漢字も無く、ラテン文字がある）。英語なら文脈の見出し語も答えも英語にする。
+    public static func isEnglish(_ question: String) -> Bool {
+        let scalars = question.unicodeScalars
+        let cjk = scalars.contains { (0x3040...0x30FF).contains($0.value) || (0x3400...0x9FFF).contains($0.value) || (0xFF66...0xFF9D).contains($0.value) }
+        return !cjk && scalars.contains { ("a"..."z").contains($0) || ("A"..."Z").contains($0) }
+    }
+
     /// モデルに渡す文。budget は文字数の上限。最初の物ほど本文を長く入れる。
+    /// 見出し語（要点、事実、期限…）は質問の言語に合わせる。日本語の見出しのままだと、英語で聞いても日本語で答えてしまう。
     public static func build(question: String, items: [Item], budget: Int = 2200, maxItems: Int = 5) -> String {
+        let english = isEnglish(question)
         var out: [String] = []
         var used = 0
         for (n, item) in rank(question: question, items: items).prefix(maxItems).enumerated() {
-            let block = describe(item, bodyLimit: n == 0 ? 900 : 350)
+            let block = describe(item, bodyLimit: n == 0 ? 900 : 350, english: english)
             if used + block.count > budget, !out.isEmpty { break }
             out.append(block)
             used += block.count
@@ -23,40 +32,59 @@ public enum AskContext {
         return out.joined(separator: "\n\n")
     }
 
-    static func describe(_ item: Item, bodyLimit: Int) -> String {
+    /// 見出し語。日本語と英語
+    struct Labels {
+        let gist, facts, amount, due, leg, body: String
+        static let ja = Labels(gist: "要点", facts: "事実", amount: "金額", due: "期限・日時", leg: "便", body: "本文")
+        static let en = Labels(gist: "Gist", facts: "Facts", amount: "Amount", due: "Due", leg: "Leg", body: "Text")
+    }
+
+    static func describe(_ item: Item, bodyLimit: Int, english: Bool = false) -> String {
+        let l = english ? Labels.en : Labels.ja
         var lines: [String] = []
-        let kind = item.understanding?.kind ?? kindName(item.kind)
+        let kind = english ? kindName(item.kind, english: true) : (item.understanding?.kind ?? kindName(item.kind))
         lines.append("■ [\(kind)] \(item.title)")
-        if let u = item.understanding, u.title != item.title { lines.append("要点: \(u.title)") }
+        if let u = item.understanding, u.title != item.title { lines.append("\(l.gist): \(u.title)") }
         if let facts = item.understanding?.facts, !facts.isEmpty {
-            lines.append("事実: " + facts.map { "\($0.label) \($0.value)" }.joined(separator: "、"))
+            lines.append("\(l.facts): " + facts.map { "\($0.label) \($0.value)" }.joined(separator: english ? "; " : "、"))
         }
         let body = item.text ?? item.extractedText ?? ""
-        if let amount = AmountResolver.resolve(in: body) { lines.append("金額（\(amount.label)）: \(amount.value)") }
+        if let amount = AmountResolver.resolve(in: body) {
+            lines.append(english ? "\(l.amount) (\(amount.label)): \(amount.value)" : "\(l.amount)（\(amount.label)）: \(amount.value)")
+        }
         if let due = item.understanding?.dueDate {
             let f = DateFormatter()
-            f.locale = Locale(identifier: "ja_JP")
-            f.dateFormat = "yyyy/M/d（EEE）H:mm"
-            lines.append("期限・日時: \(f.string(from: due))")
+            f.locale = Locale(identifier: english ? "en_US_POSIX" : "ja_JP")
+            f.dateFormat = english ? "EEE, MMM d, yyyy H:mm" : "yyyy/M/d（EEE）H:mm"
+            lines.append("\(l.due): \(f.string(from: due))")
         }
-        lines += legs(in: body).prefix(4).map { "便: \($0)" }
-        if !body.isEmpty { lines.append("本文: " + String(body.prefix(bodyLimit))) }
+        lines += legs(in: body, english: english).prefix(4).map { "\(l.leg): \($0)" }
+        if !body.isEmpty { lines.append("\(l.body): " + String(body.prefix(bodyLimit))) }
         return lines.joined(separator: "\n")
     }
 
     /// 「羽田 08:10 → 福岡 10:05」を「羽田 08:10 発、福岡 10:05 着」に。矢印は読み違えやすい。
-    static func legs(in body: String) -> [String] {
+    static func legs(in body: String, english: Bool = false) -> [String] {
         let pattern = #"(\S+)\s+(\d{1,2}:\d{2})\s*(?:→|->|ー>|〜|～)\s*(\S+)\s+(\d{1,2}:\d{2})"#
         guard let re = try? NSRegularExpression(pattern: pattern) else { return [] }
         let ns = body as NSString
         return re.matches(in: body, range: NSRange(location: 0, length: ns.length)).map { m in
             let from = ns.substring(with: m.range(at: 1)), dep = ns.substring(with: m.range(at: 2))
             let to = ns.substring(with: m.range(at: 3)), arr = ns.substring(with: m.range(at: 4))
+            if english { return "to \(to): departs \(from) at \(dep), arrives \(to) at \(arr)" }
             return "\(to)行き: \(from)を \(dep) に出発、\(to)に \(arr) に到着"
         }
     }
 
-    static func kindName(_ kind: ItemKind) -> String {
+    static func kindName(_ kind: ItemKind, english: Bool = false) -> String {
+        if english {
+            switch kind {
+            case .text: return "text"
+            case .url: return "link"
+            case .file: return "file"
+            case .image: return "image"
+            }
+        }
         switch kind {
         case .text: return "文"
         case .url: return "リンク"

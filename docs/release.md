@@ -10,8 +10,8 @@
 1. ~~Xcode の「Manage Certificates」で Apple Distribution と Mac Installer Distribution を作る~~ 済み（2026-10-17。3 つの証明書がキーチェーンにある）。
 2. **Xcode → Settings → Accounts に Apple ID を追加する。** `make export-appstore` が「No Accounts」で止まっている。サインインすれば、App ID の登録と
    プロビジョニングプロファイルの作成は xcodebuild が自動でする。代わりに App Store Connect の API キー（.p8）を `~/.appstoreconnect/private_keys/` に置いてもよい。
-3. App Store Connect で新規 App を作る（Bundle ID `com.iam74k4.Toss`、SKU は自由）。
-4. App 内課金を 2 つ作る: `com.iam74k4.Toss.trial`（非消耗型、0 円、表示名「14 日間の試用」）と `com.iam74k4.Toss.full`（非消耗型、1,800 円、「Toss」）。
+3. App Store Connect で新規 App を作る（Bundle ID `com.iam74k4.NotchPocket`、SKU は自由）。
+4. App 内課金を 2 つ作る: `com.iam74k4.NotchPocket.trial`（非消耗型、0 円、表示名「14 日間の試用」）と `com.iam74k4.NotchPocket.full`（非消耗型、1,800 円、「NotchPocket」）。
 5. 文面は docs/appstore/metadata.md を貼る。プライバシーは「データを収集しない」。
 6. プライバシーポリシーとサポートの URL を公開する（docs/site/privacy.html を置ける公開の場所）。
 7. 2 まで済んだら私に伝えてください。`make export-appstore` で pkg を作り、API キーがあれば `make validate-appstore` / `make upload-appstore` で送ります。
@@ -31,7 +31,7 @@ pkg への署名し直し（Apple Distribution + Mac Installer Distribution）�
 ## App Store 版の確かめ（2026-10-16、実機）
 
 `make run-sandbox` は App Store と同じサンドボックスで、Bundle ID を `.sandbox` に分けて ad-hoc 署名で起動する。本番のデータ、設定、鍵束の項目には触らない。
-サービスメニューの名前も「Toss に投げる（サンドボックス）」に分ける（同じ名前だと本番の Toss が起動して受け取る）。
+サービスメニューの名前も「NotchPocket に投げる（サンドボックス）」に分ける（同じ名前だと本番の NotchPocket が起動して受け取る）。
 
 | 機能 | サンドボックスで | 確かめ方 |
 |---|---|---|
@@ -53,10 +53,10 @@ App Store に出すなら残りは、StoreKit の試用（0 円の「14 日間�
 流れは `make release` の 4 段。
 
 1. `make archive` — Release を署名ありでアーカイブ。Developer ID Application の証明書がキーチェーンに要る。
-2. `make export` — `Config/ExportOptions.plist`（method: developer-id）で `build/export/Toss.app` を書き出す。
+2. `make export` — `Config/ExportOptions.plist`（method: developer-id）で `build/export/NotchPocket.app` を書き出す。
 3. `make notarize` — zip にして `xcrun notarytool submit --wait`、済んだら `stapler staple`。
    事前に 1 回: `xcrun notarytool store-credentials toss --apple-id … --team-id NL9ZXK2SGR --password <app-specific>`。
-4. `make dmg` — `build/Toss-<版>.dmg`。
+4. `make dmg` — `build/NotchPocket-<版>.dmg`。
 
 版は `Config/Base.xcconfig` の MARKETING_VERSION と `CHANGELOG.md` の先頭を揃える（`make check-version`）。
 
@@ -72,6 +72,6 @@ swift tools/license/toss-license.swift verify <鍵>   # 手元で確かめる
 
 秘密鍵をなくすと新しい鍵を発行できなくなる。バックアップを別の場所に。公開鍵を変えると、配った鍵がすべて無効になる。
 
-試用は 14 日。開始日は UserDefaults と `~/Library/Application Support/Toss/.trial` の早いほう。終わると読まなくなるが、投げることとポケットは使える。
+試用は 14 日。開始日は UserDefaults と `~/Library/Application Support/NotchPocket/.trial` の早いほう。終わると読まなくなるが、投げることとポケットは使える。
 
 更新の配信（Sparkle）は未着手。入れるときは EdDSA の鍵と appcast の置き場所を決めてから。

@@ -16,7 +16,7 @@ make run
 | 5 | 任意のウインドウのタイトルバーをつかんでノッチへ投げる | 初回はアクセシビリティの許可を求める。許可後は最小化され、翼にアイコン | `check stash needs accessibility` → `check stash ok app=…` |
 | 6 | 「来週の火曜 15 時に打ち合わせをお願いできますか？」を投げ、「リマインダー」を押す | リマインダーの許可を求め、来週火曜 15:00 で入る | `check action reminder done` |
 | 7 | 同じ物で「…」→「予定に入れる」 | カレンダーの許可を求め、15:00 から 1 時間で入る | `check action calendar done` |
-| 8 | ショートカット App で「Toss に投げる」を探して実行し、文を渡す | ポケットに入る。「ポケットに聞く」は答えが返る | `check intent TossTextIntent` / `check intent AskPocketIntent` |
+| 8 | ショートカット App で「NotchPocket に投げる」を探して実行し、文を渡す | ポケットに入る。「ポケットに聞く」は答えが返る | `check intent TossTextIntent` / `check intent AskPocketIntent` |
 | 9 | Spotlight（⌘Space）で「ポケットに聞く」 | 質問の欄が出て、答えが返る | `check intent AskPocketIntent` |
 
 ```bash
