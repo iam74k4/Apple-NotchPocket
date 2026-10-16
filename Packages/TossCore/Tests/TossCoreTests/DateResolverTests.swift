@@ -180,6 +180,13 @@ struct DateResolverReviewTests {
         #expect(DateResolver.mentionedDays(in: "10月24日15時から会議", now: now, calendar: cal).count == 1)
     }
 
+    @Test func fractionsAreNotDates() {
+        #expect(DateResolver.resolve(in: "砂糖 1/2 カップ、塩 少々", now: now, calendar: cal) == nil)
+        #expect(DateResolver.resolve(in: "大さじ 1/2 の醤油", now: now, calendar: cal) == nil)
+        #expect(DateResolver.resolve(in: "Add 1/2 cup of sugar", now: now, calendar: cal) == nil)
+        #expect(ymdhm(DateResolver.resolve(in: "1/2 に新年会", now: now, calendar: cal)) == "2027-01-02 09:00", "分量の言葉が無ければ日付")
+    }
+
     @Test func impossibleDatesAreNotDates() {
         #expect(DateResolver.resolve(in: "2026/2/30 まで", now: now, calendar: cal) == nil)
         #expect(DateResolver.resolve(in: "2/30 に", now: now, calendar: cal) == nil)

@@ -53,6 +53,14 @@ public enum DateResolver {
         for m in matches(#"(?<![\d/])(\d{1,2})\s?[/月]\s?(\d{1,2})(?:\s?日(?!間|分|後|前)|(?![\d日間分割週か月年時:/]))"#, in: s) {
             let mo = Int(s[m[1]])!, d = Int(s[m[2]])!
             guard (1...12).contains(mo), (1...31).contains(d), !overlaps(m[0], candidates) else { continue }
+            // 「1/2 カップ」「大さじ 1/2」のような分量は日付ではない
+            if s[m[0]].contains("/") {
+                let after = s[m[0].upperBound...].drop { $0 == " " }.prefix(4).lowercased()
+                let before = s[..<m[0].lowerBound].suffix(4)
+                // 文は半角に寄せてあるので（カタカナも半角になる）、言葉も同じように寄せて比べる
+                let units = ["カップ", "杯", "個", "本", "枚", "切れ", "量", "cup", "tsp", "tbsp", "inch", "in.", "lb", "oz", "の確率", "程度"].map(normalize)
+                if units.contains(where: { after.hasPrefix($0) }) || ["大さじ", "小さじ", "約"].contains(where: { before.hasSuffix($0) || before.hasSuffix($0 + " ") }) { continue }
+            }
             let year = cal.component(.year, from: today)
             guard var day = exact(year: year, month: mo, day: d, cal: cal) else { continue }
             if day < cal.date(byAdding: .day, value: -30, to: today)! { day = cal.date(byAdding: .year, value: 1, to: day)! }
