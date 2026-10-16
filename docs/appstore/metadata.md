@@ -24,8 +24,8 @@ NotchPocket – ノッチに投げる
 **キーワード（65/100）**
 ノッチ,棚,ドロップ,AirDrop,リマインダー,予定,請求書,レシート,見積,返信,下書き,要約,翻訳,OCR,期限,シェルフ
 
-**プロモーションテキスト（77/170）**
-メールの文も、PDF も、写真も、ノッチへ投げるだけ。Mac の中で読んで、返事の下書き、リマインダー、予定を並べます。インターネットには何も送りません。
+**プロモーションテキスト（71/170）**
+ノッチに投げれば、Mac の中で読んで「次にやること」に。返事、支払い、予定が、ボタン 1 つで片付きます。インターネットには何も送りません。
 
 **説明**
 
@@ -60,17 +60,17 @@ MacBook のノッチに、何でも投げてください。NotchPocket が Mac �
 
 ## English
 
-**Name (28/30)**
-NotchPocket – AI Notch Shelf
+**Name (25/30)**
+NotchPocket – Notch To-Dos
 
 **Subtitle (27/30)**
 Drop it. Get the next step.
 
-**Keywords (97/100)**
-notch,shelf,drop,airdrop,reminders,calendar,invoice,receipt,reply,draft,summary,translate,ocr,due
+**Keywords (100/100)**
+notch,todo,to-do,reply,draft,reminders,calendar,invoice,receipt,due,drop,shelf,airdrop,ocr,translate
 
-**Promotional text (150/170)**
-Drop an email, a PDF or a photo into the notch. NotchPocket reads it on your Mac and lines up a reply draft, a reminder or an event. Nothing leaves your Mac.
+**Promotional text (151/170)**
+Drop it on the notch. NotchPocket reads it on your Mac and turns it into your next step: reply, pay or schedule, in one click. Nothing leaves your Mac.
 
 **Description**
 
