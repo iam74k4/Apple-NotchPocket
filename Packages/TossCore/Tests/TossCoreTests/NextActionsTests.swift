@@ -115,4 +115,16 @@ struct NextActionsTests {
         done.doneAt = now
         #expect(Glance.line(for: done, now: now) == .source)
     }
+
+    @Test func mailRequestsReplyInMail() {
+        var mail = item("見積の件", kind: "依頼 · 返事が要る", draft: "山田さん、承知しました。")
+        mail.mail = Item.MailInfo(name: "山田 太郎", address: "taro@example.jp", subject: "見積の件")
+        #expect(NextActions.action(for: mail, now: now)?.primary == Destinations.replyMail)
+        #expect(NextActions.primary(for: mail, now: now) == Destinations.replyMail)
+        let groups = Destinations.menu(for: mail, primary: Destinations.replyMail, isAction: true)
+        #expect(groups.first?.first == Destinations.copyReply, "返事をコピーはメニューの先頭に残る")
+        #expect(!groups.flatMap { $0 }.contains(Destinations.replyMail))
+        let plain = item("依頼", kind: "依頼", draft: "はい")
+        #expect(NextActions.action(for: plain, now: now)?.primary == Destinations.copyReply, "メールでなければ今まで通り")
+    }
 }

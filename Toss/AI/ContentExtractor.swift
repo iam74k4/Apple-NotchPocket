@@ -27,6 +27,7 @@ enum ContentExtractor {
             return await ocr(url)
         case .file:
             if ext == "pdf" { return await Task.detached(priority: .userInitiated) { pdf(url) }.value }
+            if let type = officeTypes[ext], size <= maxRTFBytes { return await Task.detached(priority: .userInitiated) { office(url, type: type) }.value }
             if textExtensions.contains(ext) {
                 if ext == "rtf", size > maxRTFBytes { return nil }
                 return await Task.detached(priority: .userInitiated) { plain(url) }.value
@@ -35,6 +36,15 @@ enum ContentExtractor {
         case .text, .url:
             return nil
         }
+    }
+
+    /// Word と OpenDocument の文書。AppKit の読み込みで文字だけ取る（.pages は読めない）
+    nonisolated static let officeTypes: [String: NSAttributedString.DocumentType] = ["docx": .officeOpenXML, "doc": .docFormat, "odt": .openDocument]
+
+    nonisolated private static func office(_ url: URL, type: NSAttributedString.DocumentType) -> String? {
+        guard let attributed = try? NSAttributedString(url: url, options: [.documentType: type], documentAttributes: nil) else { return nil }
+        let trimmed = attributed.string.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : String(trimmed.prefix(limit))
     }
 
     nonisolated private static func pdf(_ url: URL) -> String? {

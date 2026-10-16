@@ -1000,6 +1000,36 @@
         }
       }
     },
+    "メールで返事を開きました。確かめて送ってください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opened a reply in your mail app. Check it and send."
+          }
+        }
+      }
+    },
+    "メールで返信": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply by Email"
+          }
+        }
+      }
+    },
+    "メールのアプリを開けませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open your mail app"
+          }
+        }
+      }
+    },
     "ライセンス": {
       "localizations": {
         "en": {

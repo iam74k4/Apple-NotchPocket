@@ -30,13 +30,15 @@ public enum Destinations {
     public static let copyText = Destination(id: "copyText", name: "文字をコピー", accepts: [.file, .image])
     /// 返事の下書きをコピーする（依頼の「やること」の主ボタン）。
     public static let copyReply = Destination(id: "copyReply", name: "返事をコピー", accepts: [.text, .url, .file, .image])
+    /// 返事をメールのアプリで開く（宛先、件名 Re:、本文に下書き）。メールから来た依頼の主ボタン。
+    public static let replyMail = Destination(id: "replyMail", name: "メールで返信", accepts: [.text, .url, .file, .image])
     /// 何もせず片付ける（「やること」から外す）。
     public static let markDone = Destination(id: "markDone", name: "済み", accepts: [.text, .url, .file, .image])
     /// 期限が読めたときだけ出る。
     public static let reminder = Destination(id: "reminder", name: "リマインダー", accepts: [.text, .url, .file, .image])
     public static let calendar = Destination(id: "calendar", name: "予定に入れる", accepts: [.text, .url, .file, .image])
 
-    public static let all: [Destination] = [copy, airdrop, imageToJPEG, imageResize, zip, translate, reveal, open, pin, remove, copyText, reminder, calendar, copyReply, markDone]
+    public static let all: [Destination] = [copy, airdrop, imageToJPEG, imageResize, zip, translate, reveal, open, pin, remove, copyText, reminder, calendar, copyReply, replyMail, markDone]
 
     /// 見えるのは 3 つまで。残りは「その他」。
     public static let visibleLimit = 3
@@ -79,7 +81,9 @@ public enum Destinations {
                           hasDue: item.doneAt == nil && item.understanding?.dueDate != nil)
         let skip: Set<String> = [primary.id, translate.id, pin.id, remove.id]
         var seen = Set<String>()
-        let first = (split.visible + split.more).filter { !skip.contains($0.id) && seen.insert($0.id).inserted }
+        var first = (split.visible + split.more).filter { !skip.contains($0.id) && seen.insert($0.id).inserted }
+        // メールで返信が主ボタンなら、返事をコピーはメニューの先頭に（ほかのアプリに貼りたいとき）
+        if isAction, primary == replyMail { first.insert(copyReply, at: 0) }
         var second: [Destination] = []
         if item.kind == .text || item.kind == .url, primary != translate { second.append(translate) }
         second.append(pin)

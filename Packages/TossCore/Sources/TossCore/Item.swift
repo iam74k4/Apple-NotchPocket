@@ -26,6 +26,8 @@ public struct Item: Identifiable, Codable, Sendable, Equatable {
     public var bookmark: Data?
     /// 「やること」を片付けた日時。片付けた物は「やること」に出ない（「すべて」には残る）。
     public var doneAt: Date?
+    /// メール（Mail から引いた .eml）から来た物の差出人と件名。返事を Mail で開くのに使う。古い保存とメール以外は nil
+    public var mail: MailInfo?
 
     public init(id: UUID = UUID(), kind: ItemKind, title: String, text: String? = nil, path: String? = nil,
                 byteCount: Int64? = nil, createdAt: Date = Date(), pinned: Bool = false, understanding: Understanding? = nil) {
@@ -38,6 +40,19 @@ public struct Item: Identifiable, Codable, Sendable, Equatable {
         self.createdAt = createdAt
         self.pinned = pinned
         self.understanding = understanding
+    }
+
+    /// メールの差出人と件名
+    public struct MailInfo: Codable, Sendable, Equatable {
+        public var name: String?
+        public var address: String
+        public var subject: String?
+
+        public init(name: String? = nil, address: String, subject: String? = nil) {
+            self.name = name
+            self.address = address
+            self.subject = subject
+        }
     }
 
     public static let imageExtensions: Set<String> = ["heic", "heif", "png", "jpg", "jpeg", "gif", "tiff", "tif", "webp", "bmp"]

@@ -970,7 +970,7 @@ final class Coordinator {
             fitPocket(animated: true)
             Self.device.notice("check action \(destination.id, privacy: .public) \(String(describing: outcome).prefix(9), privacy: .public)")
             // 送る系（コピー、AirDrop、Finder、リマインダー、予定、文字をコピー）は、やることが済んだので少し見せて閉じる
-            let closing: Set<String> = ["copy", "airdrop", "reveal", "open", "reminder", "calendar", "copyText"]
+            let closing: Set<String> = ["copy", "airdrop", "reveal", "open", "reminder", "calendar", "copyText", "replyMail"]
             if case .done = outcome, closing.contains(destination.id) {
                 try? await Task.sleep(for: .milliseconds(700))
                 if pocketModel.toast == message { closePocket() }

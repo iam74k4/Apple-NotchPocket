@@ -74,6 +74,12 @@ enum DestinationRunner {
             pb.clearContents()
             pb.setString(draft, forType: .string)
             return .done(String(localized: "返事をコピーしました。⌘V で貼り付け"))
+        case "replyMail":
+            // メールのアプリで返事を開く。宛先、件名（Re:）、本文に下書き。送るのは人。通信はしない（mailto を開くだけ）
+            guard let mail = item.mail, let draft = item.understanding?.draft, !draft.isEmpty,
+                  let url = replyURL(to: mail, body: draft) else { return .unavailable(String(localized: "返事の下書きがありません")) }
+            guard NSWorkspace.shared.open(url) else { return .unavailable(String(localized: "メールのアプリを開けませんでした")) }
+            return .done(String(localized: "メールで返事を開きました。確かめて送ってください"))
         case "markDone":
             return .done(String(localized: "済みにしました"))
         case "remove":
@@ -162,5 +168,21 @@ enum DestinationRunner {
         guard let dest = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil) else { return false }
         CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
         return CGImageDestinationFinalize(dest)
+    }
+
+    /// mailto:宛先?subject=Re: 件名&body=下書き
+    static func replyURL(to mail: Item.MailInfo, body: String) -> URL? {
+        var c = URLComponents()
+        c.scheme = "mailto"
+        c.path = mail.address
+        var items: [URLQueryItem] = []
+        if let subject = mail.subject, !subject.isEmpty {
+            items.append(URLQueryItem(name: "subject", value: subject.lowercased().hasPrefix("re:") ? subject : "Re: \(subject)"))
+        }
+        items.append(URLQueryItem(name: "body", value: body))
+        c.queryItems = items
+        // + はメールのアプリが空白と読むことがあるので、そのまま %2B に
+        c.percentEncodedQuery = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        return c.url
     }
 }

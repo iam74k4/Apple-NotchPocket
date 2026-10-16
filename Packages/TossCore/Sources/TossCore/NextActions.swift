@@ -43,7 +43,9 @@ public enum NextActions {
         let timed = u.dueIsTimed
         let isRequest = u.kind.hasPrefix("依頼")
         if isRequest, let draft = u.draft, !draft.isEmpty {
-            return NextAction(item: item, kind: .reply, due: due, timed: timed, primary: Destinations.copyReply, amount: nil)
+            // メールから来た依頼は、Mail で返信まで進める。ほかは下書きをコピー
+            let primary = item.mail != nil ? Destinations.replyMail : Destinations.copyReply
+            return NextAction(item: item, kind: .reply, due: due, timed: timed, primary: primary, amount: nil)
         }
         guard let due else { return nil }
         let amount = u.facts.first { f in moneyLabels.contains { f.label.contains($0) } || f.value.contains("円") || f.value.contains("¥") || f.value.contains("$") }?.value
