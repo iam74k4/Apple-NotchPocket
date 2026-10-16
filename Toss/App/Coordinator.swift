@@ -62,6 +62,7 @@ final class Coordinator {
         pocketModel.onAction = { [weak self] item, destination in self?.run(destination, on: item) }
         pocketModel.onClose = { [weak self] in self?.closePocket() }
         pocketModel.onAsk = { [weak self] question in self?.ask(question) }
+        pocketModel.onUndo = { [weak self] in self?.undoRemove() }
         pocketModel.onBringBack = { [weak self] id in
             guard let self else { return }
             Task {
@@ -239,6 +240,7 @@ final class Coordinator {
                 case 125: pocketModel.moveSelection(1); return true    // ↓
                 case 36, 76: pocketModel.activateSelection(); return true  // Enter
                 case 51, 117: pocketModel.removeSelection(); return true   // ⌫ / Delete
+                case 6 where event.modifierFlags.contains(.command): undoRemove(); return true   // ⌘Z
                 default: return false
                 }
             }
@@ -335,6 +337,9 @@ final class Coordinator {
                 receive(dropped)
             case "pocket":
                 togglePocket()
+            case "undo":
+                // 開発用: toss://undo で ⌘Z と同じ
+                undoRemove()
             case "clip":
                 // 開発用: toss://clip で ⌃⌥T と同じ
                 tossClipboard()
@@ -633,6 +638,39 @@ final class Coordinator {
 
     private var lastSlamOpen: TimeInterval = 0
 
+    // MARK: 取り消し
+
+    private var lastRemoved: Item?
+    private var undoExpiry: Task<Void, Never>?
+
+    /// 消した物を 10 秒だけ覚えておく。その間は「元に戻す」と ⌘Z で戻せる。
+    private func rememberRemoved(_ item: Item) {
+        lastRemoved = item
+        pocketModel.undoTitle = item.understanding?.title ?? item.title
+        undoExpiry?.cancel()
+        undoExpiry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            guard !Task.isCancelled else { return }
+            self?.lastRemoved = nil
+            self?.pocketModel.undoTitle = nil
+        }
+    }
+
+    func undoRemove() {
+        guard let item = lastRemoved else { return }
+        lastRemoved = nil
+        undoExpiry?.cancel()
+        pocketModel.undoTitle = nil
+        Task {
+            let pocket = await store.restore(item)
+            pocketModel.apply(pocket)
+            updateWings(pocket)
+            fitPocket(animated: true)
+            pocketModel.toast = "元に戻しました"
+            Self.log.notice("undo restored items=\(pocket.count, privacy: .public)")
+        }
+    }
+
     private func run(_ destination: Destination, on item: Item) {
         Metrics.bump(.presses)
         lastSlamOpen = 0
@@ -667,6 +705,8 @@ final class Coordinator {
             case .removed:
                 FileAccess.release(item.id)
                 pocket = await store.remove(id: item.id)
+                rememberRemoved(item)
+                Self.log.notice("removed items=\(pocket.count, privacy: .public)")
             case .produced(let newItem, _):
                 pocket = await store.add(newItem)
             case .updated(let changed, _):

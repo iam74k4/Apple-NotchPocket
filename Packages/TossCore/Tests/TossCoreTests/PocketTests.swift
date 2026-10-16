@@ -170,3 +170,19 @@ final class PocketStoreSafetyTests: XCTestCase {
         XCTAssertNil(aside)
     }
 }
+
+
+final class PocketRestoreTests: XCTestCase {
+    func test消した物は元の場所に戻る() {
+        let t0 = Date(timeIntervalSince1970: 1_000)
+        let a = Item.text("一番古い", now: t0)!, b = Item.text("真ん中", now: t0.addingTimeInterval(60))!, c = Item.text("新しい", now: t0.addingTimeInterval(120))!
+        var p = Pocket()
+        p.add(a); p.add(b); p.add(c)
+        p.remove(id: b.id)
+        XCTAssertEqual(p.items.map(\.title), ["新しい", "一番古い"])
+        p.restore(b)
+        XCTAssertEqual(p.items.map(\.title), ["新しい", "真ん中", "一番古い"])
+        p.restore(b)
+        XCTAssertEqual(p.count, 3, "二度戻しても増えない")
+    }
+}

@@ -146,6 +146,10 @@ struct PocketView: View {
         HStack {
             TranslationRunner(model: model)
             Text(model.toast ?? "").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(tossTeal).lineLimit(1)
+            if model.undoTitle != nil {
+                Button("元に戻す ⌘Z") { model.onUndo?() }.buttonStyle(PillButtonStyle(plain: true))
+                    .accessibilityLabel("消した物を元に戻す")
+            }
             Spacer()
             if model.windows.count > 1 {
                 Button("全部戻す") { model.onRestoreAll?() }.buttonStyle(PillButtonStyle(plain: true))

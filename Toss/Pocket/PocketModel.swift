@@ -31,6 +31,9 @@ final class PocketModel {
     var showPast = false
     var onBringBack: ((UUID) -> Void)?
     var toast: String?
+    /// 直前に消した物の見出し。あれば下に「元に戻す」を出す（10 秒）
+    var undoTitle: String?
+    var onUndo: (() -> Void)?
     /// 試用の知らせ（残り 3 日以下、または終わった）。nil なら出さない
     var licenseNotice: String?
     /// 読めないときの知らせ（Apple Intelligence がオフ、準備中、非対応）。読めるなら nil

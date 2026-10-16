@@ -44,6 +44,13 @@ public struct Pocket: Codable, Sendable, Equatable {
         items.removeAll { $0.id == id }
     }
 
+    /// 消した物を元の場所に戻す（取り消し）。投げた時刻の順に差し込む。もうあれば何もしない。
+    public mutating func restore(_ item: Item) {
+        guard !items.contains(where: { $0.id == item.id }) else { return }
+        let i = items.firstIndex { $0.createdAt < item.createdAt } ?? items.count
+        items.insert(item, at: i)
+    }
+
     public mutating func update(_ item: Item) {
         guard let i = items.firstIndex(where: { $0.id == item.id }) else { return }
         items[i] = item
@@ -170,6 +177,12 @@ public actor PocketStore {
 
     public func pressed(destination id: String) -> Pocket {
         pocket.pressed(destination: id)
+        save()
+        return pocket
+    }
+
+    public func restore(_ item: Item) -> Pocket {
+        pocket.restore(item)
         save()
         return pocket
     }
