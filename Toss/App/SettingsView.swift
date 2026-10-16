@@ -96,6 +96,21 @@ struct SettingsView: View {
                 }
             }
             .id(tick)
+            Section("2 週間の判定（直近 14 日）") {
+                let v = Metrics.verdict()
+                LabeledContent("使った日") { Text("\(v.days) / 14 日").monospaced().foregroundStyle(.secondary) }
+                LabeledContent("1 日に投げた回数") {
+                    Text("\(String(format: "%.1f", v.throwsPerDay)) 回 \(v.throwsOK ? "✓" : String(localized: "（線は 5 回）"))").monospaced()
+                        .foregroundStyle(v.throwsOK ? Color.accentColor : .secondary)
+                }
+                LabeledContent("行き先を押した割合") {
+                    Text("\(Int(v.pressRate * 100)) % \(v.pressOK ? "✓" : String(localized: "（線は 3 割）"))").monospaced()
+                        .foregroundStyle(v.pressOK ? Color.accentColor : .secondary)
+                }
+                Text("どちらかが線を越えれば、毎日使う道具になっている目安です。数はこの Mac の中だけにあります。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .id(tick)
         }
         .onReceive(NotificationCenter.default.publisher(for: .tossSlamCalibrated)) { _ in calibrating = false }
         .onAppear { license.refresh() }
