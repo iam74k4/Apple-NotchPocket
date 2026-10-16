@@ -138,8 +138,10 @@ struct PocketView: View {
     private var askField: some View {
         HStack(spacing: 8) {
             Image(systemName: "sparkle").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.62))
+                .accessibilityHidden(true)
             TextField("ポケットに聞く（例: 合計はいくら？）", text: Bindable(model).question)
                 .textFieldStyle(.plain)
+                .accessibilityLabel("ポケットに聞く")
                 .font(.system(size: 12.5))
                 .focused($askFocus)
                 .onSubmit { model.onAsk?(model.question) }
@@ -196,6 +198,7 @@ private struct NoticeRow<Action: View>: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: symbol).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white.opacity(0.62))
+                .accessibilityHidden(true)
             Text(text).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.85)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
             action
@@ -301,7 +304,36 @@ struct PocketRow: View {
         .onTapGesture { if !isPast { model.select(item.id) } }
         .onDrag { dragProvider() }
         .contextMenu { menuContent }
+        // 画面読み上げでは 1 行を 1 つにまとめ、行の操作は「アクション」から選べるようにする
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAction { if isPast { model.onBringBack?(item.id) } else { model.press(primary, on: item) } }
+        .accessibilityActions {
+            if isPast {
+                Button("戻す") { model.onBringBack?(item.id) }
+                Button("消す") { model.press(Destinations.remove, on: item) }
+            } else {
+                Button(Self.name(of: primary, for: item)) { model.press(primary, on: item) }
+                ForEach(Destinations.menu(for: item, primary: primary, isAction: action != nil).flatMap { $0 }) { d in
+                    Button(Self.name(of: d, for: item)) { model.press(d, on: item) }
+                }
+            }
+        }
         .animation(.easeOut(duration: 0.2), value: item.understanding?.title)
+    }
+
+    /// 読み上げる文。見出し、2 行目、済み・やることの別
+    private var accessibilityText: String {
+        var parts = [headline]
+        if thinking && item.understanding == nil {
+            parts.append(String(localized: "読んでいます…"))
+        } else {
+            parts.append(String(Self.joined(Wording.glance(Glance.line(for: item), item: item, overdue: action?.isOverdue() ?? false)).characters))
+        }
+        if item.doneAt != nil { parts.append(String(localized: "済み")) }
+        if action != nil { parts.append(String(localized: "やること")) }
+        return parts.joined(separator: "、")
     }
 
     /// 2 行目。読んでいる間は「読んでいます…」。期限切れの日付だけオレンジ。

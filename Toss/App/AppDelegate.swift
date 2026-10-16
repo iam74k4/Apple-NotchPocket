@@ -21,6 +21,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         coordinator?.togglePocket()
     }
 
+    func showPocket(selecting id: UUID) {
+        coordinator?.showPocket(selecting: id)
+    }
+
     func tossClipboard() {
         coordinator?.tossClipboard()
     }

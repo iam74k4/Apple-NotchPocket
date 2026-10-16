@@ -45,7 +45,7 @@ final class Coordinator {
             store = PocketStore(url: dir.appendingPathComponent("pocket.bin"), cipher: cipher,
                                 legacyURL: dir.appendingPathComponent("pocket.json"))
         }
-        pocketModel = PocketModel()
+        pocketModel = PocketModel.shared
     }
 
     func start() {
@@ -775,6 +775,12 @@ final class Coordinator {
     }
 
     // MARK: ポケット
+
+    /// メニューバーのメニューから。ポケットを開いて、その行を選ぶ
+    func showPocket(selecting id: UUID) {
+        if pocketPanel?.isShown != true { Feedback.open(); openPocket() }
+        select(id)
+    }
 
     func togglePocket() {
         guard let pocketPanel else { return }

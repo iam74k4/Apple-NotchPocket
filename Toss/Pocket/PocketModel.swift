@@ -5,6 +5,9 @@ import TossCore
 @MainActor
 @Observable
 final class PocketModel {
+    /// アプリの中で 1 つ。メニューバーのメニューも同じ物を見る（起動の順に関わらず、開いたときの中身が今のまま）
+    static let shared = PocketModel()
+
     var items: [Item] = []
     /// 落ちてくる途中か、見えているか（登場の弾みに使う）
     /// 閉じている間に出た知らせは、開いたときから数えて消す（見ないまま消えないように）
