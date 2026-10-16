@@ -426,8 +426,17 @@ final class Coordinator {
         }
         Task {
             var pocket = await store.snapshot()
-            for item in items { pocket = await store.add(item) }
+            var toRead: [Item] = []
+            var repeated = 0
+            for item in items {
+                let result = await store.receive(item)
+                pocket = result.pocket
+                if result.added { toRead.append(item) } else { repeated += 1 }
+            }
             pocketModel.apply(pocket)
+            if repeated > 0 {
+                pocketModel.toast = repeated == 1 ? String(localized: "もう入っていた物を上に戻しました") : String(localized: "もう入っていた \(repeated) 件を上に戻しました")
+            }
             fitPocket(animated: true)
             updateWings(pocket)
             if firstThrow {
@@ -438,8 +447,21 @@ final class Coordinator {
             if let destination {
                 for item in items { run(destination, on: item) }
             }
-            for item in items { await understand(item) }
+            // 一度にたくさん投げたら、モデルで読むのは先頭の 20 件まで。残りは規則だけで読む（何分も読み続けない）
+            for (i, item) in toRead.enumerated() {
+                if i < 20 { await understand(item) } else { await understandPlainly(item) }
+            }
         }
+    }
+
+    /// 規則だけで読む（モデルを使わない）。大量に投げたときの残り。
+    private func understandPlainly(_ item: Item) async {
+        guard license.canRead else { return }
+        var updated = FileAccess.prepare(item) ?? item
+        if updated.extractedText == nil, let text = await ContentExtractor.extract(updated) { updated.extractedText = text }
+        updated.understanding = FoundationModelsUnderstander.plainReading(updated, body: updated.text ?? updated.extractedText ?? "")
+        let pocket = await store.update(updated)
+        pocketModel.apply(pocket)
     }
 
     // MARK: 聞く

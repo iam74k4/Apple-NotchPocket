@@ -44,6 +44,17 @@ public struct Pocket: Codable, Sendable, Equatable {
         items.removeAll { $0.id == id }
     }
 
+    /// 同じ物がもう入っているか（同じファイル、同じ文、同じ URL）。過去に沈んだ物も含む。
+    public func duplicate(of item: Item) -> Item? {
+        items.first { existing in
+            guard existing.kind == item.kind else { return false }
+            switch item.kind {
+            case .file, .image: return existing.path != nil && existing.path == item.path
+            case .text, .url: return existing.text != nil && existing.text == item.text
+            }
+        }
+    }
+
     /// 消した物を元の場所に戻す（取り消し）。投げた時刻の順に差し込む。もうあれば何もしない。
     public mutating func restore(_ item: Item) {
         guard !items.contains(where: { $0.id == item.id }) else { return }
@@ -198,6 +209,18 @@ public actor PocketStore {
         pocket.pressed(destination: id)
         save()
         return pocket
+    }
+
+    /// 投げた物を入れる。同じ物がもう入っていれば、新しく足さずに先頭へ戻す。足したら true、戻したら false
+    public func receive(_ item: Item, now: Date = Date()) -> (pocket: Pocket, added: Bool, item: Item) {
+        if let existing = pocket.duplicate(of: item) {
+            pocket.bringBack(id: existing.id, now: now)
+            save()
+            return (pocket, false, pocket.item(id: existing.id) ?? existing)
+        }
+        pocket.add(item)
+        save()
+        return (pocket, true, item)
     }
 
     public func restore(_ item: Item) -> Pocket {

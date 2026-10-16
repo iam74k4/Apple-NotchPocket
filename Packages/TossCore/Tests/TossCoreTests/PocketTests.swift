@@ -226,3 +226,23 @@ final class PocketStoreMergeTests: XCTestCase {
         XCTAssertEqual(titles, ["大事"])
     }
 }
+
+
+final class PocketDuplicateTests: XCTestCase {
+    func test同じ物は二度入らず先頭に戻る() async throws {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("toss-dup-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        let store = PocketStore(url: d.appendingPathComponent("pocket.bin"))
+        let t0 = Date(timeIntervalSince1970: 2_000_000)
+        _ = await store.receive(Item.file(path: "/tmp/見積書.pdf", now: t0), now: t0)
+        _ = await store.receive(Item.text("メモ", now: t0.addingTimeInterval(10))!, now: t0.addingTimeInterval(10))
+        let again = await store.receive(Item.file(path: "/tmp/見積書.pdf", now: t0.addingTimeInterval(20)), now: t0.addingTimeInterval(20))
+        XCTAssertFalse(again.added)
+        XCTAssertEqual(again.pocket.items.map(\.title), ["見積書.pdf", "メモ"], "増えずに先頭へ")
+        let text = await store.receive(Item.text("メモ")!)
+        XCTAssertFalse(text.added)
+        let other = await store.receive(Item.text("別のメモ")!)
+        XCTAssertTrue(other.added)
+        XCTAssertEqual(other.pocket.count, 3)
+    }
+}
