@@ -55,4 +55,40 @@ final class DestinationsTests: XCTestCase {
             }
         }
     }
+
+    func testメニューは主ボタンを含まず消すは最後の群だけ() {
+        var reply = Item.text("伊藤です。明日 14 時に打ち合わせできますか？")!
+        reply.understanding = Understanding(kind: "依頼 · 返事が要る", title: "打ち合わせの打診", draft: "はい", dueDate: Date().addingTimeInterval(86_400))
+        let groups = Destinations.menu(for: reply, primary: Destinations.copyReply, isAction: true)
+        let ids = groups.map { $0.map(\.id) }
+        XCTAssertEqual(ids.count, 3)
+        XCTAssertFalse(ids.flatMap { $0 }.contains("copyReply"), "主ボタンはメニューに出さない")
+        XCTAssertEqual(ids[0], ["reminder", "calendar", "copy"], "リマインダーは主ボタンでなくメニューの 1 群")
+        XCTAssertEqual(ids[1], ["translate", "pin", "markDone"])
+        XCTAssertEqual(ids[2], ["remove"])
+        XCTAssertEqual(ids.flatMap { $0 }.filter { $0 == "remove" }.count, 1)
+    }
+
+    func test済みにするはやることのときだけ() {
+        let memo = Item.text("ただのメモ")!
+        let groups = Destinations.menu(for: memo, primary: Destinations.copy, isAction: false)
+        XCTAssertFalse(groups.flatMap { $0 }.contains(Destinations.markDone))
+        XCTAssertEqual(groups.map { $0.map(\.id) }, [["translate", "pin"], ["remove"]], "コピーが主ボタンなら 1 群は空で、返さない")
+    }
+
+    func test訳があれば主ボタンが訳をコピーで翻訳は出ない() {
+        var memo = Item.text("Hello")!
+        memo.translated = "こんにちは"
+        let groups = Destinations.menu(for: memo, primary: Destinations.translate, isAction: false)
+        XCTAssertFalse(groups.flatMap { $0 }.contains(Destinations.translate))
+        XCTAssertTrue(groups.flatMap { $0 }.contains(Destinations.copy))
+    }
+
+    func testファイルは送る系が1群に並ぶ() {
+        var pdf = Item.file(path: "/tmp/見積.pdf")
+        pdf.extractedText = "合計"
+        let groups = Destinations.menu(for: pdf, primary: Destinations.airdrop, isAction: false)
+        XCTAssertEqual(groups[0].map(\.id), ["copyText", "zip", "open", "reveal", "copy"])
+        XCTAssertEqual(groups[1].map(\.id), ["pin"], "ファイルに翻訳は出ない")
+    }
 }

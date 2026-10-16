@@ -57,7 +57,7 @@ enum DestinationRunner {
             guard let date = item.understanding?.dueDate ?? DateResolver.resolve(in: item.text ?? "")?.date else { return .unavailable(String(localized: "日時が読めていない")) }
             let title = item.understanding?.title ?? item.title
             let body = item.text ?? item.extractedText ?? ""
-            let place = item.understanding?.facts.first { ["場所", "会場", "住所", "Location", "Place"].contains(where: $0.label.contains) }?.value
+            let place = item.understanding?.facts.first { f in NextActions.placeLabels.contains { f.label.contains($0) } }?.value
             do { return .done(try await EventKitDestinations.addEvent(title: title, notes: body.isEmpty ? nil : body, start: date,
                                                                        timed: item.understanding?.dueDate == nil ? (DateResolver.resolve(in: body)?.hasTime ?? false) : (item.understanding?.dueIsTimed ?? false),
                                                                        minutes: DurationResolver.minutes(in: body), location: place)) }

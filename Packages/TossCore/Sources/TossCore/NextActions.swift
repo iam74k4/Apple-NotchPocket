@@ -18,11 +18,20 @@ public struct NextAction: Identifiable, Equatable, Sendable {
     public let amount: String?
 
     public var id: UUID { item.id }
+
+    /// 期限を過ぎているか。時刻があれば今と比べ、日付だけなら今日より前か（list の「期限切れ」と同じ判定）。
+    public func isOverdue(now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        guard let due else { return false }
+        return timed ? due < now : due < calendar.startOfDay(for: now)
+    }
 }
 
 public enum NextActions {
     /// 期限切れでも、これより古い物は「やること」に出さない（放っておいた物で埋まらないように）
     public static let staleAfter: TimeInterval = 14 * 24 * 3600
+
+    /// 予定の場所として 2 行目に出す事実のラベル。予定に入れるときの場所にも使う。
+    public static let placeLabels = ["場所", "会場", "住所", "Location", "Place"]
 
     static let moneyLabels = ["金額", "合計", "料金", "価格", "報酬", "謝礼", "代金", "費用", "総額", "支払", "請求"]
 
@@ -49,6 +58,17 @@ public enum NextActions {
         return NextAction(item: item, kind: .due, due: due, timed: timed, primary: Destinations.reminder, amount: nil)
     }
 
+    /// 行の主ボタン（Enter と同じ）。やることならその行き先、訳があれば「訳をコピー」、ほかは固定の順の先頭。
+    /// 片付けた物は期限を見ない（済んだ物にリマインダーを勧めない）。ピン留めと消すは主ボタンにしない。
+    public static func primary(for item: Item, now: Date = Date()) -> Destination {
+        if let action = action(for: item, now: now) { return action.primary }
+        if item.translated != nil { return Destinations.translate }
+        let split = Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination,
+                                       hasText: item.extractedText != nil,
+                                       hasDue: item.doneAt == nil && item.understanding?.dueDate != nil)
+        return (split.visible + split.more).first { $0 != Destinations.pin && $0 != Destinations.remove } ?? Destinations.copy
+    }
+
     /// 急ぐ順。期限切れ → 今日 → 返事を待たせている物（新しい順） → これからの期限（近い順）。
     public static func list(_ items: [Item], now: Date = Date(), calendar: Calendar = .current) -> [NextAction] {
         let actions = items.compactMap { action(for: $0, now: now) }
@@ -67,5 +87,43 @@ public enum NextActions {
             default: return a.item.createdAt > b.item.createdAt
             }
         }
+    }
+}
+
+/// 行の 2 行目に出す「いちばん要る 1 行」。1 つの物に 1 つだけ。
+/// 返事の下書き → 支払い → 予定 → 期限 → 訳 → 要約 → 事実 → 出どころ の順に、最初に当たった物。
+public enum Glance: Equatable, Sendable {
+    case draft(String)
+    case pay(amount: String, due: Date, timed: Bool)
+    case event(due: Date, timed: Bool, place: String?)
+    case due(Date, timed: Bool)
+    case translation(String)
+    case summary(String)
+    /// 読めた事実（ラベルと値）を 2 つまで。レシートの「合計 1,300 · 日付 10/16」など
+    case facts([Fact])
+    /// 出どころ（「PDF · 2.1 MB」、リンクのホスト名など）。文はアプリが作る
+    case source
+
+    public static func line(for item: Item, now: Date = Date()) -> Glance {
+        if let action = NextActions.action(for: item, now: now) {
+            switch action.kind {
+            case .reply:
+                if let draft = item.understanding?.draft, !draft.isEmpty { return .draft(draft) }
+            case .pay:
+                if let amount = action.amount, let due = action.due { return .pay(amount: amount, due: due, timed: action.timed) }
+            case .event:
+                if let due = action.due {
+                    let place = item.understanding?.facts.first { f in NextActions.placeLabels.contains { f.label.contains($0) } }?.value
+                    return .event(due: due, timed: action.timed, place: place)
+                }
+            case .due:
+                if let due = action.due { return .due(due, timed: action.timed) }
+            }
+        }
+        if let translated = item.translated, !translated.isEmpty { return .translation(translated) }
+        if let summary = item.understanding?.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !summary.isEmpty { return .summary(summary) }
+        let facts = (item.understanding?.facts ?? []).filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
+        if !facts.isEmpty { return .facts(Array(facts.prefix(2))) }
+        return .source
     }
 }

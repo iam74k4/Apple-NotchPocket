@@ -111,31 +111,32 @@ struct NotchView: View {
         }
     }
 
+    /// 左はウインドウのタブ（無ければ「中に何かある」の tray）、右は「やること」の数だけ。
     private var wings: some View {
         HStack(spacing: 0) {
             Group {
-                if model.tabs.isEmpty {
-                    WingGlyph(kind: .text, count: model.textCount, bump: model.countBump)
-                } else {
-                    WingTabs(tabs: model.tabs, onRestore: model.onRestoreTab)
+                if !model.tabs.isEmpty {
+                    WingTabs(tabs: model.tabs, onRestore: model.onRestoreTab, onClose: model.onCloseTab, onRestoreAll: model.onRestoreAllTabs)
+                } else if model.itemCount > 0 {
+                    Image(systemName: "tray.full").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.62))
+                        .accessibilityHidden(true)
                 }
             }
             .frame(width: model.wingWidth, height: model.hardwareHeight)
             Spacer().frame(width: model.hardwareWidth)
-            HStack(spacing: 6) {
-                if !model.tabs.isEmpty { WingGlyph(kind: .text, count: model.textCount, bump: model.countBump) }
-                WingGlyph(kind: .file, count: model.fileCount, bump: model.countBump)
-            }
-            .frame(width: model.wingWidth, height: model.hardwareHeight)
+            WingCount(count: model.todoCount, bump: model.countBump)
+                .frame(width: model.wingWidth, height: model.hardwareHeight)
         }
         .opacity(model.hasItems && model.showGlyphs ? (model.menuBarHidden ? 0.4 : 1) : 0)
     }
 }
 
-/// 左の翼のタブ。仕舞ったウインドウのアプリのアイコン。クリックで戻す。3 枚を超えたら数字。
+/// 左の翼のタブ。仕舞ったウインドウのアプリのアイコン。クリックで戻す、右クリックで戻す・閉じる。3 枚を超えたら「+N」で全部戻す。
 struct WingTabs: View {
     let tabs: [NotchModel.Tab]
     var onRestore: ((CGWindowID) -> Void)?
+    var onClose: ((CGWindowID) -> Void)?
+    var onRestoreAll: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 3) {
@@ -151,39 +152,39 @@ struct WingTabs: View {
                     .frame(width: 16, height: 16)
                 }
                 .buttonStyle(.plain)
-                .help("\(tab.name) を戻す")
+                .help(String(localized: "\(tab.name) を戻す"))
+                .contextMenu {
+                    Button("戻す") { onRestore?(tab.id) }
+                    Button("閉じる") { onClose?(tab.id) }
+                }
+                .accessibilityLabel(String(localized: "\(tab.name) を戻す"))
             }
             if tabs.count > 3 {
-                Text("+\(tabs.count - 3)").font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white)
+                Button { onRestoreAll?() } label: {
+                    Text("+\(tabs.count - 3)").font(.system(size: 10, weight: .medium)).monospacedDigit().foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+                .help("全部戻す")
             }
         }
     }
 }
 
-/// 翼のグリフ。T と数、書類と数。文字は数字だけ。
-struct WingGlyph: View {
-    enum Kind { case text, file }
-    let kind: Kind
+/// 右の翼の数字。「やること」の数。グリフも地も無い白い数字だけ。0 なら出さない。
+struct WingCount: View {
     let count: Int
     var bump = false
 
     var body: some View {
-        HStack(spacing: 4) {
-            switch kind {
-            case .text:
-                RoundedRectangle(cornerRadius: 3).stroke(Color.white.opacity(0.62), lineWidth: 1.3)
-                    .frame(width: 12, height: 12)
-                    .overlay(Text("T").font(.system(size: 8, weight: .bold)).foregroundStyle(.white.opacity(0.62)))
-            case .file:
-                RoundedRectangle(cornerRadius: 2).fill(Color.white.opacity(0.62)).frame(width: 9, height: 12)
-            }
-            Text("\(count)").font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundStyle(.white)
-                .contentTransition(.numericText(value: Double(count)))
-        }
-        .scaleEffect(bump ? 1.3 : 1)
-        .animation(.spring(duration: 0.3, bounce: 0.5), value: bump)
-        .animation(.spring(duration: 0.3, bounce: 0.3), value: count)
-        .opacity(count > 0 ? 1 : 0)
+        Text("\(count)")
+            .font(.system(size: 11, weight: .medium)).monospacedDigit()
+            .foregroundStyle(.white)
+            .contentTransition(.numericText(value: Double(count)))
+            .scaleEffect(bump ? 1.3 : 1)
+            .animation(.spring(duration: 0.3, bounce: 0.5), value: bump)
+            .animation(.spring(duration: 0.3, bounce: 0.3), value: count)
+            .opacity(count > 0 ? 1 : 0)
+            .accessibilityLabel(String(localized: "やること \(count) 件"))
     }
 }
 

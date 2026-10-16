@@ -10,21 +10,26 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
 - 初回の 30 秒（案内 1 枚、最初の 1 回だけポケットが自動で開く）、ドラッグを始めた瞬間に的が光る（ドラッグ用
   ペーストボードの changeCount）、ポケットの保存を Keychain の鍵で封（pocket.bin、旧 pocket.json は取り込み）。
 - 手触り: ドラッグ像の吸い込み、口が開く、呑み込みの 2 拍の触覚と音、数字の弾み、ポケットの弾む登場、クリックの押し込み。
-- ウインドウを仕舞う（1.1 の予定を前倒し）: タイトルバーごとノッチへ投げると最小化され、翼にアプリのアイコン、ポケットに行。
+- ウインドウを仕舞う（1.1 の予定を前倒し）: タイトルバーごとノッチへ投げると最小化され、左の翼にアプリのアイコン（押すと戻す、右クリックで戻す・閉じる、+N で全部戻す）。ポケットには出さない。
   クリック・戻す・⌃⌥⇧Space で元の位置へ。アクセシビリティの許可はここで初めて求める。終了時は全部戻す。
 - 二本指: ノッチの上で下へ引くとポケット、上へ払うと閉じる。↑↓ Enter ⌫ でカード内を操作。
 - マイク使用中の緑（CoreAudio）、翻訳（Translation framework）、ピン留めと過去、設定の即時反映、ログイン時に起動、
   アプリとメニューバーのアイコン、ノムの表情 7 つ（びっくり、もぐもぐ、考える、うれしい、眠い、寝る、目を回す）。
 - Intelligence を主役に（10/16）: 見出し（要点）、事実のチップ 3 つまで、文書の 1 文の要約、期限、リマインダーと予定（EventKit）、
   依頼には返事の下書き、「ポケットに聞く」（直近 6 件を文脈に、端末内で答える。文字が流れ込む）。PDF と文書は中身を読み、画像は OCR。
-- 行の UI は、見出し + 種類と元の名前、事実のチップ、主ボタン 1 つと「…」。依頼は返事の下書きと「返事をコピー」。
-- 開発用: toss://add?path=… / text=… / pocket?toggle / act?dest=… / stash?window=… / ask?q=…。TOSS_SHARE=1 で起動すると画面を撮れる。
+- ポケットの UI（10/17 作り直し。仕様は docs/design/10-redesign-spec.json）: 上から 知らせ 1 本 →「やること N」→「投げた物 N」→「過去 N 件 ›」→ 答え → 聞く欄 → 知らせの行（取り消す）。見出しの帯と足の帯は無い。
+  1 物 2 行 1 ボタン: [○ 済みにする（やることだけ）] 見出し 1 行 / Glance.line の 1 行 [主ボタン] […]。主ボタンは NextActions.primary（行・Enter・メニューで同じ）。
+  青緑は選んでいる行の主ボタンだけ。… と右クリックはネイティブのメニュー（Destinations.menu の 3 群）。メニューを開いている間は閉じない（CardPanel）。
+  キーは CardPanel.sendEvent で配る前に取る: ↑↓ Enter ⌫ ⌘Z Tab ⌘, Esc。開いたときは聞く欄にフォーカスを置かない。行がやること⇄投げた物を移るので並びは VStack（LazyVStack は古い見た目が残る）。
+  ノッチの翼は、右に「やること」の数 1 つだけ（読み終えて増えたときだけ弾む、0 になったら白く一閃）、左に仕舞ったウインドウか tray。
+- 開発用: notchpocket://add?path=… / text=… / pocket?toggle / act?dest=… / stash?window=… / ask?q=…（toss:// も受けるが、古い Toss.app が残っていると開いてしまうので notchpocket:// を使う）。
+  TOSS_SHARE=1 で起動すると画面を撮れる。TOSS_DEMO=1 で見本のポケット（一時フォルダ、鍵束に触らない）。撮るときは `screencapture -o -l <ウインドウ番号>`。
 - 10/16 後半: ホットキーの変更（設定で記録）、叩く速さの較正（3 回叩く）、使い方の記録（投げた、押した、聞いた、叩いた。今日と 7 日）、
-  投げながら選ぶ（ドラッグ中にノッチの上で 0.4 秒止まると行き先の扇。toss://fan で見られる）。
+  投げながら選ぶ（ドラッグ中にノッチの上で 0.4 秒止まると行き先の扇。notchpocket://fan で見られる）。
 - 読みの計測: `make eval`（TossTests/ReadingEvalTests、固定 32 件）。10/16 時点で種類 30/32、下書き 29/32、期限 9/9、事実 5/6。
   読みは 2 段（構造の読み → 依頼だけ返事の下書き）。事実は入力にある言葉だけ残し、年は今年に寄せ、URL と画像は種類を固定、頼みの言葉がなければ依頼にしない。
-- 10/16 深夜: 投げる口を 2 つ足した。右クリック →「サービス」→「Toss に投げる」（project.yml の NSServices、ServiceProvider.tossToNotch。
-  `NSPerformService("Toss に投げる", pb)` で試せる）と ⌃⌥T（コピーした物。changeCount で二度投げない。toss://clip）。
+- 10/16 深夜: 投げる口を 2 つ足した。右クリック →「サービス」→「NotchPocket に投げる」（project.yml の NSServices、ServiceProvider.tossToNotch。
+  `NSPerformService("NotchPocket に投げる", pb)` で試せる）と ⌃⌥T（コピーした物。changeCount で二度投げない。notchpocket://clip）。
   コピーした文が URL だけならリンク（Item.urlInText）。
 - DateResolver（TossCore）: 日本語の相対日付を決定的に解く。文はこちらが勝ち、長い文書はモデルが期限を出さなかった短い依頼だけ穴埋め。期限 8/9 → 9/9。
 - 鍵と試用: LicenseVerifier（Ed25519、TOSS1.<payload>.<sig>、公開鍵は Toss/App/LicensePublicKey.swift）、Trial（14 日、UserDefaults と
@@ -45,11 +50,11 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
   読みの言葉は FoundationModelsUnderstander.Language（表示の言語）。英語の計測は ReadingEvalTests.testEnglishReading。英語の画面の絵は
   `xcodebuild test -testLanguage en -only-testing:TossTests/PocketSnapshotTests`。
 - 購入: 直販は鍵（LicenseVerifier）、App Store 版（SWIFT_ACTIVE_COMPILATION_CONDITIONS に APPSTORE、make build-sandbox が付ける）は
-  AppStorePurchases（StoreKit 2、試用 com.iam74k4.Toss.trial 0 円、解除 com.iam74k4.Toss.full 1,800 円）。状態は StoreState.compute。
+  AppStorePurchases（StoreKit 2、試用 com.iam74k4.NotchPocket.trial 0 円、解除 com.iam74k4.NotchPocket.full 1,800 円）。状態は StoreState.compute。
   `make test-store` は ad-hoc 署名で手元の StoreKit（TossTests/Fixtures/Toss.storekit）を使う。ad-hoc だと購入記録が読めないので、状態の確認は TossCore のテストで。
 - テストの実行中（XCTestConfigurationFilePath がある）は AppDelegate が Coordinator を起動しない。
-- 期限の帯: Upcoming（TossCore）と UpcomingStrip。見た目の確認は `make snapshot`（ImageRenderer はスクロールの中身と入力欄を描けないので、行だけの絵も出す）。
-- 開発用: toss://act?dest=…&title=見出し で項目を名指しできる。ログは `/usr/bin/log show --predicate 'subsystem == "com.iam74k4.Toss"'`（zsh の log は別物）。
+- 期限の帯は無くした（やることの段が代わる）。TossCore の Upcoming は時刻ありの判定（Understanding.dueIsTimed）にだけ使う。見た目の確認は `make snapshot`（ImageRenderer はスクロールの中身と入力欄を描けないので、行だけの絵も出す）。
+- 開発用: notchpocket://act?dest=…&title=見出し（元の名前か読んだ見出し）で項目を名指しできる。ログは `/usr/bin/log show --predicate 'subsystem == "com.iam74k4.NotchPocket"'`（zsh の log は別物）。
 - 10/17: ユーザーが Apple Distribution・Mac Installer・Apple Development の証明書を作った（売り場は App Store で進む）。`make archive-appstore` は通る
   （サンドボックス、APPSTORE、Release、Apple Development 署名）。`make export-appstore` は Xcode に Apple ID が無く「No Accounts」で止まる。
   実機で叩くは確認済み（device ログ）。残りの実機確認は docs/verify.md。

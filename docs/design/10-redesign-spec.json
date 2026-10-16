@@ -1,0 +1,239 @@
+{
+ "title": "青緑は 1 つだけ: やることが上、1 物 2 行 1 ボタンのポケット",
+ "principle": "押すべき所は画面に 1 つだけ。青緑に塗るのは、選んでいる行の主ボタン（Enter で起きること）だけにする。投げた物は「見出し」と「いちばん要る 1 行」とボタン 1 つまで削り、読んだ結果が行動になった物（やること）を上に並べる。迷ったら足さずに引く。光の 3 色、ホバーで何も起きないこと、扇、ノム、メニューバーのアイコンは変えない。",
+ "pocketSpec": "【全体】幅 470（PocketModel.width のまま）、ダークのガラス（黒 62% + regularMaterial）、角丸 16、縁は白 14%、内側の余白 12、最大の高さ 480（PocketModel.maxHeight のまま）。見出しの帯（POCKET 6・過去 N・歯車・×）と足の帯（等幅の青緑のトースト・元に戻す ⌘Z・全部戻す・Esc で閉じる）は無くす。縦の間隔は 8。\n\n【上から順の構成】\n1) 知らせ（あるときだけ、1 本まで、高さ約 30）\n - 鍵・試用の知らせ（licenseNotice）があればそれだけを出す。無ければ Apple Intelligence の知らせ（intelligence.notice）を出す。2 本は同時に出さない。\n - 見た目: 地は白 6%、角丸 10、内側の余白は横 10・縦 7。左に SF Symbol（key.fill か sparkle / hourglass、10.5pt、白 62%）、文 11.5pt 白 85% で 2 行まで、右にボタン 1 つ（灰のピル: 白 12% 地に白文字）。ボタンは「設定を開く」か LicenseManager.actionTitle。青緑は使わない。\n2) 小見出し「やること 2」（やることが 1 件以上のときだけ）\n - 11pt semibold、白 50%、等幅にしない。数も同じ字で、間は半角スペース 1 つ。左の余白 4、下の余白 2。\n3) やることの行（NextActions.list(items) の順。期限切れ、今日、返事待ち、近い期限の順）\n4) 小見出し「投げた物 4」（やることが 1 件以上あるときだけ出す。やることが 0 件なら小見出しを付けず、行だけ並べる）\n - 2) と同じ字。上の余白は 6。\n5) 投げた物の行（items からやることの物を除いた残り。pocket.recent の順をそのまま使う。片付けた物もここに入る）\n6) 「過去 23 件 ›」の 1 行（pastItems があるときだけ。リストの最後）\n - 11pt、白 50%、高さ 28。押すとその場で下に過去の行が開き、文字は「過去を閉じる ⌄」に変わる。\n 2)〜6) は 1 本の ScrollView にまとめる。高さの上限は PocketModel.maxHeight − 150（今のまま）。\n7) 答え（聞いたあとだけ。聞く欄のすぐ上）\n - 地は白 6%、角丸 10、余白は横 12・縦 9。答えの文は 13pt、白、選択できる、8 行まで。右上に「コピー」（文字だけの灰のボタン、11pt、白 62%）。答えを書いている間は、文の後ろに 5pt の白 45% の点を置く。質問の行と × は置かない（質問は欄に残る）。\n8) 聞く欄（常に出す。物の数、読めるかどうかで出し消ししない。高さ 32）\n - 地は白 8%、縁は白 10%、角丸 9。左に sparkle（11pt、白 62%。青緑にしない）、プレースホルダー「ポケットに聞く（例: 合計はいくら？）」、12.5pt。開いたときはフォーカスを置かない。\n9) 知らせの行（何かしたときだけ。聞く欄の下）\n - 文 11.5pt、白 85%、2 行まで（長い失敗の文も入る）。取り消せる間（undoTitle がある 10 秒）は、右に文字だけのボタン「取り消す」（11pt semibold、白 85%、地なし）。等幅と青緑は使わない。\n - 消える時: 取り消しが無ければ 4 秒、取り消しがあれば 10 秒で消す。出入りは高さ 0.2 秒のならし。\n\n【空のとき】items も pastItems も答えも無いとき、2)〜6) の代わりに、中央寄せの 2 行（上下の余白 14）を出す。1 行目「まだ空です。机の上の物をノッチへ投げてください。」12.5pt 白 85%。2 行目「頼まれごとには返事の下書きを、期限にはリマインダーを用意します。」11.5pt 白 50%。その下に聞く欄。\n\n【状態ごとの見え方】\n- 読んでいる: その行の 2 行目が「読んでいます…」（白 45%）。見出しは元の名前。点や青緑は付けない（青緑の呼吸はノッチの縁だけ）。\n- 片付け: やることの主ボタンか ○ で、行がやることから投げた物へ移る（0.25 秒の easeOut。matchedGeometry は使わない）。知らせの行に「返事をコピーしました。⌘V で貼り付け · 済みにしました」と「取り消す」。\n- 取り消し: 「取り消す」か ⌘Z。知らせの行は「戻しました」になり、行はやることに戻る。\n- 知らせ（鍵・Intelligence）: 1) の 1 本だけ。\n- 聞いた答え: 7) が欄の上に流れ込む。\n- 並び順: やること（急ぐ順）→ 投げた物（pocket.recent の順）→ 過去。\n\n【行の大きさの目安】1 行目 13.5pt と 2 行目 12pt、上下の余白 8 で約 48pt。返事の行は 2 行目が 3 行まで伸びて約 78pt。行どうしの間隔は 4。行ごとの地は付けない。選んだ行にだけ白 8% の面（角丸 10）を敷く。選んだ行の青緑の枠はやめる。",
+ "cardSpec": "【共通の骨格（PocketRow）】HStack(alignment: .top, spacing: 8)。中身は左から [左の印] [見出しと 2 行目の VStack(spacing: 2)] [Spacer(min 8)] [主ボタン 1 つ] [… のメニュー]。内側の余白は横 10・縦 8。\n\n【左の印】\n- やることの行だけ、空の丸を置く。SF Symbol circle、15pt、白 35%、押せる範囲は 20×20、上の余白 1。押すと何も実行せずに済みにする（Destinations.markDone）。アクセシビリティの名は「済みにする」。\n- 投げた物と過去の行には左の印を置かない（T、↗、IMG、PDF の色付きの四角はやめる）。\n\n【1 行目: 見出し】Understanding.title、無ければ Item.title。13.5pt semibold、白、1 行、はみ出しは末尾を … で切る。見出しの前に置いてよいのは次の 2 つだけ（HStack spacing 5）。\n- 片付けた物（doneAt がある）: checkmark、10pt semibold、白 45%。\n- ファイルと画像: 拡張子から引いた Finder のアイコン 14pt（NSWorkspace.shared.icon(for: UTType(filenameExtension:) ?? .data)。ファイルには触らない）。テキストとリンクには付けない。\n\n【2 行目: いちばん要る 1 行】12pt、白 62%。TossCore の Glance.line(for:) が次の順で 1 つだけ選ぶ。\n1. 返事（NextAction.reply）: 下書きそのものを「」で囲む（英語は “ ”）。白 85%、3 行まで、選択できる。左に線や箱は付けない。期限は出さない。\n2. 支払い: 「¥12,000 · 10/24 まで」（金額 · 期限）。\n3. 予定: 「10/21 14:00 · 御社」（日時 · 場所の事実 1 つ。場所が無ければ日時だけ）。\n4. 期限: 「明日まで」「今日 17:00 まで」。\n5. 訳がある: 「訳 · Can we have a meeting next Friday?」（2 行まで）。\n6. 要約がある: 要約の 1 文（1 行）。\n7. どれも無い: 出どころ（Wording.subtitle。リンクはホスト名、例 developer.apple.com。ファイルは「PDF · 2.1 MB」、文は「テキスト · 42 文字」）。\n- 読んでいる間は 1〜7 に関わらず「読んでいます…」（白 45%）。\n- 日付の言葉は、今日・明日・明後日、それ以外は M/d。時刻があれば後ろに HH:mm。期限切れ（NextAction.isOverdue）のときだけ、日付の部分を「期限切れ · 10/14」にし、その部分だけ Color.orange にする。今日は白のまま。\n- 1 行目以外の文は 1 行（返事は 3 行、訳は 2 行）で切る。選んだかどうかで行数を変えない（↑↓ で高さが変わらないように）。\n\n【主ボタン（1 行に 1 つ）】中身は TossCore の NextActions.primary(for:) で決め、行・Enter・ダブルクリック無しの全部で同じ物を使う。\n- やることの行: NextAction.primary（返事をコピー / リマインダー / 予定に入れる）。\n- 訳がある行: translate（文言は「訳をコピー」。押すと訳をコピーする。今の run の動きのまま）。\n- ほか: Destinations.split(...).visible.first（コピー、開く、AirDrop、JPG に、文字をコピー など）。\n- 過去の行: 「戻す」（onBringBack）。\n- 見た目: PillButtonStyle（11pt semibold、横 9・縦 4、カプセル）。選んでいる行だけ accent: true（青緑の地に tossInk の文字）。ほかの行は白 12% の地に白の文字。過去の行は選べないので、常に灰。1 回のクリックでそのまま実行する。\n\n【…（ほかの行き先）】SwiftUI の Menu。ラベルは ellipsis 11pt bold、白 45%、地なし、22×22、.menuStyle(.borderlessButton)、.menuIndicator(.hidden)。同じ中身を行の .contextMenu にも載せる。中身は TossCore の Destinations.menu(for:) が返す 3 群を Divider で区切る。\n- 1 群: split の visible と more を固定の順に並べ、主ボタンの物、翻訳、ピン留め、消すを除いた物（リマインダー、予定に入れる、AirDrop、zip、開く、Finder、コピー、文字をコピー など）。\n- 2 群: 翻訳（テキストとリンクで、訳がまだ無いとき）、ピン留め / ピンを外す、済みにする（やることの行だけ）。\n- 3 群: 消す（role: .destructive、ショートカット表示 ⌘⌫）。\n- 過去の行は … を置かず、右クリックで「戻す」「消す」だけ。\n- 行の下にピルの列を開く形（showMore）はやめる。\n\n【出さないもの】種類のラベル（メモ、依頼、リンク）、「返事が要る」、見出しの下の元の文の 1 行、事実のチップ（FactChip）、下書きの箱と「返事の下書き」の見出し、2 つ目の青緑のボタン、訳の箱と中の「訳をコピー」、ピンの印、要約の独立した段、選んだ行の青緑の枠、過去の行の ×。\n\n【クリックとドラッグ】行のクリックは選ぶだけ（ダブルクリックは使わない）。実行は主ボタンかメニューか Enter。行をドラッグすると今まで通り外へ取り出せる（onDrag はそのまま）。",
+ "notchSpec": "【翼】「T と数」「書類と数」（WingGlyph の 2 つ）をやめる。数字はノッチ全体で 1 つにし、意味は常に「やることの数」だけ。状態によって入れ替えない。\n- 右の翼: NextActions.list(pocket.recent).count が 1 以上のとき、白の数字だけを出す（11pt medium、monospacedDigit、グリフは付けない、地は塗らない）。.contentTransition(.numericText) で数え上げ・数え下げる。0 のときは何も出さない。\n- 左の翼: 仕舞ったウインドウがあれば、そのアプリのアイコン（16pt）を 3 つまで（今の WingTabs）。押すと戻す。右クリックで「戻す」「閉じる」のメニュー。4 つ以上は「+N」の文字ボタンで、押すと全部戻す。ウインドウが無く、ポケットに物があるときは tray.full（11pt、白 62%、数字なし）を出して「中に何かある」ことだけ伝える。\n- 翼が開く条件: 物が 1 つ以上か、ウインドウが 1 つ以上（hasItems = itemCount + tabs.count > 0）。どちらも無ければ実機の幅の黒いまま。\n- 設定の「翼のグリフ」（AppSettings.glyphs）が切なら今まで通り翼を出さない。フルスクリーンでは今まで通り 40% の濃さ。\n\n【弾み】\n- 投げた瞬間は数字を弾ませない（gulp から countBump を外す）。受け取りは今まで通り白の一閃・呑み込み・触覚で伝える。\n- 読み終えて、やることの数が前より増えたときだけ、右の数字が 1.3 倍に弾む（countBump、0.26 秒）。起動時の読み込みでは弾ませない。\n- 片付けや消すでやることの数が 1 以上から 0 になったら、白の一閃（flashHalo）を 1 回だけ出す。\n\n【変えないこと】縁の光の 3 色（白の一閃、読んでいる間の青緑の呼吸、マイクの緑）と、下の縁からにじむ描き方。ドラッグ中に的が薄く光ること。0.4 秒止まると開く扇とその中身（翻訳も残す）。住人ノム（放置したときだけ出る、設定で消せる）。ホバーでは何も起きない。ノッチが無い Mac のピル。メニューバーのアイコン。",
+ "interactionSpec": "【開く】ノッチのクリック、⌃⌥Space、二本指で下へ引く、叩く（今のまま）。ホバーでは開かない。\n- 開いたときに選ぶ行: 前に開いた時刻（PocketModel.lastOpenedAt）より後に投げた物があれば、その中で一番新しい物。無ければやることの先頭。それも無ければ並びの先頭。開くたびに lastOpenedAt を今にする。\n- その行へスクロールする（scrollTo(selectedID, anchor: .center)。先頭なら上で止まる）。\n- 聞く欄にはフォーカスを置かない。パネルを出した直後に DispatchQueue.main.async で pocketPanel.makeFirstResponder(nil) を呼ぶ（今は欄にキャレットがあり、↑↓ Enter ⌫ が欄に取られている）。\n\n【閉じる】Esc、もう一度ノッチを押すか ⌃⌥Space、外をクリック（CardPanel.resignKey）、二本指で上へ払う。× は置かない。送る系の行き先（コピー、AirDrop、Finder、開く、リマインダー、予定に入れる、文字をコピー）は今まで通り結果を 0.7 秒見せて閉じる。返事をコピーでは閉じない。\n\n【片付ける】\n- やることの主ボタン（返事をコピー、リマインダー、予定に入れる）が成功したら、Item.doneAt を入れて済みにする（Coordinator.run がすでに行う）。行は投げた物へ移り、見出しの前に ✓ が付く。知らせの行に「〈行き先の結果〉 · 済みにしました」と「取り消す」を 10 秒出す。\n- 左の ○ か、メニューの「済みにする」で、何もせずに済みにする（markDone）。知らせの行は「済みにしました」と「取り消す」。\n- 片付けたあとの選択は、残ったやることの先頭。やることが無くなったら片付けた行のまま。\n- ノッチの数は 1 減って数え下がる。0 になったら白の一閃を 1 回。\n\n【取り消す】直前の「消す」か「済み」を 10 秒以内なら戻す（今の Undoable .removed と .done）。手段は知らせの行の「取り消す」と ⌘Z の 2 つ。戻したら知らせは「戻しました」。\n\n【キーボード】欄にフォーカスが無いとき（CardPanel.onKey で受ける）:\n- ↑ ↓: やること → 投げた物の順に平らに並べた order の中で選ぶ。青緑の主ボタンが選んだ行に移る。過去の行は選ばない。\n- Enter / テンキーの Enter: 選んだ行の主ボタン（NextActions.primary(for:)）。\n- ⌫ / Delete / ⌘⌫: 選んだ行を消す（同じキーはどの段でも「消す」。段で意味を変えない）。\n- ⌘Z: 取り消す。\n- Tab: 聞く欄にフォーカスを移す。\n- ⌘,: 設定を開く（openSettings）。\n- Esc: 答えがあれば答えを消す。無ければ閉じる。\n- 文字のキーを打っても欄には移さない（日本語入力の取りこぼしを避ける。聞くときは欄をクリックするか Tab）。\n欄にフォーカスがあるとき:\n- Enter: 聞く。質問は欄に残す（今のように空にしない）。\n- Esc（TextField.onExitCommand）: 欄に文字か答えがあれば両方消す。どちらも無ければフォーカスを外す。\n- ↑↓ Enter ⌫ ⌘Z は欄の文字の操作だけ。\n\n【聞く】欄で Enter。答えは欄のすぐ上に流れ込む（今の Asker と onAsk のまま）。答えの「コピー」で答えをコピーし、知らせの行に「答えをコピーしました」。読めない Mac や試用切れでは、今まで通り知らせの行で理由を出す（欄は消さない）。\n\n【投げた直後】閉じていればポケットは開かない（最初の 1 回だけ今まで通り 0.65 秒後に開く）。白の一閃・呑み込み・触覚は今のまま。開いていれば、新しい行が該当する段に入り、選択とスクロールがその行へ移る。読み終えてやることになったら、その行がやることの段へ移り、ノッチの数が弾む。\n\n【翻訳】メニューの「翻訳」。訳ができると、その行の 2 行目が「訳 · …」に変わり、主ボタンが「訳をコピー」になる。訳の箱は作らない。TranslationRunner はポケットの根の .background に置いて、常に載せておく。\n\n【ピン留め】メニューの「ピン留め / ピンを外す」。印は出さない。過去に沈まないことだけが効き目。\n\n【メニューを開いたとき】Menu や右クリックのメニューを開いてもポケットが閉じないようにする。CardPanel が NSMenu.didBeginTrackingNotification / didEndTrackingNotification を見て、メニューを開いている間は resignKey で閉じない。",
+ "placementOfExistingFeatures": "- 聞く: ポケットの一番下の欄（常に出す）。答えは欄のすぐ上。最上段には置かない。\n- 仕舞ったウインドウ: ポケットの中には出さない。ノッチの左の翼のアイコンだけにする。クリックで戻す、右クリックで「戻す」「閉じる」、4 つ以上の「+N」を押すと全部戻す。⌃⌥⇧Space で最後に仕舞った物を戻す（今のまま）。終了時に全部戻す（今のまま）。\n- 過去: リストの最後の「過去 N 件 ›」を押すと、その場で下に開く。過去の行のボタンは灰の「戻す」1 つ。右クリックで「戻す」「消す」。\n- 翻訳: 行の … と右クリックの 2 群目。訳ができたら 2 行目と主ボタン「訳をコピー」に出る。扇の翻訳も残す。\n- ピン留め: … と右クリックの 2 群目（「ピン留め / ピンを外す」）。行に印は出さない。\n- 文字をコピー: 画像とファイルで文字が取れたとき。split の規則で主ボタンになることがあり、そうでなければ … の 1 群目。\n- AirDrop、JPG に、リサイズ、zip、Finder、開く、コピー: 主ボタン 1 つと、残りは … の 1 群目（固定の順）。\n- リマインダー、予定に入れる: やることなら主ボタン。期限があって主ボタンでなければ … の 1 群目。\n- 済みにする: やることの行の左の ○ と、… の 2 群目。\n- 消す: ⌫ / ⌘⌫、… と右クリックの 3 群目。\n- 取り消す: 知らせの行の「取り消す」と ⌘Z。\n- 期限: やることの行の 2 行目（期限の帯は無くす）。\n- 設定: メニューバーのアイコンの「設定…」、ポケットの中で ⌘,、知らせの行の「設定を開く」。歯車はポケットに置かない。\n- 閉じる: Esc、ノッチ、⌃⌥Space、外のクリック、二本指で上へ。\n- 扇: 今のまま（中身も変えない）。\n- ノム、縁の光 3 色、マイクの緑、メニューバーのアイコン、初回の案内（FirstRunView）: 今のまま。",
+ "removals": [
+  "ポケットの見出しの帯: 英字等幅の「POCKET 6」、「過去 N」のピル、歯車、×",
+  "ポケットの足の帯: 等幅で青緑のトースト、「元に戻す ⌘Z」のピル、「全部戻す」、「Esc で閉じる」（知らせの行が必要なときだけ出る形に置き換える）",
+  "行の左の色付きの四角のグリフ（T、↗、IMG、PDF）と、各段の 38pt の字下げ",
+  "種類のラベル（メモ、依頼、リンク）と「返事が要る」",
+  "見出しの下の元の文の 1 行（subtitle の「元の名前 · テキスト · N 文字」）",
+  "事実のチップ（FactChip）。事実は支払いと予定の 2 行目の文に溶かす。聞くときの文脈には今まで通り使う",
+  "返事の下書きの入れ子の箱、見出し「返事の下書き」、箱の中の 2 つ目の青緑「返事をコピー」",
+  "要約の独立した段（2 行目の候補の 1 つにする）",
+  "訳の箱とその中の「訳をコピー」（2 行目と主ボタンにまとめる）",
+  "期限の帯 UpcomingStrip と Wording.upcoming（やることの段が代わる。TossCore の Upcoming は触らない）",
+  "「…」で行の下に開くピルの列（showMore）。ネイティブの Menu と contextMenu に置き換える",
+  "ポケットの中の仕舞ったウインドウの行（戻す、×）と PocketModel.windows / onRestoreWindow / onCloseWindow / onRestoreAll",
+  "答えのカードの質問の行、×、青緑の地と枠",
+  "選んだ行の青緑の枠と、行ごとの箱の地（白 6%）",
+  "過去の行の × と「棚に戻す」の文言（「戻す」にする）",
+  "ピン留めした行のピンの印",
+  "ノッチの翼の「T と数」「書類と数」（WingGlyph）。数字はやることの数 1 つにする",
+  "投げた瞬間の数字の弾み（gulp の countBump）",
+  "知らせ（鍵・Intelligence）の青緑の地と青緑のボタン",
+  "聞く欄の sparkle の青緑（白 62% にする）"
+ ],
+ "copy": [
+  {
+   "ja": "やること",
+   "en": "To do"
+  },
+  {
+   "ja": "投げた物",
+   "en": "Tossed"
+  },
+  {
+   "ja": "過去 %lld 件",
+   "en": "%lld older"
+  },
+  {
+   "ja": "過去を閉じる",
+   "en": "Hide older"
+  },
+  {
+   "ja": "戻す",
+   "en": "Restore"
+  },
+  {
+   "ja": "閉じる",
+   "en": "Close"
+  },
+  {
+   "ja": "済みにする",
+   "en": "Mark done"
+  },
+  {
+   "ja": "済みにしました",
+   "en": "Marked done"
+  },
+  {
+   "ja": "%@ · 済みにしました",
+   "en": "%@ · Marked done"
+  },
+  {
+   "ja": "取り消す",
+   "en": "Undo"
+  },
+  {
+   "ja": "戻しました",
+   "en": "Undone"
+  },
+  {
+   "ja": "読んでいます…",
+   "en": "Reading…"
+  },
+  {
+   "ja": "「%@」",
+   "en": "“%@”"
+  },
+  {
+   "ja": "訳 · %@",
+   "en": "Translation · %@"
+  },
+  {
+   "ja": "%@ まで",
+   "en": "Due %@"
+  },
+  {
+   "ja": "期限切れ · %@",
+   "en": "Overdue · %@"
+  },
+  {
+   "ja": "今日",
+   "en": "Today"
+  },
+  {
+   "ja": "明日",
+   "en": "Tomorrow"
+  },
+  {
+   "ja": "明後日",
+   "en": "In 2 days"
+  },
+  {
+   "ja": "ポケットに聞く（例: 合計はいくら？）",
+   "en": "Ask your pocket (e.g. What's the total?)"
+  },
+  {
+   "ja": "まだ空です。机の上の物をノッチへ投げてください。",
+   "en": "Nothing here yet. Toss something from your desk onto the notch."
+  },
+  {
+   "ja": "頼まれごとには返事の下書きを、期限にはリマインダーを用意します。",
+   "en": "Requests get a reply draft. Deadlines get a reminder."
+  },
+  {
+   "ja": "返事をコピー",
+   "en": "Copy Reply"
+  },
+  {
+   "ja": "リマインダー",
+   "en": "Remind Me"
+  },
+  {
+   "ja": "予定に入れる",
+   "en": "Add Event"
+  },
+  {
+   "ja": "訳をコピー",
+   "en": "Copy Translation"
+  },
+  {
+   "ja": "ほかの行き先",
+   "en": "More Actions"
+  },
+  {
+   "ja": "答えをコピーしました",
+   "en": "Answer copied"
+  },
+  {
+   "ja": "返事をコピーしました。⌘V で貼り付け",
+   "en": "Reply copied. Paste with ⌘V"
+  },
+  {
+   "ja": "%@ を戻す",
+   "en": "Restore %@"
+  },
+  {
+   "ja": "%@ のウインドウを閉じる",
+   "en": "Close %@ window"
+  }
+ ],
+ "changesByFile": [
+  {
+   "file": "Packages/TossCore/Sources/TossCore/NextActions.swift",
+   "change": "(1) NextAction に public func isOverdue(now: Date = Date(), calendar: Calendar = .current) -> Bool を足す（list の bucket 0 と同じ判定: timed なら due < now、そうでなければ due < 今日の始まり）。(2) public static func primary(for item: Item, now: Date = Date()) -> Destination を足す: action(for:)?.primary、無ければ item.translated != nil なら Destinations.translate、無ければ Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination, hasText: item.extractedText != nil, hasDue: item.understanding?.dueDate != nil).visible.first ?? Destinations.copy。(3) 2 行目を選ぶ public enum Glance { case draft(String), pay(amount: String, due: Date, timed: Bool), event(due: Date, timed: Bool, place: String?), due(Date, timed: Bool), translation(String), summary(String), source } と public static func line(for item: Item, now: Date = Date()) -> Glance を足す。優先順: reply → pay → event → due → translated → summary（空でない）→ source。場所は facts のうちラベルが 場所/会場/住所/Location/Place を含む最初の値で、この一覧を public static let placeLabels として置く。"
+  },
+  {
+   "file": "Packages/TossCore/Sources/TossCore/Destination.swift",
+   "change": "public static func menu(for item: Item, primary: Destination, isAction: Bool) -> [[Destination]] を足す。1 群 = split(...) の visible + more を順のまま並べ、primary・translate・pin・remove を除いた物。2 群 = translate（kind が text か url で translated == nil のとき）、pin、markDone（isAction のとき）。3 群 = remove。空の群は返さない。"
+  },
+  {
+   "file": "Packages/TossCore/Tests/TossCoreTests/NextActionsTests.swift",
+   "change": "primary(for:) のテスト（依頼で下書きあり → copyReply。期限付きの依頼でも reminder にならない。訳あり → translate。行動なしの画像 → split の先頭）、isOverdue のテスト（時刻あり・なし）、Glance.line のテスト（返事 → draft、支払い → pay と金額、予定 → event と場所、訳 → translation、要約 → summary、何も無い → source）を足す。"
+  },
+  {
+   "file": "Packages/TossCore/Tests/TossCoreTests/DestinationsTests.swift",
+   "change": "menu(for:primary:isAction:) のテストを足す（主ボタンが 1 群に入らない、消すは最後の群だけ、済みにするはやることのときだけ、訳があれば翻訳が出ない）。"
+  },
+  {
+   "file": "Toss/Pocket/PocketModel.swift",
+   "change": "windows / onRestoreWindow / onCloseWindow / onRestoreAll / expanded を消す。足す: var actions: [NextAction] { NextActions.list(items) }、var rest: [Item]（actions に無い items を順のまま）、var order: [Item] { actions.map(\\.item) + rest }、var lastOpenedAt: Date?、var question = \"\"（PocketView の @State から移す）、var askFocused = false、var settingsRequest = false。func prepareForOpen(): 最初の選択（lastOpenedAt より後の createdAt で一番新しい物 → actions.first → order.first）を selectedID と scrollTarget に入れ、lastOpenedAt = Date()。moveSelection と removeSelection を order で動かす。activateSelection は press(NextActions.primary(for: item), on: item)（今の split.visible.first とのずれを直す）。func escape() -> Bool: answer があれば消して true、無ければ false。toast に didSet を付け、undoTitle が nil なら 4 秒後に消す Task を張る（新しい toast で取り消す）。undoTitle が nil になったときも toast を消す。"
+  },
+  {
+   "file": "Toss/Pocket/PocketView.swift",
+   "change": "PocketView: header・footer・windowsSection・UpcomingStrip を消す。並びは pocketSpec の 1)〜9)（知らせ 1 本 → ScrollView[やること小見出し → 行 → 投げた物小見出し → 行 → 過去 N 件] → 答え → 聞く欄 → 知らせの行）。空のときの 2 行の文。TranslationRunner は根の .background に移す。@Environment(\\.openSettings) を持ち、model.settingsRequest の onChange で開いて NSApp.activate する。聞く欄: TextField(text: $model.question)、@FocusState を model.askFocused と同期、onSubmit で onAsk（欄は空にしない）、onExitCommand で pocketSpec の Esc の規則。sparkle は白 62%。AnswerCard: 質問の行と × と青緑の地・枠を消し、白 6% の地、8 行まで、右上に文字の「コピー」。PocketRow を cardSpec のとおりに書き直す（左の ○ はやることだけ、見出し 1 行と Finder のアイコン・✓、2 行目は Glance を Wording で文にして日付だけ期限切れでオレンジ、主ボタンは NextActions.primary で選んだ行だけ accent、… は Menu と同じ中身の contextMenu、ピルの列・グリフ・FactChip・下書きの箱・訳の箱・ピンの印を消す）。行の地は選んだときだけ白 8%、青緑の枠は消す。FactChip と UpcomingStrip の struct を消す。知らせ（鍵・Intelligence）は 1 本だけにし、地を白 6%、ボタンを灰（accent: false）にする。"
+  },
+  {
+   "file": "Toss/Pocket/CardPanel.swift",
+   "change": "var onEscape: (() -> Bool)? を足し、cancelOperation で onEscape が true を返したら閉じない。NSMenu.didBeginTrackingNotification / didEndTrackingNotification を init で購読して menuTracking フラグを持ち、resignKey では isShown && !menuTracking のときだけ onClose を呼ぶ。"
+  },
+  {
+   "file": "Toss/App/Coordinator.swift",
+   "change": "(1) updateWings(_:bump:) を書き直す: itemCount = recent.count、todo = NextActions.list(recent).count。todo が前より多く bump が true なら notchModel.bumpCount()。前が 1 以上で今 0 なら notchModel.flashHalo()。reload からは bump: false。(2) pocket.onKey に Tab(48) → pocketModel.askFocused = true、⌘,(43 + command) → pocketModel.settingsRequest = true、⌘⌫ も removeSelection を足す。pocket.onEscape = { pocketModel.escape() } を足す。(3) openPocket で pocketPanel.show() の前に pocketModel.prepareForOpen()、後に DispatchQueue.main.async { pocketPanel.makeFirstResponder(nil) }。(4) run の .done で doneAt を入れたとき、知らせを String(localized: \"\\(outcome.message) · 済みにしました\")（markDone のときは「済みにしました」だけ）にし、選択を pocketModel.actions.first?.id にする。0.7 秒後に閉じる判定は、その組み立てた文と比べる。(5) undoRemove の「元に戻しました」を「戻しました」に、onBringBack の「棚に戻しました」を「戻しました」に。(6) receive で、ポケットが開いていれば show のあと selectedID と scrollTarget を stored.last?.id にする。(7) pocketModel.onRestoreWindow / onCloseWindow / onRestoreAll の配線と stashChanged の pocketModel.windows を消し、notchModel.onCloseTab = { stash.close(id:) }、notchModel.onRestoreAllTabs = { stash.restoreAll() } を配線する。stashChanged の fitPocket も不要なら消す。"
+  },
+  {
+   "file": "Toss/Notch/NotchModel.swift",
+   "change": "textCount / fileCount を消し、var itemCount = 0 と var todoCount = 0 を足す。hasItems = itemCount + tabs.count > 0。gulp() から countBump の 3 行を消し、func bumpCount() { countBump = true; 0.26 秒後に false } を足す。var onCloseTab: ((CGWindowID) -> Void)? と var onRestoreAllTabs: (() -> Void)? を足す。"
+  },
+  {
+   "file": "Toss/Notch/NotchView.swift",
+   "change": "wings を書き直す: 左は tabs があれば WingTabs、無くて itemCount > 0 なら tray.full（11pt、白 62%）。右は todoCount > 0 のとき WingCount（Text 11pt medium monospacedDigit 白、numericText、countBump で 1.3 倍）。WingGlyph を消して WingCount に置き換える。WingTabs の各アイコンに .contextMenu { 戻す / 閉じる } を付け、「+N」を Button にして onRestoreAllTabs を呼ぶ。"
+  },
+  {
+   "file": "Toss/App/Wording.swift",
+   "change": "upcoming(_:) を消す。足す: static func day(_ date: Date, timed: Bool, now: Date = Date()) -> String（今日 / 明日 / 明後日 / M/d に、時刻があれば HH:mm）、static func glance(_ g: Glance, overdue: Bool) -> (date: String?, rest: String)（日付部分とそれ以外を分けて返し、ビューが日付だけオレンジにできるようにする。期限は「%@ まで」、期限切れは「期限切れ · M/d」、返事は「「%@」」、訳は「訳 · %@」）。subtitle の .url はホスト名（URL(string: item.text ?? item.title)?.host() ?? \"URL\"）を返す。"
+  },
+  {
+   "file": "Toss/Pocket/DestinationRunner.swift",
+   "change": "予定に入れるの場所のラベル一覧を NextActions.placeLabels に置き換える（一覧を 1 か所にする）。ほかは変えない。"
+  },
+  {
+   "file": "Toss/Resources/Localizable.xcstrings",
+   "change": "copy の新しい文言を足し、英訳を入れる（xcodebuild -exportLocalizations / -importLocalizations）。返事をコピー / リマインダー / 予定に入れる の英語は短い形（Copy Reply / Remind Me / Add Event）にする。使わなくなった「POCKET」「Esc で閉じる」「元に戻す ⌘Z」「返事の下書き」「棚に戻す」「過去 · 30 日で消える」「答えを閉じる」「ポケットを閉じる」は消す。"
+  },
+  {
+   "file": "TossTests/PocketSnapshotTests.swift",
+   "change": "UpcomingStrip の参照を消す。testRows / testRowsEnglish を、やること 3 種（返事・支払い・予定）+ 投げた物 2 行（PDF と リンク）+ 1 行目を選んだ状態で組み直す。期限切れの行を 1 つ入れる。make snapshot で build/shots の絵を撮り直す。"
+  },
+  {
+   "file": "CLAUDE.md",
+   "change": "「行の UI」の段落を新しい形（やること / 投げた物の 2 段、1 物 2 行 1 ボタン、青緑は選んだ行の主ボタンだけ、… はネイティブのメニュー、翼はやることの数 1 つ）に書き換え、期限の帯の記述を消す。"
+  }
+ ],
+ "acceptanceChecks": [
+  "依頼 1 件・支払い 1 件・メモ 1 件・PDF 1 件・リンク 1 件を入れてポケットを開いたスクリーンショットで、画面の中の青緑の塗りがちょうど 1 つ（選んだ行の主ボタン）しかない。知らせ、聞く欄の sparkle、答え、下書きにも青緑が無い",
+  "同じ画面の最上段が「やること 2」で、その下に「伊藤さんからの打診」（2 行目は「はい、来週の火曜 14 時に…」の下書き）と支払いの行（2 行目「¥12,000 · 10/24 まで」）が並び、その下に「投げた物 3」がある",
+  "どの行にも T / ↗ / IMG の四角、メモ・依頼のラベル、事実のチップ、元の文の 1 行、下書きの箱、ピンの印が無い。PDF の行の見出しの前にだけ Finder の PDF のアイコンがある",
+  "POCKET の文字、歯車、×、「Esc で閉じる」、「元に戻す ⌘Z」がポケットのどこにも無い",
+  "開いた直後に聞く欄にキャレットが無く、↓ を押すと選択（白 8% の面と青緑のボタン）が次の行へ移る。↑↓ を押してもパネルの高さが変わらない",
+  "依頼の行で Enter を押すと下書きがクリップボードに入り、行が「投げた物」へ移って ✓ が付き、下に「返事をコピーしました。⌘V で貼り付け · 済みにしました」と「取り消す」が出る。「取り消す」か ⌘Z で行がやることに戻る",
+  "依頼の行に「リマインダー」の青緑のボタンが無く、リマインダーは … のメニューの中にある",
+  "… を押すとネイティブのメニューが開き、ポケットは閉じない。行の右クリックでも同じ並びのメニューが出る。行の下にピルの列は開かない",
+  "期限が過ぎた物の行では、2 行目の「期限切れ · 10/14」の部分だけがオレンジで、今日が期限の物は白のまま",
+  "ノッチの右の翼に白い数字が 1 つだけあり、やることの数と一致する。T のグリフと書類のグリフは無い。メモを 1 つ投げただけでは数字が増えず、依頼を投げて読み終わったときに数字が +1 で弾む",
+  "やることを全部片付けると右の数字が消え、白の一閃が 1 回出る。物が残っていれば左の翼に tray の記号が見える",
+  "ウインドウを仕舞うと左の翼にアプリのアイコンが出て、ポケットの中には出ない。アイコンの右クリックで「戻す」「閉じる」が出る",
+  "Tab で聞く欄にフォーカスが移り、Enter で答えが欄のすぐ上に出る。欄で Esc を押すと質問と答えが消え、もう一度 Esc でフォーカスが外れ、さらに Esc でポケットが閉じる",
+  "日本語入力がオンのまま、欄の外で文字を打っても欄に文字が入らず、ローマ字が漏れない",
+  "ポケットで ⌘, を押すと設定が開く",
+  "英語（-testLanguage en）の行の絵で、見出しと「Copy Reply」がぶつからず、見出しが 1 行で … で切れている",
+  "swift test が通り、Glance.line、NextActions.primary、Destinations.menu、isOverdue のテストが入っている",
+  "縁の光（白の一閃、読んでいる間の青緑、マイクの緑）、扇、ノム、メニューバーのアイコン、ホバーで何も起きないことが今と同じ"
+ ]
+}

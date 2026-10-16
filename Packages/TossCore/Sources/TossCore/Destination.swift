@@ -69,6 +69,24 @@ public enum Destinations {
         return (Array(list.prefix(visibleLimit)), Array(list.dropFirst(visibleLimit)))
     }
 
+    /// 行の「…」と右クリックのメニュー。3 群を返し、アプリが区切り線を挟む。空の群は返さない。
+    /// 1 群: 固定の順の行き先から、主ボタン・翻訳・ピン留め・消すを除いた物。
+    /// 2 群: 翻訳（テキストとリンクで、主ボタンが訳でないとき）、ピン留め、済みにする（やることのときだけ）。
+    /// 3 群: 消す。
+    public static func menu(for item: Item, primary: Destination, isAction: Bool) -> [[Destination]] {
+        let split = split(for: item.kind, suggested: item.understanding?.suggestedDestination,
+                          hasText: item.extractedText != nil,
+                          hasDue: item.doneAt == nil && item.understanding?.dueDate != nil)
+        let skip: Set<String> = [primary.id, translate.id, pin.id, remove.id]
+        var seen = Set<String>()
+        let first = (split.visible + split.more).filter { !skip.contains($0.id) && seen.insert($0.id).inserted }
+        var second: [Destination] = []
+        if item.kind == .text || item.kind == .url, primary != translate { second.append(translate) }
+        second.append(pin)
+        if isAction { second.append(markDone) }
+        return [first, second, [remove]].filter { !$0.isEmpty }
+    }
+
     public static func destination(id: String) -> Destination? {
         all.first { $0.id == id }
     }

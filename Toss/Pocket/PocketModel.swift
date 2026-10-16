@@ -1,7 +1,7 @@
 import SwiftUI
 import TossCore
 
-/// ポケットの表示用の状態。
+/// ポケットの表示用の状態。並びは「やること」（急ぐ順）→「投げた物」（新しい順）→ 過去。
 @MainActor
 @Observable
 final class PocketModel {
@@ -19,63 +19,131 @@ final class PocketModel {
     var onTranslated: ((UUID, String) -> Void)?
 
     static let width: CGFloat = 470
-    static let maxHeight: CGFloat = 480
+    static let maxHeight: CGFloat = 560
     var pastItems: [Item] = []
-    /// 仕舞ったウインドウ
-    var windows: [WindowStash.Entry] = []
-    var onRestoreWindow: ((CGWindowID) -> Void)?
-    var onCloseWindow: ((CGWindowID) -> Void)?
-    var onRestoreAll: (() -> Void)?
     var pastCount: Int { pastItems.count }
     /// 過去を開いているか
     var showPast = false
     var onBringBack: ((UUID) -> Void)?
-    var toast: String?
-    /// 直前に消した物の見出し。あれば下に「元に戻す」を出す（10 秒）
-    var undoTitle: String?
+
+    /// 下の知らせの行。取り消しが無ければ 4 秒、あれば 10 秒で消える。
+    var toast: String? {
+        didSet {
+            toastUndoable = false
+            expireToast(after: .seconds(4))
+        }
+    }
+    /// 知らせの行に「取り消す」を出しているか（直前の「消す」か「済み」）
+    private(set) var toastUndoable = false
     var onUndo: (() -> Void)?
+    private var toastExpiry: Task<Void, Never>?
+
+    /// 今の知らせに「取り消す」を付けて、10 秒出す。
+    func offerUndo() {
+        toastUndoable = true
+        expireToast(after: .seconds(10))
+    }
+
+    private func expireToast(after delay: Duration) {
+        toastExpiry?.cancel()
+        guard toast != nil else { return }
+        toastExpiry = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self?.toast = nil
+        }
+    }
+
     /// 試用の知らせ（残り 3 日以下、または終わった）。nil なら出さない
     var licenseNotice: String?
     /// 読めないときの知らせ（Apple Intelligence がオフ、準備中、非対応）。読めるなら nil
     var intelligence: Intelligence.Status = .available
-    /// いま読んでいる項目（行に「読んでいます」を出す）
+    /// いま読んでいる項目（行に「読んでいます…」を出す）
     var thinkingIDs: Set<UUID> = []
     /// 「ポケットに聞く」の答え
     struct Answer: Equatable { var question: String; var text: String; var done: Bool }
     var answer: Answer?
     var onAsk: ((String) -> Void)?
+    /// 聞く欄の文。聞いたあとも残す
+    var question = ""
+    /// 聞く欄にフォーカスがあるか（ビューの FocusState と同期する）
+    var askFocused = false
+    /// ⌘, で設定を開く合図（ビューが openSettings を呼ぶ）
+    var settingsRequest = false
     /// ↑↓ で選んでいる行
     var selectedID: UUID?
-    /// その行までスクロールする（期限の帯から）
+    /// その行までスクロールする
     var scrollTarget: UUID?
+    /// 前にポケットを開いた時刻。これより後に投げた物があれば、開いたときにそれを選ぶ
+    var lastOpenedAt: Date?
+    var onAction: ((Item, Destination) -> Void)?
 
-    /// キー操作。↑↓ で選ぶ、Enter で既定の行き先、⌫ で消す。
+    /// やること（急ぐ順）
+    var actions: [NextAction] { NextActions.list(items) }
+    /// やること以外（片付けた物も入る）。ポケットの順のまま
+    var rest: [Item] {
+        let ids = Set(actions.map(\.id))
+        return items.filter { !ids.contains($0.id) }
+    }
+    /// ↑↓ で動く順。やること → 投げた物。過去は選ばない
+    var order: [Item] { actions.map(\.item) + rest }
+
+    /// 開く直前に呼ぶ。前に開いたあとに投げた物があれば一番新しい物、無ければやることの先頭、それも無ければ並びの先頭を選ぶ。
+    func prepareForOpen(now: Date = Date()) {
+        let order = order
+        let fresh = lastOpenedAt.flatMap { last in items.filter { $0.createdAt > last }.max { $0.createdAt < $1.createdAt } }
+        let target = fresh?.id ?? order.first?.id
+        selectedID = target
+        scrollTarget = target
+        lastOpenedAt = now
+    }
+
+    /// キー操作。↑↓ で選ぶ、Enter で主ボタン、⌫ で消す。
     func moveSelection(_ delta: Int) {
-        guard !items.isEmpty else { return }
-        let index = items.firstIndex { $0.id == selectedID } ?? -1
-        let next = min(max(index + delta, 0), items.count - 1)
-        selectedID = items[next].id
+        let order = order
+        guard !order.isEmpty else { return }
+        let index = order.firstIndex { $0.id == selectedID } ?? (delta > 0 ? -1 : order.count)
+        let next = min(max(index + delta, 0), order.count - 1)
+        selectedID = order[next].id
+        scrollTarget = order[next].id
     }
 
     func activateSelection() {
-        guard let item = items.first(where: { $0.id == selectedID }) else { return }
-        let split = Destinations.split(for: item.kind, suggested: item.understanding?.suggestedDestination, hasText: item.extractedText != nil, hasDue: item.understanding?.dueDate != nil)
-        if let first = split.visible.first { press(first, on: item) }
+        guard let item = order.first(where: { $0.id == selectedID }) else { return }
+        press(NextActions.primary(for: item), on: item)
     }
 
     func removeSelection() {
-        guard let item = items.first(where: { $0.id == selectedID }) else { return }
-        let index = items.firstIndex { $0.id == item.id } ?? 0
-        selectedID = items.count > 1 ? items[min(index + 1, items.count - 1) == index ? max(index - 1, 0) : index + 1].id : nil
+        let order = order
+        guard let index = order.firstIndex(where: { $0.id == selectedID }) else { return }
+        let item = order[index]
+        let neighbor = index + 1 < order.count ? order[index + 1] : (index > 0 ? order[index - 1] : nil)
+        selectedID = neighbor?.id
         press(Destinations.remove, on: item)
     }
-    var expanded: Set<UUID> = []
-    var onAction: ((Item, Destination) -> Void)?
+
+    /// Esc。答えがあれば消して true（閉じない）。無ければ false（閉じる）。
+    func escape() -> Bool {
+        guard answer != nil else { return false }
+        answer = nil
+        return true
+    }
+
+    /// 聞く欄での Esc。文か答えがあれば両方消す。どちらも無ければフォーカスを外す。
+    func escapeField() {
+        if !question.isEmpty || answer != nil {
+            question = ""
+            answer = nil
+        } else {
+            askFocused = false
+        }
+    }
 
     func apply(_ pocket: Pocket) {
         items = pocket.recent
         pastItems = pocket.past
         if pastItems.isEmpty { showPast = false }
+        if let id = selectedID, !items.contains(where: { $0.id == id }) { selectedID = nil }
     }
 
     func press(_ destination: Destination, on item: Item) {

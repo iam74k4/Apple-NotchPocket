@@ -14,8 +14,10 @@ final class NotchModel {
     var menuBarHidden = false
     var wingWidth: CGFloat { tabs.isEmpty ? NotchGeometry.wingWidth : NotchGeometry.wideWingWidth }
 
-    var textCount = 0
-    var fileCount = 0
+    /// ポケットに入っている物の数（左の翼の tray を出すかどうかだけに使う）
+    var itemCount = 0
+    /// 「やること」の数。右の翼に出す数字はこれだけ
+    var todoCount = 0
     var showGlyphs = true
     /// 仕舞ったウインドウのタブ（左の翼）。新しい物が先頭。
     struct Tab: Identifiable, Equatable {
@@ -26,6 +28,8 @@ final class NotchModel {
     }
     var tabs: [Tab] = []
     var onRestoreTab: ((CGWindowID) -> Void)?
+    var onCloseTab: ((CGWindowID) -> Void)?
+    var onRestoreAllTabs: (() -> Void)?
 
     /// 机のどこかでドラッグが始まっている（ドラッグ用ペーストボードの changeCount で検知）
     var dragging = false
@@ -40,7 +44,7 @@ final class NotchModel {
     var gulpScale = CGSize(width: 1, height: 1)
     /// クリックで押し込んでいる間
     var pressed = false
-    /// 数字が弾む合図
+    /// 数字が弾む合図（読み終えて「やること」が増えたときだけ）
     var countBump = false
 
     var residentVisible = false
@@ -77,7 +81,16 @@ final class NotchModel {
         return .none
     }
 
-    var hasItems: Bool { textCount + fileCount + tabs.count > 0 }
+    var hasItems: Bool { itemCount + tabs.count > 0 }
+
+    /// 右の数字を 1 回弾ませる
+    func bumpCount() {
+        countBump = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(260))
+            countBump = false
+        }
+    }
 
     /// 一度だけ呑み込む。きゅっと縮んで、ぷくっと膨らんで、揺れて戻る。
     func gulp() {
@@ -88,10 +101,7 @@ final class NotchModel {
             withAnimation(.spring(duration: 0.22, bounce: 0.55)) { gulpScale = CGSize(width: 1.08, height: 1.12) }
             try? await Task.sleep(for: .milliseconds(170))
             withAnimation(.spring(duration: 0.4, bounce: 0.45)) { gulpScale = CGSize(width: 1, height: 1) }
-            countBump = true
-            try? await Task.sleep(for: .milliseconds(260))
-            countBump = false
-            try? await Task.sleep(for: .milliseconds(300))
+            try? await Task.sleep(for: .milliseconds(560))
             residentMood = thinking > 0 ? .think : restingMood
         }
     }

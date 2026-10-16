@@ -72,9 +72,8 @@ final class Coordinator {
         tossHotKey = HotKey(keyCode: HotKey.t, modifiers: HotKey.controlOption, id: 4) { [weak self] in self?.tossClipboard() }
         stash.onChange = { [weak self] in self?.stashChanged() }
         notchModel.onRestoreTab = { [weak self] id in self?.stash.restore(id: id) }
-        pocketModel.onRestoreWindow = { [weak self] id in self?.stash.restore(id: id) }
-        pocketModel.onCloseWindow = { [weak self] id in self?.stash.close(id: id) }
-        pocketModel.onRestoreAll = { [weak self] in self?.stash.restoreAll() }
+        notchModel.onCloseTab = { [weak self] id in self?.stash.close(id: id) }
+        notchModel.onRestoreAllTabs = { [weak self] in self?.stash.restoreAll() }
         pocketModel.onAction = { [weak self] item, destination in self?.run(destination, on: item) }
         pocketModel.onClose = { [weak self] in self?.closePocket() }
         pocketModel.onAsk = { [weak self] question in self?.ask(question) }
@@ -83,10 +82,9 @@ final class Coordinator {
             guard let self else { return }
             Task {
                 let pocket = await store.bringBack(id: id)
-                show(pocket)
+                withAnimationIfVisible { self.show(pocket); self.select(id) }
                 fitPocket(animated: true)
-                updateWings(pocket)
-                pocketModel.toast = String(localized: "棚に戻しました")
+                pocketModel.toast = String(localized: "戻しました")
             }
         }
         pocketModel.onTranslated = { [weak self] id, text in
@@ -268,17 +266,15 @@ final class Coordinator {
             pocket.onVisibilityChange = { [weak self] shown in self?.pocketModel.visible = shown }
             pocket.host(PocketView(model: pocketModel))
             pocket.onClose = { [weak self] in self?.closePocket() }
-            pocket.onKey = { [weak self] event in
-                guard let self else { return false }
-                switch event.keyCode {
-                case 126: pocketModel.moveSelection(-1); return true   // ↑
-                case 125: pocketModel.moveSelection(1); return true    // ↓
-                case 36, 76: pocketModel.activateSelection(); return true  // Enter
-                case 51, 117: pocketModel.removeSelection(); return true   // ⌫ / Delete
-                case 6 where event.modifierFlags.contains(.command): undoRemove(); return true   // ⌘Z
-                default: return false
-                }
+            pocket.onKey = { [weak self] event in self?.pocketKey(event) ?? false }
+            pocket.onFieldKey = { [weak self] event in
+                // 欄の中では Esc だけ受ける。文か答えがあれば消し、無ければ欄から出る
+                guard let self, event.keyCode == 53 else { return false }
+                pocketModel.escapeField()
+                if !pocketModel.askFocused { pocketPanel?.makeFirstResponder(nil) }
+                return true
             }
+            pocket.onEscape = { [weak self] in self?.pocketModel.escape() ?? false }
             pocketPanel = pocket
         }
 
@@ -362,7 +358,7 @@ final class Coordinator {
 
     /// toss://add?path=/… , toss://add?text=… , toss://pocket?toggle
     func handle(_ urls: [URL]) {
-        for url in urls where url.scheme == "toss" {
+        for url in urls where ["toss", "notchpocket"].contains(url.scheme ?? "") {
             let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
             switch url.host {
             case "add":
@@ -409,9 +405,9 @@ final class Coordinator {
                 // 開発用: toss://stash?window=<CGWindowID>
                 if let v = query.first(where: { $0.name == "window" })?.value, let id = UInt32(v) { stashWindow(CGWindowID(id)) }
             case "act":
-                // 開発用: toss://act?dest=translate で先頭の項目に、&title=名前 でその見出しの項目に行き先を実行する
+                // 開発用: toss://act?dest=translate で先頭の項目に、&title=名前（元の名前か読んだ見出し）でその項目に行き先を実行する
                 let title = query.first(where: { $0.name == "title" })?.value
-                let target = title.map { t in pocketModel.items.first { $0.title == t } } ?? pocketModel.items.first
+                let target = title.map { t in pocketModel.items.first { $0.title == t || $0.understanding?.title == t } } ?? pocketModel.items.first
                 if let id = query.first(where: { $0.name == "dest" })?.value, let d = Destinations.destination(id: id), let target {
                     run(d, on: target)
                 }
@@ -482,12 +478,14 @@ final class Coordinator {
                 if !result.added { repeated += 1 }
                 if result.needsReading { toRead.append(result.item) }
             }
-            show(pocket)
+            withAnimationIfVisible {
+                self.show(pocket)
+                if self.pocketPanel?.isShown == true, let last = stored.last { self.select(last.id) }
+            }
             if repeated > 0 {
                 pocketModel.toast = repeated == 1 ? String(localized: "もう入っていた物を上に戻しました") : String(localized: "もう入っていた \(repeated) 件を上に戻しました")
             }
             fitPocket(animated: true)
-            updateWings(pocket)
             if firstThrow {
                 try? await Task.sleep(for: .milliseconds(650))
                 pocketModel.toast = String(localized: "ここに入ります。ノッチをクリックすると開きます")
@@ -554,6 +552,8 @@ final class Coordinator {
             return
         }
         Metrics.bump(.asks)
+        // 質問は欄に残す（ショートカットや開発用の口から聞いたときも、何を聞いたか見える）
+        pocketModel.question = q
         pocketModel.answer = .init(question: q, text: "", done: false)
         notchModel.thinking += 1
         let items = pocketModel.items
@@ -599,8 +599,25 @@ final class Coordinator {
 
     private func stashChanged() {
         notchModel.tabs = stash.entries.map { NotchModel.Tab(id: $0.id, icon: $0.icon, name: $0.appName) }
-        pocketModel.windows = stash.entries
-        fitPocket(animated: true)
+    }
+
+    /// 欄の外でのキー。↑↓ で選ぶ、Enter で主ボタン、⌫ で消す、⌘Z で取り消す、Tab で聞く欄、⌘, で設定、Esc で答えを消すか閉じる。
+    /// 文字のキーは欄に回さない（日本語入力の取りこぼしを避ける）。⌘ の付いたほかのキーはそのまま通す。
+    private func pocketKey(_ event: NSEvent) -> Bool {
+        let command = event.modifierFlags.contains(.command)
+        switch event.keyCode {
+        case 126: pocketModel.moveSelection(-1)                    // ↑
+        case 125: pocketModel.moveSelection(1)                     // ↓
+        case 36, 76: pocketModel.activateSelection()               // Enter
+        case 51, 117: pocketModel.removeSelection()                // ⌫ / Delete / ⌘⌫
+        case 6 where command: undoRemove()                         // ⌘Z
+        case 43 where command: pocketModel.settingsRequest = true  // ⌘,
+        case 48: pocketModel.askFocused = true                     // Tab
+        case 53: if !pocketModel.escape() { closePocket() }        // Esc
+        default:
+            return !command && !event.modifierFlags.contains(.control)
+        }
+        return true
     }
 
     /// 終了するときは、仕舞ったウインドウを全部戻す。
@@ -673,27 +690,42 @@ final class Coordinator {
             pocketModel.toast = String(localized: "前のポケットから \(n) 件戻しました")
         }
         let pocket = await store.purge()
-        show(pocket)
+        show(pocket, bump: false)
         fitPocket(animated: false)
-        updateWings(pocket)
+    }
+
+    /// その行を選んで、見える所までスクロールする
+    private func select(_ id: UUID) {
+        pocketModel.selectedID = id
+        pocketModel.scrollTarget = id
     }
 
     /// ポケットが開いていれば、行が消える・戻るのを動かして見せる
     private func withAnimationIfVisible(_ body: () -> Void) {
-        if pocketPanel?.isShown == true { withAnimation(.spring(duration: 0.35, bounce: 0.15), body) } else { body() }
+        if pocketPanel?.isShown == true { withAnimation(.easeOut(duration: 0.25), body) } else { body() }
     }
 
     /// ポケットの中身を画面に。翼の数も合わせる
-    private func show(_ pocket: Pocket) {
+    private func show(_ pocket: Pocket, bump: Bool = true) {
         pocketModel.apply(pocket)
-        updateWings(pocket)
+        updateWings(pocket, bump: bump)
     }
 
-    private func updateWings(_ pocket: Pocket) {
+    /// 前に数えた「やること」の数。増えたら数字を弾ませ、0 になったら白く一閃
+    private var lastTodoCount: Int?
+
+    /// 翼に出すのは「やること」の数 1 つだけ。読み終えて増えたときだけ弾む（起動時の読み込みでは弾まない）。
+    private func updateWings(_ pocket: Pocket, bump: Bool = true) {
         let recent = pocket.recent
-        notchModel.textCount = recent.filter { $0.kind == .text || $0.kind == .url }.count
-        notchModel.fileCount = recent.filter { $0.kind == .file || $0.kind == .image }.count
+        let todo = NextActions.list(recent).count
+        notchModel.itemCount = recent.count
+        notchModel.todoCount = todo
         notchModel.showGlyphs = AppSettings.glyphs
+        if let last = lastTodoCount, bump {
+            if todo > last { notchModel.bumpCount() }
+            if last > 0, todo == 0 { notchModel.flashHalo() }
+        }
+        lastTodoCount = todo
     }
 
     // MARK: ポケット
@@ -707,9 +739,13 @@ final class Coordinator {
         guard let pocketPanel, let geometry else { return }
         firstRunPanel?.hide()
         notchModel.residentVisible = false
+        pocketModel.prepareForOpen()
+        pocketModel.askFocused = false
         fitPocket(animated: false)
         pocketPanel.show()
         slam?.pocketRect = pocketPanel.frame
+        // 開いた直後は聞く欄にフォーカスを置かない（↑↓ Enter ⌫ を行に使う）
+        DispatchQueue.main.async { pocketPanel.makeFirstResponder(nil) }
     }
 
     /// ポケットの高さを、SwiftUI が測った中身の高さに合わせる。開いている間に増えたら、上を固定したまま下に伸びる。
@@ -761,13 +797,11 @@ final class Coordinator {
 
     private func remember(_ undoable: Undoable, title: String) {
         lastUndoable = undoable
-        pocketModel.undoTitle = title
         undoExpiry?.cancel()
         undoExpiry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(10))
             guard !Task.isCancelled else { return }
             self?.lastUndoable = nil
-            self?.pocketModel.undoTitle = nil
         }
     }
 
@@ -775,12 +809,12 @@ final class Coordinator {
         guard let undoable = lastUndoable else { return }
         lastUndoable = nil
         undoExpiry?.cancel()
-        pocketModel.undoTitle = nil
         if case .done(let id) = undoable {
             Task {
                 let pocket = await store.modify(id: id) { $0.doneAt = nil }
-                withAnimationIfVisible { self.show(pocket) }
-                pocketModel.toast = String(localized: "元に戻しました")
+                // 選択は並びの更新と同じ回で入れる（後から入れると、移った行が選んだ見た目にならない）
+                withAnimationIfVisible { self.show(pocket); self.select(id) }
+                pocketModel.toast = String(localized: "戻しました")
             }
             return
         }
@@ -792,10 +826,9 @@ final class Coordinator {
                 return
             }
             let pocket = await store.restore(item)
-            show(pocket)
-            updateWings(pocket)
+            withAnimationIfVisible { self.show(pocket); self.select(item.id) }
             fitPocket(animated: true)
-            pocketModel.toast = String(localized: "元に戻しました")
+            pocketModel.toast = String(localized: "戻しました")
             Self.log.notice("undo restored items=\(pocket.count, privacy: .public)")
             // 読んでいる途中で消した物は、読みが無いまま戻るので読み直す
             if item.understanding == nil { await understand(item) }
@@ -821,7 +854,10 @@ final class Coordinator {
         // ファイルは使う直前に今の場所を確かめる（動かしても追える。サンドボックスでは許可を開く）
         var item = item
         var moved = false
-        if item.kind == .file || item.kind == .image, destination.id != Destinations.remove.id, destination.id != Destinations.pin.id {
+        // 実体を使う行き先だけ。済み、返事、リマインダー、予定、文字をコピー、消す、ピン留めは、ファイルが無くても動く
+        let touchesFile: Set<String> = [Destinations.copy.id, Destinations.airdrop.id, Destinations.imageToJPEG.id, Destinations.imageResize.id,
+                                        Destinations.zip.id, Destinations.reveal.id, Destinations.open.id]
+        if item.kind == .file || item.kind == .image, touchesFile.contains(destination.id) {
             guard let ready = FileAccess.prepare(item) else {
                 pocketModel.toast = String(localized: "ファイルが見つかりません。動かしたか消した物は、もう一度投げてください")
                 return
@@ -836,11 +872,14 @@ final class Coordinator {
             }
             let outcome = await DestinationRunner.run(destination, on: item)
             var pocket = await store.pressed(destination: destination.id)
+            var message = outcome.message
+            var undoable = false
             switch outcome {
             case .removed:
                 FileAccess.release(item.id)
                 pocket = await store.remove(id: item.id)
                 rememberRemoved(item)
+                undoable = true
                 Self.log.notice("removed items=\(pocket.count, privacy: .public)")
             case .produced(let newItem, _):
                 pocket = await store.add(newItem)
@@ -852,21 +891,31 @@ final class Coordinator {
                 if let action = NextActions.action(for: item), destination.id == action.primary.id || destination.id == Destinations.markDone.id {
                     pocket = await store.modify(id: item.id) { $0.doneAt = Date() }
                     rememberDone(item)
+                    undoable = true
                     Feedback.open()
+                    if destination.id != Destinations.markDone.id {
+                        message = String(localized: "\(outcome.message) · 済みにしました")
+                    }
                 }
             case .unavailable:
                 break
             }
-            withAnimationIfVisible { self.show(pocket) }
+            let wasAction = pocketModel.actions.contains { $0.id == item.id }
+            let nowDone = pocket.recent.first(where: { $0.id == item.id })?.doneAt != nil
+            withAnimationIfVisible {
+                self.show(pocket)
+                // 片付けたら、残ったやることの先頭を選ぶ。やることが無くなったら片付けた行のまま
+                if wasAction, nowDone, let next = self.pocketModel.actions.first { self.select(next.id) }
+            }
             fitPocket(animated: true)
-            pocketModel.toast = outcome.message
+            pocketModel.toast = message
+            if undoable { pocketModel.offerUndo() }
             Self.device.notice("check action \(destination.id, privacy: .public) \(String(describing: outcome).prefix(9), privacy: .public)")
-            updateWings(pocket)
             // 送る系（コピー、AirDrop、Finder、リマインダー、予定、文字をコピー）は、やることが済んだので少し見せて閉じる
             let closing: Set<String> = ["copy", "airdrop", "reveal", "open", "reminder", "calendar", "copyText"]
             if case .done = outcome, closing.contains(destination.id) {
                 try? await Task.sleep(for: .milliseconds(700))
-                if pocketModel.toast == outcome.message { closePocket() }
+                if pocketModel.toast == message { closePocket() }
             }
         }
     }

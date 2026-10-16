@@ -1,22 +1,22 @@
 {
   "sourceLanguage": "ja",
   "strings": {
-    "%@ · 仕舞ったウインドウ": {
+    "%@ · 済みにしました": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · stashed window"
+            "value": "%@ · Marked done"
           }
         }
       }
     },
-    "%@ のウインドウを閉じる": {
+    "%@ まで": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close the %@ window"
+            "value": "Due %@"
           }
         }
       }
@@ -26,7 +26,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bring back %@"
+            "value": "Restore %@"
           }
         }
       }
@@ -224,16 +224,6 @@
         }
       }
     },
-    "Esc で閉じる": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esc to close"
-          }
-        }
-      }
-    },
     "Finder": {
       "extractionState": "manual",
       "localizations": {
@@ -312,26 +302,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quit NotchPocket"
-          }
-        }
-      }
-    },
-    "POCKET": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "POCKET"
-          }
-        }
-      }
-    },
-    "T": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "T"
           }
         }
       }
@@ -437,6 +407,16 @@
         }
       }
     },
+    "「%@」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”"
+          }
+        }
+      }
+    },
     "ここに入ります。ノッチをクリックすると開きます": {
       "localizations": {
         "en": {
@@ -522,7 +502,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "More actions"
+            "value": "More Actions"
           }
         }
       }
@@ -537,12 +517,12 @@
         }
       }
     },
-    "まだ空です。\n机の上の物を投げてください。壁には投げないでください。": {
+    "まだ空です。机の上の物をノッチへ投げてください。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing here yet.\nNotchPocket things from your desk. Please don't toss the wall."
+            "value": "Nothing here yet. Toss something from your desk onto the notch."
           }
         }
       }
@@ -573,6 +553,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "It's already in the pocket"
+          }
+        }
+      }
+    },
+    "やること": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To do"
+          }
+        }
+      }
+    },
+    "やること %lld 件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld to do"
           }
         }
       }
@@ -899,12 +899,12 @@
         }
       }
     },
-    "ポケットに聞く。例: 合計はいくら？": {
+    "ポケットに聞く（例: 合計はいくら？）": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask the pocket. For example: what's the total?"
+            "value": "Ask your pocket (e.g. What's the total?)"
           }
         }
       }
@@ -915,16 +915,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't read the saved pocket. To avoid overwriting it, nothing is saved this session"
-          }
-        }
-      }
-    },
-    "ポケットを閉じる": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Close the pocket"
           }
         }
       }
@@ -987,7 +977,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reminder"
+            "value": "Remind Me"
           }
         }
       }
@@ -1095,7 +1085,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add to Calendar"
+            "value": "Add Event"
           }
         }
       }
@@ -1221,26 +1211,6 @@
         }
       }
     },
-    "元に戻しました": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restored"
-          }
-        }
-      }
-    },
-    "元に戻す ⌘Z": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Undo ⌘Z"
-          }
-        }
-      }
-    },
     "先頭をコピー": {
       "localizations": {
         "en": {
@@ -1256,7 +1226,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bring all back"
+            "value": "Restore All"
           }
         }
       }
@@ -1277,6 +1247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't open your previous pocket. It's kept safe and will come back once it can be opened"
+          }
+        }
+      }
+    },
+    "取り消す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
           }
         }
       }
@@ -1396,17 +1376,37 @@
         }
       }
     },
+    "戻しました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored"
+          }
+        }
+      }
+    },
     "戻す": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bring back"
+            "value": "Restore"
           }
         }
       }
     },
     "投げた": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tossed"
+          }
+        }
+      }
+    },
+    "投げた物": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1643,22 +1643,12 @@
         }
       }
     },
-    "期限が近い物": {
+    "期限切れ · %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coming up"
-          }
-        }
-      }
-    },
-    "期限切れ": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Overdue"
+            "value": "Overdue · %@"
           }
         }
       }
@@ -1673,42 +1663,12 @@
         }
       }
     },
-    "棚に戻しました": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back on the shelf"
-          }
-        }
-      }
-    },
-    "棚に戻す": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Put back"
-          }
-        }
-      }
-    },
     "権限は何も求めません": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Asks for no permissions"
-          }
-        }
-      }
-    },
-    "消した物を元に戻す": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Undo the removal"
           }
         }
       }
@@ -1748,7 +1708,17 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marked as done"
+            "value": "Marked done"
+          }
+        }
+      }
+    },
+    "済みにする": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark Done"
           }
         }
       }
@@ -1814,12 +1784,12 @@
         }
       }
     },
-    "答えを閉じる": {
+    "答えをコピーしました": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close the answer"
+            "value": "Answer copied"
           }
         }
       }
@@ -1957,16 +1927,6 @@
         }
       }
     },
-    "設定": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settings"
-          }
-        }
-      }
-    },
     "設定…": {
       "localizations": {
         "en": {
@@ -1987,12 +1947,12 @@
         }
       }
     },
-    "訳": {
+    "訳 · %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Translation"
+            "value": "Translation · %@"
           }
         }
       }
@@ -2002,7 +1962,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copy translation"
+            "value": "Copy Translation"
           }
         }
       }
@@ -2127,12 +2087,12 @@
         }
       }
     },
-    "読んでいます": {
+    "読んでいます…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reading"
+            "value": "Reading…"
           }
         }
       }
@@ -2239,16 +2199,6 @@
         }
       }
     },
-    "返事の下書き": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Draft reply"
-          }
-        }
-      }
-    },
     "返事の下書きがありません": {
       "localizations": {
         "en": {
@@ -2260,6 +2210,7 @@
       }
     },
     "返事をコピー": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2269,22 +2220,22 @@
         }
       }
     },
-    "過去 %lld": {
+    "返事をコピーしました。⌘V で貼り付け": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Past %lld"
+            "value": "Reply copied. Paste with ⌘V"
           }
         }
       }
     },
-    "過去 · 30 日で消える": {
+    "過去 %lld 件": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Past · cleared after 30 days"
+            "value": "%lld older"
           }
         }
       }
@@ -2294,7 +2245,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hide past"
+            "value": "Hide older"
           }
         }
       }
@@ -2397,6 +2348,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing to open"
+          }
+        }
+      }
+    },
+    "頼まれごとには返事の下書きを、期限にはリマインダーを用意します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests get a reply draft. Deadlines get a reminder."
           }
         }
       }
