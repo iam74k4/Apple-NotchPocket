@@ -1,0 +1,46 @@
+import Foundation
+
+/// 期限が近い物。ポケットの上に 3 つまで並べる。通知は出さない（開いたときに見える）。
+public enum Upcoming {
+    public struct Entry: Equatable, Sendable {
+        public let item: Item
+        public let due: Date
+        /// 「今日 15:00」「明日」「期限切れ」
+        public let label: String
+        public let overdue: Bool
+    }
+
+    /// 期限切れ（3 日以内）と、明後日までの物。期限の早い順に 3 つまで。
+    public static func list(_ items: [Item], now: Date = Date(), calendar: Calendar = .current, limit: Int = 3) -> [Entry] {
+        let today = calendar.startOfDay(for: now)
+        guard let from = calendar.date(byAdding: .day, value: -3, to: today),
+              let until = calendar.date(byAdding: .day, value: 3, to: today) else { return [] }
+        return items.compactMap { item -> Entry? in
+            guard let due = item.understanding?.dueDate, due >= from, due < until else { return nil }
+            let overdue = isOverdue(due, now: now, calendar: calendar)
+            return Entry(item: item, due: due, label: label(for: due, now: now, calendar: calendar), overdue: overdue)
+        }
+        .sorted { $0.due < $1.due }
+        .prefix(limit)
+        .map { $0 }
+    }
+
+    /// 時刻のない期限（0 時か 9 時ちょうど）は、その日の終わりまで期限切れにしない。
+    static func hasTime(_ date: Date, calendar: Calendar) -> Bool {
+        let c = calendar.dateComponents([.hour, .minute], from: date)
+        return !(c.minute == 0 && (c.hour == 0 || c.hour == 9))
+    }
+
+    static func isOverdue(_ due: Date, now: Date, calendar: Calendar) -> Bool {
+        hasTime(due, calendar: calendar) ? due < now : calendar.startOfDay(for: due) < calendar.startOfDay(for: now)
+    }
+
+    public static func label(for due: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        if isOverdue(due, now: now, calendar: calendar) { return "期限切れ" }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: due)).day ?? 0
+        let day = days == 0 ? "今日" : days == 1 ? "明日" : days == 2 ? "明後日" : "\(calendar.component(.month, from: due))/\(calendar.component(.day, from: due))"
+        guard hasTime(due, calendar: calendar) else { return day }
+        let c = calendar.dateComponents([.hour, .minute], from: due)
+        return "\(day) \(c.hour!):\(String(format: "%02d", c.minute!))"
+    }
+}

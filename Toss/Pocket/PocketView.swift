@@ -23,6 +23,7 @@ struct PocketView: View {
                 .padding(.horizontal, 10).padding(.vertical, 7)
                 .background(tossTeal.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
             }
+            UpcomingStrip(model: model)
             if let answer = model.answer { AnswerCard(answer: answer, model: model) }
             windowsSection
             if model.items.isEmpty && model.windows.isEmpty && model.answer == nil {
@@ -44,6 +45,11 @@ struct PocketView: View {
                 }
                 .frame(maxHeight: PocketModel.maxHeight - 150)
                 .onChange(of: model.visible) { _, shown in if shown { proxy.scrollTo("top", anchor: .top) } }
+                .onChange(of: model.scrollTarget) { _, id in
+                    guard let id else { return }
+                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(id, anchor: .center) }
+                    model.scrollTarget = nil
+                }
                 }
             }
             askField
@@ -136,6 +142,44 @@ struct PocketView: View {
 }
 
 /// 「聞く」の答え。質問は小さく、答えは大きく。文字が流れ込む。
+/// 期限が近い物。ポケットの上に 3 つまで。押すとその行へ。
+struct UpcomingStrip: View {
+    var model: PocketModel
+
+    var body: some View {
+        let entries = Upcoming.list(model.items)
+        if !entries.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(entries, id: \.item.id) { entry in
+                    Button {
+                        model.selectedID = entry.item.id
+                        model.scrollTarget = entry.item.id
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: entry.overdue ? "exclamationmark.circle.fill" : "clock")
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .foregroundStyle(entry.overdue ? Color.orange : tossTeal)
+                            Text(entry.label)
+                                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(entry.overdue ? Color.orange : tossTeal)
+                                .frame(minWidth: 64, alignment: .leading)
+                            Text(entry.item.understanding?.title ?? entry.item.title)
+                                .font(.system(size: 12)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 7)
+            .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("期限が近い物")
+        }
+    }
+}
+
 struct AnswerCard: View {
     let answer: PocketModel.Answer
     var model: PocketModel

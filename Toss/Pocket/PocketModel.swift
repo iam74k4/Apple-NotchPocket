@@ -41,6 +41,8 @@ final class PocketModel {
     var onAsk: ((String) -> Void)?
     /// ↑↓ で選んでいる行
     var selectedID: UUID?
+    /// その行までスクロールする（期限の帯から）
+    var scrollTarget: UUID?
 
     /// キー操作。↑↓ で選ぶ、Enter で既定の行き先、⌫ で消す。
     func moveSelection(_ delta: Int) {

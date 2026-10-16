@@ -30,7 +30,7 @@ XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'pla
 
 include release.mk
 
-.PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox
+.PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox snapshot
 
 SANDBOX_DERIVED := build/DerivedData-sandbox
 SANDBOX_APP     := $(SANDBOX_DERIVED)/Build/Products/Debug/Toss.app
@@ -57,6 +57,11 @@ run-sandbox: build-sandbox
 eval: generate
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath $(DERIVED) \
 	  CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= -configuration Debug test -only-testing:TossTests/ReadingEvalTests -only-testing:TossTests/AskEvalTests 2>&1 | grep -E "^EVAL|TEST (SUCCEEDED|FAILED)"
+
+# ポケットを画像に描き出す（build/shots/snapshot-*.png）。画面を撮れないときの見た目の確認。
+snapshot: generate
+	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath $(DERIVED) \
+	  CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= -configuration Debug test -only-testing:TossTests/PocketSnapshotTests 2>&1 | grep -E "^SNAPSHOT|error:|TEST (SUCCEEDED|FAILED)"
 
 generate:
 	xcodegen generate --quiet
