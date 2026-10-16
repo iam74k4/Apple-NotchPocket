@@ -12,7 +12,7 @@
 3. App 内課金を 2 つ作る: `com.iam74k4.Toss.trial`（非消耗型、0 円、表示名「14 日間の試用」）と `com.iam74k4.Toss.full`（非消耗型、1,800 円、「Toss」）。
 4. 文面は docs/appstore/metadata.md を貼る。プライバシーは「データを収集しない」。
 5. プライバシーポリシーとサポートの URL を公開する（docs/site/privacy.html を置ける公開の場所）。
-6. ここまで済んだら私に伝えてください。StoreKit の試用と解除、サンドボックスの設定（ウインドウを仕舞う機能の扱い）、アーカイブと提出の手順を入れます。
+6. ここまで済んだら私に伝えてください。試用と解除の購入（StoreKit 2、ビルド設定 APPSTORE）は入っていて、手元の StoreKit で値段と購入の完了を確かめてある（make test-store）。残りは、App Store 用の設定（アーカイブの構成、サンドボックス、ウインドウを仕舞う機能の扱い）と、本物の App Store Connect の商品での確認と提出。
 
 **直販の場合**
 1. Xcode → Settings → Accounts → Manage Certificates で **Developer ID Application** を作る。
