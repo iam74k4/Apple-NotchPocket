@@ -23,7 +23,7 @@ PROJECT      := Toss.xcodeproj
 SCHEME       := Toss
 CORE_PACKAGE := Packages/TossCore
 DERIVED      := build/DerivedData
-APP          := $(DERIVED)/Build/Products/Debug/Toss.app
+APP          := $(DERIVED)/Build/Products/Debug/NotchPocket.app
 
 XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' \
               -derivedDataPath $(DERIVED) CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= -quiet
@@ -34,7 +34,7 @@ include appstore.mk
 .PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox snapshot test-store test-store-signed device-log
 
 SANDBOX_DERIVED := build/DerivedData-sandbox
-SANDBOX_APP     := $(SANDBOX_DERIVED)/Build/Products/Debug/Toss.app
+SANDBOX_APP     := $(SANDBOX_DERIVED)/Build/Products/Debug/NotchPocket.app
 
 # Apple Development で署名して回す StoreKit のテスト。購入記録の読み直しまで確かめる（ad-hoc だと記録が読めない）。証明書がある Mac だけ
 test-store-signed: generate
@@ -45,7 +45,7 @@ test-store-signed: generate
 # App Store 版の確かめ。サンドボックスで何が動かないかを手元で見る。本番のデータと Keychain には触らない（Bundle ID が別）。
 build-sandbox: generate
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath $(SANDBOX_DERIVED) -quiet \
-	  -configuration Debug APP_BUNDLE_ID=com.iam74k4.Toss.sandbox CODE_SIGN_ENTITLEMENTS=$(CURDIR)/Config/Toss-AppStore.entitlements \
+	  -configuration Debug APP_BUNDLE_ID=com.iam74k4.NotchPocket.sandbox CODE_SIGN_ENTITLEMENTS=$(CURDIR)/Config/Toss-AppStore.entitlements \
 	  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGNING_ALLOWED=YES ENABLE_DEBUG_DYLIB=NO \
 	  SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG APPSTORE" build
 	@# サービスメニューの名前を本番と分ける（同じ名前だと本番の Toss が起動して受け取ってしまう）。変えたら署名し直す
@@ -57,8 +57,8 @@ build-sandbox: generate
 
 # ad-hoc 署名はビルドごとに変わり、試しのビルドの鍵束の項目が「許可しますか」で止まる。試しの鍵だけ消して始める（本番の鍵とは別の項目）
 run-sandbox: build-sandbox
-	-pkill -x Toss
-	-security delete-generic-password -s com.iam74k4.Toss.sandbox -a pocket-key >/dev/null 2>&1
+	-pkill -x NotchPocket
+	-security delete-generic-password -s com.iam74k4.NotchPocket.sandbox -a pocket-key >/dev/null 2>&1
 	open $(SANDBOX_APP)
 
 # 読みの正答率。Apple Intelligence が使える Mac で、固定の入力セットを読ませて数える（1〜2 分）。
@@ -79,7 +79,7 @@ test-store: generate
 
 # 実機での確かめの結果（docs/verify.md）。直近 1 時間のログから、動いた物だけを出す。
 device-log:
-	@/usr/bin/log show --last 1h --predicate 'subsystem == "com.iam74k4.Toss" AND category == "device"' --style compact 2>/dev/null | grep -o 'check .*' | sort | uniq -c
+	@/usr/bin/log show --last 1h --predicate 'subsystem == "com.iam74k4.NotchPocket" AND category == "device"' --style compact 2>/dev/null | grep -o 'check .*' | sort | uniq -c
 
 generate:
 	xcodegen generate --quiet

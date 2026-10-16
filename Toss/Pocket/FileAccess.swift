@@ -6,7 +6,7 @@ import TossCore
 /// サンドボックス（App Store 版）では、ドロップで得た許可をブックマークに封じ、使う直前に開く。
 @MainActor
 enum FileAccess {
-    static let log = Logger(subsystem: "com.iam74k4.Toss", category: "files")
+    static let log = Logger(subsystem: "com.iam74k4.NotchPocket", category: "files")
     static let isSandboxed = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
 
     private static var creationOptions: URL.BookmarkCreationOptions { isSandboxed ? [.withSecurityScope] : [] }

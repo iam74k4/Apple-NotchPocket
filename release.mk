@@ -9,11 +9,11 @@
 # notarytool は App Store Connect の API キーを使う。手元の鍵は Config/Secrets.xcconfig ではなく、
 # notarytool のキーチェーンプロファイル（xcrun notarytool store-credentials toss）に置く。
 
-ARCHIVE   := build/Toss.xcarchive
+ARCHIVE   := build/NotchPocket.xcarchive
 EXPORT    := build/export
-APP_OUT   := $(EXPORT)/Toss.app
-ZIP       := build/Toss.zip
-DMG       := build/Toss-$(shell sed -n 's/^MARKETING_VERSION = \(.*\)$$/\1/p' Config/Base.xcconfig).dmg
+APP_OUT   := $(EXPORT)/NotchPocket.app
+ZIP       := build/NotchPocket.zip
+DMG       := build/NotchPocket-$(shell sed -n 's/^MARKETING_VERSION = \(.*\)$$/\1/p' Config/Base.xcconfig).dmg
 PROFILE   ?= toss
 
 .PHONY: archive export notarize dmg release
@@ -35,7 +35,7 @@ notarize: export
 
 dmg:
 	rm -f $(DMG)
-	hdiutil create -volname Toss -srcfolder $(APP_OUT) -ov -format UDZO $(DMG)
+	hdiutil create -volname NotchPocket -srcfolder $(APP_OUT) -ov -format UDZO $(DMG)
 	@echo "wrote $(DMG)"
 
 release: notarize dmg

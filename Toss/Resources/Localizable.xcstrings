@@ -123,12 +123,12 @@
         }
       }
     },
-    "14 日が過ぎました。読むには Toss を購入してください。投げることはできます": {
+    "14 日が過ぎました。読むには NotchPocket を購入してください。投げることはできます": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The 14-day trial has ended. Buy Toss to keep reading. You can still toss things."
+            "value": "The 14-day trial has ended. Buy NotchPocket to keep reading. You can still toss things."
           }
         }
       }
@@ -148,7 +148,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start the free 14-day trial and Toss reads what you toss"
+            "value": "Start the free 14-day trial and NotchPocket reads what you toss"
           }
         }
       }
@@ -219,7 +219,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn on Apple Intelligence and Toss reads what you toss and lines up what to do next"
+            "value": "Turn on Apple Intelligence and NotchPocket reads what you toss and lines up what to do next"
           }
         }
       }
@@ -276,6 +276,46 @@
         }
       }
     },
+    "NotchPocket": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotchPocket"
+          }
+        }
+      }
+    },
+    "NotchPocket がまだ起動していません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotchPocket isn't running yet"
+          }
+        }
+      }
+    },
+    "NotchPocket に投げる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toss to NotchPocket"
+          }
+        }
+      }
+    },
+    "NotchPocket を終了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit NotchPocket"
+          }
+        }
+      }
+    },
     "POCKET": {
       "localizations": {
         "en": {
@@ -302,46 +342,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paste your TOSS1.… key"
-          }
-        }
-      }
-    },
-    "Toss": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toss"
-          }
-        }
-      }
-    },
-    "Toss がまだ起動していません": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toss isn't running yet"
-          }
-        }
-      }
-    },
-    "Toss に投げる": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toss It"
-          }
-        }
-      }
-    },
-    "Toss を終了": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quit Toss"
           }
         }
       }
@@ -512,7 +512,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If either one clears its line, Toss has become an everyday tool. These numbers stay on this Mac."
+            "value": "If either one clears its line, NotchPocket has become an everyday tool. These numbers stay on this Mac."
           }
         }
       }
@@ -542,7 +542,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing here yet.\nToss things from your desk. Please don't toss the wall."
+            "value": "Nothing here yet.\nNotchPocket things from your desk. Please don't toss the wall."
           }
         }
       }
@@ -577,12 +577,12 @@
         }
       }
     },
-    "ウインドウを仕舞うには、アクセシビリティで Toss をオンにしてください": {
+    "ウインドウを仕舞うには、アクセシビリティで NotchPocket をオンにしてください": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To stash windows, turn on Toss in Accessibility settings"
+            "value": "To stash windows, turn on NotchPocket in Accessibility settings"
           }
         }
       }
@@ -642,7 +642,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toss what you copied"
+            "value": "NotchPocket what you copied"
           }
         }
       }
@@ -652,7 +652,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toss What You Copied  ⌃⌥T"
+            "value": "NotchPocket What You Copied  ⌃⌥T"
           }
         }
       }
@@ -728,12 +728,12 @@
         }
       }
     },
-    "ドラッグしにくい場所からは、右クリック →「サービス」→「Toss に投げる」でも投げられます。": {
+    "ドラッグしにくい場所からは、右クリック →「サービス」→「NotchPocket に投げる」でも投げられます。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where dragging is awkward, right-click and choose Services, then Toss It."
+            "value": "Where dragging is awkward, right-click and choose Services, then NotchPocket It."
           }
         }
       }
@@ -859,12 +859,12 @@
         }
       }
     },
-    "ファイルを Toss に投げる": {
+    "ファイルを NotchPocket に投げる": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toss Files"
+            "value": "Toss Files to NotchPocket"
           }
         }
       }
@@ -1461,7 +1461,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puts text or a URL in the pocket. Toss reads it on your Mac and lines up what to do next."
+            "value": "Puts text or a URL in the pocket. NotchPocket reads it on your Mac and lines up what to do next."
           }
         }
       }
@@ -1729,6 +1729,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove"
+          }
+        }
+      }
+    },
+    "済み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "済みにしました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked as done"
           }
         }
       }
@@ -2072,7 +2092,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Getting ready to read. Toss starts reading as soon as it's done"
+            "value": "Getting ready to read. NotchPocket starts reading as soon as it's done"
           }
         }
       }
@@ -2229,12 +2249,22 @@
         }
       }
     },
+    "返事の下書きがありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's no reply draft"
+          }
+        }
+      }
+    },
     "返事をコピー": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copy reply"
+            "value": "Copy Reply"
           }
         }
       }

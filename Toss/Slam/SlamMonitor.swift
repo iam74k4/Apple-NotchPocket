@@ -49,7 +49,7 @@ final class SlamMonitor {
         self.onSlam = onSlam
     }
 
-    private static let log = Logger(subsystem: "com.iam74k4.Toss", category: "monitor")
+    private static let log = Logger(subsystem: "com.iam74k4.NotchPocket", category: "monitor")
     /// 画面全体のマウスの動きが届いているか（サンドボックスでの確認用に、最初の 1 回だけ記録する）
     private var sawGlobalMove = false
 

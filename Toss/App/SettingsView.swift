@@ -30,7 +30,7 @@ struct SettingsView: View {
             LabeledContent("コピーした物を投げる") { Text("⌃ ⌥ T").monospaced() }
             LabeledContent("先頭をコピー") { Text("⌃ ⌥ V").monospaced() }
             LabeledContent("最後のウインドウを戻す") { Text("⌃ ⌥ ⇧ Space").monospaced() }
-            Text("ドラッグしにくい場所からは、右クリック →「サービス」→「Toss に投げる」でも投げられます。")
+            Text("ドラッグしにくい場所からは、右クリック →「サービス」→「NotchPocket に投げる」でも投げられます。")
                 .font(.caption).foregroundStyle(.secondary)
             Picker("マウスで叩く", selection: $slam) {
                 Text("オン").tag(SlamSensitivity.medium.rawValue)

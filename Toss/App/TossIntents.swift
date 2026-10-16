@@ -12,14 +12,14 @@ enum TossIntentError: Error, CustomLocalizedStringResourceConvertible {
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .notRunning: return "Toss がまだ起動していません"
+        case .notRunning: return "NotchPocket がまだ起動していません"
         case .empty: return "投げる物がありません"
         }
     }
 }
 
 struct TossTextIntent: AppIntent {
-    static var title: LocalizedStringResource { "Toss に投げる" }
+    static var title: LocalizedStringResource { "NotchPocket に投げる" }
     static var description: IntentDescription { IntentDescription("文や URL をポケットに入れます。Mac の中で読み、次にやることを並べます。") }
     static var openAppWhenRun: Bool { false }
 
@@ -28,7 +28,7 @@ struct TossTextIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        Logger(subsystem: "com.iam74k4.Toss", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
+        Logger(subsystem: "com.iam74k4.NotchPocket", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
         guard let coordinator = Coordinator.current else { throw TossIntentError.notRunning }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw TossIntentError.empty }
@@ -38,7 +38,7 @@ struct TossTextIntent: AppIntent {
 }
 
 struct TossFileIntent: AppIntent {
-    static var title: LocalizedStringResource { "ファイルを Toss に投げる" }
+    static var title: LocalizedStringResource { "ファイルを NotchPocket に投げる" }
     static var description: IntentDescription { IntentDescription("ファイルや画像をポケットに入れます。PDF と文書は中身を、画像は文字を読みます。") }
     static var openAppWhenRun: Bool { false }
 
@@ -47,7 +47,7 @@ struct TossFileIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        Logger(subsystem: "com.iam74k4.Toss", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
+        Logger(subsystem: "com.iam74k4.NotchPocket", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
         guard let coordinator = Coordinator.current else { throw TossIntentError.notRunning }
         var dropped: [DropCatcherView.Dropped] = []
         var opened: [URL] = []
@@ -69,8 +69,7 @@ struct TossFileIntent: AppIntent {
 
     @MainActor
     static func keep(_ file: IntentFile) throws -> URL {
-        let inbox = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Toss/Inbox", isDirectory: true)
+        let inbox = AppPaths.support.appendingPathComponent("Inbox", isDirectory: true)
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
         let name = file.filename.isEmpty ? String(localized: "受け取り") : file.filename
         let url = FileAccess.unique(inbox.appendingPathComponent(name))
@@ -89,7 +88,7 @@ struct AskPocketIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        Logger(subsystem: "com.iam74k4.Toss", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
+        Logger(subsystem: "com.iam74k4.NotchPocket", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
         guard let coordinator = Coordinator.current else { throw TossIntentError.notRunning }
         let answer = await coordinator.answer(question)
         return .result(value: answer, dialog: IntentDialog(stringLiteral: answer))
@@ -103,7 +102,7 @@ struct OpenPocketIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        Logger(subsystem: "com.iam74k4.Toss", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
+        Logger(subsystem: "com.iam74k4.NotchPocket", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
         guard let coordinator = Coordinator.current else { throw TossIntentError.notRunning }
         coordinator.showPocket()
         return .result()
@@ -114,7 +113,7 @@ struct OpenPocketIntent: AppIntent {
 struct TossShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: TossTextIntent(), phrases: ["\(.applicationName) に投げる", "\(.applicationName) に入れる"],
-                    shortTitle: "Toss に投げる", systemImageName: "tray.and.arrow.down")
+                    shortTitle: "NotchPocket に投げる", systemImageName: "tray.and.arrow.down")
         AppShortcut(intent: AskPocketIntent(), phrases: ["\(.applicationName) に聞く", "\(.applicationName) のポケットに聞く"],
                     shortTitle: "ポケットに聞く", systemImageName: "sparkle")
         AppShortcut(intent: OpenPocketIntent(), phrases: ["\(.applicationName) のポケットを開く"],

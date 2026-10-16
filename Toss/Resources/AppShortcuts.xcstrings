@@ -1,19 +1,19 @@
 {
-  "sourceLanguage" : "ja",
-  "strings" : {
-    "${applicationName} に投げる" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toss to ${applicationName}"
+  "sourceLanguage": "ja",
+  "strings": {
+    "${applicationName} に投げる": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotchPocket to ${applicationName}"
           }
         },
-        "ja" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "ja": {
+          "stringSet": {
+            "state": "new",
+            "values": [
               "${applicationName} に投げる",
               "${applicationName} に入れる"
             ]
@@ -21,19 +21,19 @@
         }
       }
     },
-    "${applicationName} に聞く" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask ${applicationName}"
+    "${applicationName} に聞く": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask ${applicationName}"
           }
         },
-        "ja" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "ja": {
+          "stringSet": {
+            "state": "new",
+            "values": [
               "${applicationName} に聞く",
               "${applicationName} のポケットに聞く"
             ]
@@ -41,19 +41,19 @@
         }
       }
     },
-    "${applicationName} のポケットを開く" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the ${applicationName} pocket"
+    "${applicationName} のポケットを開く": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the ${applicationName} pocket"
           }
         },
-        "ja" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "ja": {
+          "stringSet": {
+            "state": "new",
+            "values": [
               "${applicationName} のポケットを開く"
             ]
           }
@@ -61,5 +61,5 @@
       }
     }
   },
-  "version" : "1.3"
+  "version": "1.3"
 }

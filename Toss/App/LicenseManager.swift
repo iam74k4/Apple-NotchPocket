@@ -55,7 +55,7 @@ final class LicenseManager {
         case .licensed: return nil
         case .trial(let d): return d <= 3 ? String(localized: "試用はあと \(d) 日。買い切り 1,800 円で続きます") : nil
         case .expired: return Self.usesAppStore
-            ? String(localized: "14 日が過ぎました。読むには Toss を購入してください。投げることはできます")
+            ? String(localized: "14 日が過ぎました。読むには NotchPocket を購入してください。投げることはできます")
             : String(localized: "14 日が過ぎました。読むには鍵を入れてください。投げることはできます")
         case .notStarted: return String(localized: "14 日間の試用を始めると、投げた物を読みます（無料）")
         }
@@ -112,8 +112,7 @@ final class LicenseManager {
     }
 
     private static func markerURL() -> URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Toss", isDirectory: true).appendingPathComponent(".trial")
+        AppPaths.support.appendingPathComponent(".trial")
     }
 
     /// 試用の開始日。直販版は無ければ今日を書く。App Store 版は試用を始めるまで書かない（createIfMissing: false なら nil）。

@@ -33,24 +33,26 @@ targets:
       path: Toss/Info.plist
       properties:
         CFBundleURLTypes:
-          - CFBundleURLName: com.iam74k4.Toss
-            CFBundleURLSchemes: [toss]
+          - CFBundleURLName: com.iam74k4.NotchPocket
+            CFBundleURLSchemes: [toss, notchpocket]
         # 右クリック →「サービス」→「Toss に投げる」。ドラッグしにくいアプリ（メールの本文、ターミナル）から投げる口。
         # 文、ファイル、URL を受け取る。ServiceProvider.tossToNotch が受ける。
         NSServices:
           - NSMenuItem:
-              default: Toss に投げる
+              default: NotchPocket に投げる
             NSMessage: tossToNotch
-            NSPortName: Toss
+            NSPortName: NotchPocket
             NSSendTypes: [public.utf8-plain-text, public.file-url, public.url]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
-        PRODUCT_NAME: Toss
+        # 製品名は NotchPocket（2026-10-17）。コードのモジュール名は Toss のまま（@testable import Toss）
+        PRODUCT_NAME: NotchPocket
+        PRODUCT_MODULE_NAME: Toss
         GENERATE_INFOPLIST_FILE: YES
         # Dock にもアプリスイッチャーにも出さない。入口はノッチとメニューバーだけ。
         INFOPLIST_KEY_LSUIElement: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Toss
+        INFOPLIST_KEY_CFBundleDisplayName: NotchPocket
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         INFOPLIST_KEY_NSHumanReadableCopyright: © 2026 iam74k4
         # 行き先「リマインダー」「予定に入れる」。初めて押したときに許可を求める。
@@ -82,6 +84,9 @@ targets:
       base:
         # 署名して回すとき（StoreKit のテストは署名が要る）に Info.plist が要る
         GENERATE_INFOPLIST_FILE: YES
+        # 製品名（NotchPocket）とターゲット名（Toss）が違うので、テストの起動先を明示する
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/NotchPocket.app/Contents/MacOS/NotchPocket
+        BUNDLE_LOADER: $(TEST_HOST)
 
 schemes:
   Toss:

@@ -9,7 +9,9 @@ struct KeychainCipher: PocketCipher {
     private let key: SymmetricKey
 
     /// 本番の Bundle ID では従来と同じ項目。サンドボックスの試しのビルドは別の項目を使い、本番の鍵に触らない。
-    static let service = Bundle.main.bundleIdentifier ?? "com.iam74k4.Toss"
+    static let service = Bundle.main.bundleIdentifier ?? "com.iam74k4.NotchPocket"
+    /// 旧名（Toss）のときの鍵。新しい名前の側に鍵が無ければ、ここから写す
+    static let legacyService = "com.iam74k4.Toss"
     static let account = "pocket-key"
 
     /// Keychain から鍵を読む。まだ無いときだけ作って入れる。
@@ -19,6 +21,11 @@ struct KeychainCipher: PocketCipher {
         case .found(let data):
             return KeychainCipher(key: SymmetricKey(data: data))
         case .notFound:
+            // 旧名（Toss）のときの鍵があれば写して使う。無ければ新しく作る
+            if case .found(let legacy) = read(service: legacyService) {
+                _ = store(legacy)
+                return KeychainCipher(key: SymmetricKey(data: legacy))
+            }
             let key = SymmetricKey(size: .bits256)
             let data = key.withUnsafeBytes { Data($0) }
             switch store(data) {
@@ -46,14 +53,16 @@ struct KeychainCipher: PocketCipher {
         try ChaChaPoly.open(ChaChaPoly.SealedBox(combined: sealed), using: key)
     }
 
-    private static var baseQuery: [String: Any] {
+    private static func query(service: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: service,
          kSecAttrAccount as String: account]
     }
 
-    private static func read() -> ReadResult {
-        var query = baseQuery
+    private static var baseQuery: [String: Any] { query(service: service) }
+
+    private static func read(service: String = KeychainCipher.service) -> ReadResult {
+        var query = query(service: service)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: AnyObject?

@@ -6,7 +6,7 @@ struct TossApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        MenuBarExtra("Toss", image: "MenuBarIcon") {
+        MenuBarExtra("NotchPocket", image: "MenuBarIcon") {
             Button("ポケットを開く") { delegate.togglePocket() }
             Button("コピーした物を投げる　⌃⌥T") { delegate.tossClipboard() }
             if case .licensed = LicenseManager.shared.state {} else {
@@ -15,7 +15,7 @@ struct TossApp: App {
             Divider()
             SettingsLink { Text("設定…") }
             Divider()
-            Button("Toss を終了") { NSApp.terminate(nil) }
+            Button("NotchPocket を終了") { NSApp.terminate(nil) }
         }
         Settings {
             SettingsView()

@@ -7,9 +7,9 @@
 #
 # 初めての Mac では -allowProvisioningUpdates が App ID の登録とプロビジョニングプロファイルの作成をする（Xcode にサインインした Apple ID が要る）。
 
-ARCHIVE_AS := build/Toss-AppStore.xcarchive
+ARCHIVE_AS := build/NotchPocket-AppStore.xcarchive
 EXPORT_AS  := build/export-appstore
-PKG_AS     := $(EXPORT_AS)/Toss.pkg
+PKG_AS     := $(EXPORT_AS)/NotchPocket.pkg
 
 .PHONY: archive-appstore export-appstore validate-appstore upload-appstore
 
@@ -18,7 +18,7 @@ archive-appstore: generate
 	  -archivePath $(ARCHIVE_AS) -derivedDataPath build/DerivedData-appstore -allowProvisioningUpdates archive \
 	  CODE_SIGN_ENTITLEMENTS=$(CURDIR)/Config/Toss-AppStore.entitlements \
 	  SWIFT_ACTIVE_COMPILATION_CONDITIONS=APPSTORE -quiet
-	@codesign -d --entitlements - $(ARCHIVE_AS)/Products/Applications/Toss.app 2>/dev/null | grep -q app-sandbox && echo "archive: sandbox on"
+	@codesign -d --entitlements - $(ARCHIVE_AS)/Products/Applications/NotchPocket.app 2>/dev/null | grep -q app-sandbox && echo "archive: sandbox on"
 
 export-appstore: archive-appstore
 	rm -rf $(EXPORT_AS)

@@ -6,9 +6,9 @@ import TossCore
 /// アプリの配線。ノッチのパネル、ポケット、スラム、ホットキー、住人の時計をここで結ぶ。
 @MainActor
 final class Coordinator {
-    static let log = Logger(subsystem: "com.iam74k4.Toss", category: "read")
+    static let log = Logger(subsystem: "com.iam74k4.NotchPocket", category: "read")
     /// 実機での確かめ用（make device-log で読む）。docs/verify.md
-    static let device = Logger(subsystem: "com.iam74k4.Toss", category: "device")
+    static let device = Logger(subsystem: "com.iam74k4.NotchPocket", category: "device")
     /// ショートカット（App Intents）から届くための入口。起動中の 1 つだけ
     static weak var current: Coordinator?
     let notchModel = NotchModel()
@@ -34,8 +34,8 @@ final class Coordinator {
     private let license = LicenseManager.shared
 
     init() {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Toss", isDirectory: true)
+        AppPaths.migrateDefaults()
+        let dir = AppPaths.support
         if DemoPocket.isOn {
             // デモ: 一時フォルダの、封をしないポケット。本物のポケットと鍵束には触らない
             store = PocketStore(url: DemoPocket.storeURL(), cipher: PlainCipher())
@@ -579,7 +579,7 @@ final class Coordinator {
         guard WindowStash.isTrusted else {
             Self.device.notice("check stash needs accessibility")
             WindowStash.promptForTrust()
-            pocketModel.toast = String(localized: "ウインドウを仕舞うには、アクセシビリティで Toss をオンにしてください")
+            pocketModel.toast = String(localized: "ウインドウを仕舞うには、アクセシビリティで NotchPocket をオンにしてください")
             openPocket()
             return
         }

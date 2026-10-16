@@ -18,7 +18,7 @@
           "locale": "en_US"
         }
       ],
-      "productID": "com.iam74k4.Toss.trial",
+      "productID": "com.iam74k4.NotchPocket.trial",
       "referenceName": "14-day Trial",
       "type": "NonConsumable"
     },
@@ -38,7 +38,7 @@
           "locale": "en_US"
         }
       ],
-      "productID": "com.iam74k4.Toss.full",
+      "productID": "com.iam74k4.NotchPocket.full",
       "referenceName": "Toss Full",
       "type": "NonConsumable"
     }

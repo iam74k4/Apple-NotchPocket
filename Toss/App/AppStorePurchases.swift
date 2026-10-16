@@ -6,8 +6,8 @@ import TossCore
 /// 状態は端末の購入記録（Transaction.currentEntitlements）から毎回計算する。サーバーは要らない。
 @MainActor
 enum AppStorePurchases {
-    static let trialID = "com.iam74k4.Toss.trial"
-    static let fullID = "com.iam74k4.Toss.full"
+    static let trialID = "com.iam74k4.NotchPocket.trial"
+    static let fullID = "com.iam74k4.NotchPocket.full"
     static var ids: [String] { [trialID, fullID] }
 
     /// 解除があれば licensed、試用があれば受け取った日から 14 日、どちらも無ければ notStarted。

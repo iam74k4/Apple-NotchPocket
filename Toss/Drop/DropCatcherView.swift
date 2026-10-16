@@ -40,7 +40,7 @@ final class DropCatcherView: NSView {
     // 画面読み上げ: ノッチは 1 つのボタン。押すとポケットが開く
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .button }
-    override func accessibilityLabel() -> String? { "Toss" }
+    override func accessibilityLabel() -> String? { "NotchPocket" }
     override func accessibilityHelp() -> String? { String(localized: "ファイルや文をここへドロップすると、ポケットに入ります。押すとポケットを開きます") }
     override func accessibilityPerformPress() -> Bool {
         onClick?()
