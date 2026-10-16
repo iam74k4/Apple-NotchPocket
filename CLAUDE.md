@@ -1,4 +1,4 @@
-# Apple-Toss
+# Apple-NotchPocket
 
 macOS のノッチを「的」にするアプリ「Toss」。投げれば受け取り、押せば開き、行き先を押せば実行する。
 投げた物は Apple Intelligence（端末内の Foundation Models）が読み、行き先を並べ、下書きを返す。外には出さない。
@@ -76,7 +76,8 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
 - コミットメッセージは日本語の conventional（feat: / fix: / chore: …）。main 直コミットは骨組みの間だけ。
 
 ## 決めたこと（2026-10-15）
-- 名前は Toss（旧名 Catch）。住人はノム。リポジトリは Apple-Toss。
+- 名前は NotchPocket（旧名 Toss、その前は Catch）。住人はノム。リポジトリは Apple-NotchPocket（GitHub は iam74k4/Apple-NotchPocket、旧名からは転送される）。
+  コードの中の名前（Toss/、TossCore、TossTests、Toss.xcodeproj、スキーム Toss、モジュール Toss）は変えていない。
 - 1.0 の行き先: 貼り付け（いまは「コピー」。⌘V の自動送出にはアクセシビリティ権限が要るため 1.0 では求めない）、
   AirDrop、画像の変換とリサイズ、zip、翻訳。見えるのは 3 つ、残りは「その他」。
 - ポケットは消さない。50 件を超えた古い物は「過去」に沈み、30 日で消える（ピン留めは残る）。
