@@ -6,11 +6,11 @@ enum Metrics {
         case throws_ = "throws", presses, asks, slamOpens, slamQuickClose = "slamQuick"
         var label: String {
             switch self {
-            case .throws_: return "投げた"
-            case .presses: return "行き先を押した"
-            case .asks: return "聞いた"
-            case .slamOpens: return "叩いて開いた"
-            case .slamQuickClose: return "叩いてすぐ閉じた"
+            case .throws_: return String(localized: "投げた")
+            case .presses: return String(localized: "行き先を押した")
+            case .asks: return String(localized: "聞いた")
+            case .slamOpens: return String(localized: "叩いて開いた")
+            case .slamQuickClose: return String(localized: "叩いてすぐ閉じた")
             }
         }
     }

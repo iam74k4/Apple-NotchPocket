@@ -11,7 +11,7 @@ struct HotKeyRecorderView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Button(recording ? "キーを押してください…" : label) { toggle() }
+            Button(recording ? String(localized: "キーを押してください…") : label) { toggle() }
                 .buttonStyle(.bordered)
                 .monospaced()
             if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
@@ -31,7 +31,7 @@ struct HotKeyRecorderView: View {
     private func toggle() {
         if recording { stop(); return }
         recording = true
-        note = "⌃ ⌥ ⌘ のどれかと一緒に"
+        note = String(localized: "⌃ ⌥ ⌘ のどれかと一緒に")
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             MainActor.assumeIsolated {
                 handle(event)
@@ -43,7 +43,7 @@ struct HotKeyRecorderView: View {
     private func handle(_ event: NSEvent) {
         if event.keyCode == 53 { stop(); return }   // Esc で取り消し
         let mods = HotKey.carbonModifiers(event.modifierFlags)
-        guard mods & UInt32(controlKey | optionKey | cmdKey) != 0 else { note = "修飾キーが要ります"; return }
+        guard mods & UInt32(controlKey | optionKey | cmdKey) != 0 else { note = String(localized: "修飾キーが要ります"); return }
         AppSettings.hotKeyCode = UInt32(event.keyCode)
         AppSettings.hotKeyModifiers = mods
         AppSettings.hotKeyLabel = HotKey.label(code: UInt32(event.keyCode), modifiers: mods, event: event)

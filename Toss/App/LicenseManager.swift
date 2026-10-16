@@ -28,9 +28,9 @@ final class LicenseManager {
     /// 設定やメニューに出す 1 行。
     var label: String {
         switch state {
-        case .licensed(let l): return "有効 · \(l.name)"
-        case .trial(let d): return "試用中 · 残り \(d) 日"
-        case .expired: return "試用は終わりました"
+        case .licensed(let l): return String(localized: "有効 · \(l.name)")
+        case .trial(let d): return String(localized: "試用中 · 残り \(d) 日")
+        case .expired: return String(localized: "試用は終わりました")
         }
     }
 
@@ -38,8 +38,8 @@ final class LicenseManager {
     var notice: String? {
         switch state {
         case .licensed: return nil
-        case .trial(let d): return d <= 3 ? "試用はあと \(d) 日。買い切り 1,800 円で続きます" : nil
-        case .expired: return "14 日が過ぎました。読むには鍵を入れてください。投げることはできます"
+        case .trial(let d): return d <= 3 ? String(localized: "試用はあと \(d) 日。買い切り 1,800 円で続きます") : nil
+        case .expired: return String(localized: "14 日が過ぎました。読むには鍵を入れてください。投げることはできます")
         }
     }
 

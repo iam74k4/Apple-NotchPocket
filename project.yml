@@ -61,6 +61,8 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        # 文言を String Catalog に書き出す（xcodebuild -exportLocalizations）。英語は Toss/Resources/Localizable.xcstrings
+        SWIFT_EMIT_LOC_STRINGS: YES
         # 独自の暗号化は使っていない（ポケットの暗号化は OS 標準の CryptoKit）。
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
 

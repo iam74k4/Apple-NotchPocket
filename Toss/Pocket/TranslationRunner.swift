@@ -22,7 +22,7 @@ struct TranslationRunner: View {
                     let out = response.targetText
                     await MainActor.run { model.onTranslated?(item.id, out) }
                 } catch {
-                    await MainActor.run { model.toast = "翻訳できませんでした。言語のデータが要るかもしれません" }
+                    await MainActor.run { model.toast = String(localized: "翻訳できませんでした。言語のデータが要るかもしれません") }
                 }
                 await MainActor.run { model.translationRequest = nil }
             }

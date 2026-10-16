@@ -5,9 +5,12 @@ public enum Upcoming {
     public struct Entry: Equatable, Sendable {
         public let item: Item
         public let due: Date
-        /// 「今日 15:00」「明日」「期限切れ」
+        /// 「今日 15:00」「明日」「期限切れ」（日本語。表示はアプリが言語に合わせて組み立てる）
         public let label: String
         public let overdue: Bool
+        /// 今日から何日後か（期限切れは負）。時刻があれば「15:00」
+        public let daysAhead: Int
+        public let time: String?
     }
 
     /// 期限切れ（3 日以内）と、明後日までの物。期限の早い順に 3 つまで。
@@ -18,7 +21,9 @@ public enum Upcoming {
         return items.compactMap { item -> Entry? in
             guard let due = item.understanding?.dueDate, due >= from, due < until else { return nil }
             let overdue = isOverdue(due, now: now, calendar: calendar)
-            return Entry(item: item, due: due, label: label(for: due, now: now, calendar: calendar), overdue: overdue)
+            let days = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: due)).day ?? 0
+            return Entry(item: item, due: due, label: label(for: due, now: now, calendar: calendar), overdue: overdue,
+                         daysAhead: days, time: timeText(due, calendar: calendar))
         }
         .sorted { $0.due < $1.due }
         .prefix(limit)
@@ -33,6 +38,12 @@ public enum Upcoming {
 
     static func isOverdue(_ due: Date, now: Date, calendar: Calendar) -> Bool {
         hasTime(due, calendar: calendar) ? due < now : calendar.startOfDay(for: due) < calendar.startOfDay(for: now)
+    }
+
+    static func timeText(_ due: Date, calendar: Calendar) -> String? {
+        guard hasTime(due, calendar: calendar) else { return nil }
+        let c = calendar.dateComponents([.hour, .minute], from: due)
+        return "\(c.hour!):\(String(format: "%02d", c.minute!))"
     }
 
     public static func label(for due: Date, now: Date = Date(), calendar: Calendar = .current) -> String {

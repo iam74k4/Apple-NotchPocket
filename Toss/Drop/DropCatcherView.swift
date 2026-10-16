@@ -41,7 +41,7 @@ final class DropCatcherView: NSView {
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .button }
     override func accessibilityLabel() -> String? { "Toss" }
-    override func accessibilityHelp() -> String? { "ファイルや文をここへドロップすると、ポケットに入ります。押すとポケットを開きます" }
+    override func accessibilityHelp() -> String? { String(localized: "ファイルや文をここへドロップすると、ポケットに入ります。押すとポケットを開きます") }
     override func accessibilityPerformPress() -> Bool {
         onClick?()
         return true

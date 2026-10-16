@@ -56,7 +56,7 @@ run-sandbox: build-sandbox
 # 読みの正答率。Apple Intelligence が使える Mac で、固定の入力セットを読ませて数える（1〜2 分）。
 eval: generate
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath $(DERIVED) \
-	  CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= -configuration Debug test -only-testing:TossTests/ReadingEvalTests -only-testing:TossTests/AskEvalTests 2>&1 | grep -E "^EVAL|TEST (SUCCEEDED|FAILED)"
+	  CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= -configuration Debug test -only-testing:TossTests/ReadingEvalTests -only-testing:TossTests/AskEvalTests 2>&1 | grep -E "^EVAL (kind|miss|ask [0-9]|en [0-9])|TEST (SUCCEEDED|FAILED)"
 
 # ポケットを画像に描き出す（build/shots/snapshot-*.png）。画面を撮れないときの見た目の確認。
 snapshot: generate

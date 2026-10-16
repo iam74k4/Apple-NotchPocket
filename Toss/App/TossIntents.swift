@@ -61,7 +61,7 @@ struct TossFileIntent: AppIntent {
         // 受け取る瞬間にブックマークを作るので、許可はその間だけ開けばよい
         coordinator.receive(dropped)
         opened.forEach { $0.stopAccessingSecurityScopedResource() }
-        return .result(dialog: dropped.count == 1 ? "ポケットに入れました" : "\(dropped.count) 件をポケットに入れました")
+        return .result(dialog: dropped.count == 1 ? IntentDialog("ポケットに入れました") : IntentDialog("\(dropped.count) 件をポケットに入れました"))
     }
 
     @MainActor
@@ -69,7 +69,7 @@ struct TossFileIntent: AppIntent {
         let inbox = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Toss/Inbox", isDirectory: true)
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
-        let name = file.filename.isEmpty ? "受け取り" : file.filename
+        let name = file.filename.isEmpty ? String(localized: "受け取り") : file.filename
         let url = FileAccess.unique(inbox.appendingPathComponent(name))
         try file.data.write(to: url)
         return url

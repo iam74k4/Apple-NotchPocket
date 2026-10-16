@@ -18,7 +18,7 @@ enum EventKitDestinations {
             reminder.addAlarm(EKAlarm(absoluteDate: due))
         }
         try store.save(reminder, commit: true)
-        return due.map { "リマインダーに入れました · " + Self.short($0) } ?? "リマインダーに入れました"
+        return due.map { String(localized: "リマインダーに入れました · \(Self.short($0))") } ?? String(localized: "リマインダーに入れました")
     }
 
     /// 予定を入れる。時刻のない日付は終日。長さは文から読み（無ければ 1 時間）、場所があれば入れる。
@@ -38,8 +38,9 @@ enum EventKitDestinations {
         }
         event.calendar = store.defaultCalendarForNewEvents
         try store.save(event, span: .thisEvent, commit: true)
-        let when = event.isAllDay ? Self.day(start) + " 終日" : Self.short(start) + (minutes.map { "（\($0) 分）" } ?? "")
-        return "予定に入れました · " + when
+        if event.isAllDay { return String(localized: "予定に入れました · \(Self.day(start)) 終日") }
+        if let minutes { return String(localized: "予定に入れました · \(Self.short(start))（\(minutes) 分）") }
+        return String(localized: "予定に入れました · \(Self.short(start))")
     }
 
     static func day(_ date: Date) -> String {

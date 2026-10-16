@@ -8,6 +8,12 @@ import FoundationModels
 /// 返すのは種類、見出し、事実 3 つまで、1 文の要約、期限、提案する行き先 1 つ、依頼なら返事の下書き。自由文は返させない。
 /// 非対応機では makeIfAvailable が nil を返し、アプリは素のポケットとして動く。
 struct FoundationModelsUnderstander: Understander {
+    /// 見出し、事実、要約を書く言葉。表示の言語に合わせる（返事の下書きは、届いた文の言葉）。
+    enum Language: Sendable { case japanese, english
+        static var current: Language { (Bundle.main.preferredLocalizations.first ?? "ja").hasPrefix("ja") ? .japanese : .english }
+    }
+    var language: Language = .current
+
 #if canImport(FoundationModels)
     @Generable
     struct FactReading {
@@ -67,6 +73,8 @@ struct FoundationModelsUnderstander: Understander {
         // 入力にない数字（日付、金額、時刻）を作った下書きは出さない
         if inventsNumbers(draft, input: input) { trace?("numbers: \(draft)"); return false }
         if isEnglish(draft) {
+            // 問い返しは、頼まれた側の立場を取り違えていることが多い（「いつ送ってくれますか？」）
+            if draft.trimmingCharacters(in: .whitespaces).hasSuffix("?") { trace?("question: \(draft)"); return false }
             // 英語は文字ではなく単語で比べる（英字は誰が書いても同じ文字の集まりになる）
             let words: (String) -> Set<String> = { Set($0.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { $0.count > 2 }) }
             let a = words(draft), b = words(input)
@@ -202,6 +210,45 @@ struct FoundationModelsUnderstander: Understander {
         return FoundationModelsUnderstander()
     }
 
+    /// 読みの指示。言葉ごとに例を変える（例の言葉で答えがちなので）。
+    func readingInstructions() -> String {
+        let common = """
+            You read things a person dropped into a pocket on their Mac and help them act on it. \
+            The person is the RECIPIENT of any message in the input; the sender is someone else. \
+            Never invent facts, names, files or numbers that are not in the input. \
+            \(Self.todayLine()) Resolve relative dates (来週の金曜, 明日, next Friday, tomorrow) from today and write them in ISO 8601 with this year. \
+            The title is a summary (who asks what, or what the document says) with the key number, person or date. \
+            Never copy a sentence of the input into the title. Facts are short words copied from the input, never sentences.
+            """
+        switch language {
+        case .japanese:
+            return common + """
+                 Be brief and concrete. Reply in Japanese.
+
+                Example input: 田中です。来週の金曜に打ち合わせできますか？
+                Example title: 田中さんから、来週金曜の打ち合わせの打診
+                Example facts: 相手 = 田中さん, 日時 = 来週の金曜
+                Example input: ファイル名: 見積書.pdf  --- 中身 --- 合計金額 1,284,000 円 納期 2026 年 11 月 30 日
+                Example title: 見積書 · 合計 1,284,000 円、納期 11/30
+                Example facts: 金額 = 1,284,000 円, 納期 = 11/30
+                Example dueDate: 2026-11-30
+                """
+        case .english:
+            return common + """
+                 Be brief and concrete. Write the title, fact labels and summary in English, even when the input is in another language. \
+                Copy fact values exactly as they appear in the input.
+
+                Example input: Hi, this is Mark. Can we meet next Friday at 3pm?
+                Example title: Mark asks to meet next Friday at 3pm
+                Example facts: From = Mark, When = next Friday 3pm
+                Example input: File name: Quote.pdf  --- contents --- Total $12,840.00 Delivery November 30, 2026
+                Example title: Quote · total $12,840.00, delivery 11/30
+                Example facts: Total = $12,840.00, Delivery = 11/30
+                Example dueDate: 2026-11-30
+                """
+        }
+    }
+
     func understand(_ item: Item) async throws -> Understanding? {
         let body: String
         switch item.kind {
@@ -214,28 +261,13 @@ struct FoundationModelsUnderstander: Understander {
                 body = "ファイル名: \(item.title)（\(item.subtitle)）"
             }
         }
-        let session = LanguageModelSession(instructions: """
-            You read things a person dropped into a pocket on their Mac and help them act on it. \
-            The person is the RECIPIENT of any message in the input; the sender is someone else. \
-            Be brief and concrete. Reply in Japanese. Never invent facts, names, files or numbers that are not in the input. \
-            \(Self.todayLine()) Resolve relative dates (来週の金曜, 明日) from today and write them in ISO 8601 with this year. \
-            The title is a summary (who asks what, or what the document says) with the key number, person or date. \
-            Never copy a sentence of the input into the title. Facts are short words copied from the input, never sentences.
-
-            Example input: 田中です。来週の金曜に打ち合わせできますか？
-            Example title: 田中さんから、来週金曜の打ち合わせの打診
-            Example facts: 相手 = 田中さん, 日時 = 来週の金曜
-            Example input: ファイル名: 見積書.pdf  --- 中身 --- 合計金額 1,284,000 円 納期 2026 年 11 月 30 日
-            Example title: 見積書 · 合計 1,284,000 円、納期 11/30
-            Example facts: 金額 = 1,284,000 円, 納期 = 11/30
-            Example dueDate: 2026-11-30
-            """)
+        let session = LanguageModelSession(instructions: readingInstructions())
         let r: Reading
         do {
             r = try await session.respond(to: body, generating: Reading.self, options: GenerationOptions(maximumResponseTokens: 320)).content
         } catch {
             // 型どおりに書き切れなかった（長すぎる、途中で切れた）。決まった選び方で、もう一度だけ短く読む
-            let retry = LanguageModelSession(instructions: "Read the input and fill the fields briefly in Japanese. Facts: at most 2 short words copied from the input.")
+            let retry = LanguageModelSession(instructions: "Read the input and fill the fields briefly in \(language == .japanese ? "Japanese" : "English"). Facts: at most 2 short words copied from the input.")
             do {
                 r = try await retry.respond(to: String(body.prefix(1200)), generating: Reading.self,
                                             options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 240)).content
@@ -312,7 +344,7 @@ struct FoundationModelsUnderstander: Understander {
             .filter { !$0.label.isEmpty && !$0.value.isEmpty && !unknown.contains($0.value.trimmingCharacters(in: .whitespaces).lowercased()) }
             .filter { $0.value != $0.label && !$0.value.contains("。") && $0.value.count <= 20 && Self.grounded($0.value, in: body) }
             .prefix(3)
-            .map { Fact(label: String($0.label.prefix(6)), value: String($0.value.prefix(24))) }
+            .map { Fact(label: String($0.label.prefix(Self.isEnglish($0.label) || $0.label.allSatisfy(\.isASCII) ? 14 : 6)), value: String($0.value.prefix(24))) }
         // お金は規則で読む。言葉の付いた金額（合計、報酬、謝礼）があり、モデルの事実に無ければ、お金らしい事実を差し替えて先頭に置く
         var wrongAmounts: [String] = []
         if let amount = AmountResolver.resolve(in: body) {

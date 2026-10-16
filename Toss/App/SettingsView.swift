@@ -40,7 +40,7 @@ struct SettingsView: View {
                 LabeledContent("叩く速さ") {
                     HStack {
                         Text(String(format: "%.2f pt/ms", slamThreshold)).monospaced().foregroundStyle(.secondary)
-                        Button(calibrating ? "ノッチを 3 回叩いてください…" : "3 回叩いて決める") {
+                        Button(calibrating ? String(localized: "ノッチを 3 回叩いてください…") : String(localized: "3 回叩いて決める")) {
                             calibrating = true
                             NotificationCenter.default.post(name: .tossCalibrateSlam, object: nil)
                         }
@@ -59,7 +59,7 @@ struct SettingsView: View {
                         if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
                         launchError = nil
                     } catch {
-                        launchError = "登録できませんでした。署名したビルドで試してください"
+                        launchError = String(localized: "登録できませんでした。署名したビルドで試してください")
                         launchAtLogin = SMAppService.mainApp.status == .enabled
                     }
                 }
@@ -108,9 +108,9 @@ struct SettingsView: View {
             licenseKey = ""
             licenseError = nil
         } catch LicenseError.badSignature {
-            licenseError = "この鍵は合いません。買ったときのメールから、そのまま貼ってください"
+            licenseError = String(localized: "この鍵は合いません。買ったときのメールから、そのまま貼ってください")
         } catch {
-            licenseError = "鍵の形が違います。TOSS1. で始まる 1 行です"
+            licenseError = String(localized: "鍵の形が違います。TOSS1. で始まる 1 行です")
         }
     }
 }

@@ -16,9 +16,9 @@ enum Intelligence {
         var notice: String? {
             switch self {
             case .available: return nil
-            case .notEnabled: return "Apple Intelligence をオンにすると、投げた物を読んで次にやることを並べます"
-            case .notReady: return "読む準備をしています。終わったら、投げた物を読み始めます"
-            case .notEligible: return "この Mac では読めません。投げる、仕舞う、送るは使えます"
+            case .notEnabled: return String(localized: "Apple Intelligence をオンにすると、投げた物を読んで次にやることを並べます")
+            case .notReady: return String(localized: "読む準備をしています。終わったら、投げた物を読み始めます")
+            case .notEligible: return String(localized: "この Mac では読めません。投げる、仕舞う、送るは使えます")
             }
         }
 

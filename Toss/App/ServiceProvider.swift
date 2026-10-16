@@ -13,7 +13,7 @@ final class ServiceProvider: NSObject {
     @objc func tossToNotch(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
         let dropped = DropCatcherView.parse(pboard)
         guard !dropped.isEmpty else {
-            error.pointee = "投げられる物がありません"
+            error.pointee = String(localized: "投げられる物がありません") as NSString
             return
         }
         coordinator.receive(dropped)

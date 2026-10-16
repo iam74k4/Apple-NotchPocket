@@ -80,13 +80,13 @@ final class FanTileView: NSView {
         super.init(frame: frame)
         registerForDraggedTypes([.fileURL, .URL, .string])
         wantsLayer = true
-        icon.image = NSImage(systemSymbolName: Self.symbols[destination.id] ?? "tray", accessibilityDescription: destination.name)
+        icon.image = NSImage(systemSymbolName: Self.symbols[destination.id] ?? "tray", accessibilityDescription: Wording.local(destination.name))
         icon.symbolConfiguration = .init(pointSize: 20, weight: .medium)
         icon.contentTintColor = .white
         icon.frame = NSRect(x: 0, y: 30, width: frame.width, height: 26)
         icon.imageAlignment = .alignCenter
         addSubview(icon)
-        label.stringValue = destination.name
+        label.stringValue = Wording.local(destination.name)
         label.font = .systemFont(ofSize: 11, weight: .semibold)
         label.textColor = .white
         label.alignment = .center

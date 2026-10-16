@@ -27,6 +27,14 @@ struct AmountResolverTests {
         #expect(AmountResolver.resolve(in: "Total ¥4,500")?.value == "¥4,500")
     }
 
+    @Test func englishReceiptAndInvoice() {
+        let receipt = "BLUE BOTTLE COFFEE\nLatte 6.50\nCroissant 4.75\nSubtotal 11.25\nTax 1.00\nTotal 12.25\nCash 20.00\nChange 7.75"
+        #expect(AmountResolver.resolve(in: receipt) == .init(label: "合計", value: "12.25"))
+        let invoice = "INVOICE #1042\nSubtotal $1,200.00\nTax $96.00\nTotal $1,296.00\nDue date: November 11, 2026"
+        #expect(AmountResolver.resolve(in: invoice)?.value == "$1,296.00")
+        #expect(AmountResolver.resolve(in: "Amount due: €450")?.value == "€450")
+    }
+
     @Test func noKeywordNoAmount() {
         #expect(AmountResolver.resolve(in: "数量は 50 台、納品は 12 月上旬を希望します。") == nil)
         #expect(AmountResolver.resolve(in: "第 3 四半期の売上は前年比 12% 増でした。") == nil)

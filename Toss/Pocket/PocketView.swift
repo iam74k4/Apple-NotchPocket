@@ -86,7 +86,7 @@ struct PocketView: View {
             Text("POCKET").font(.system(size: 10.5, weight: .medium, design: .monospaced)).tracking(1.5).foregroundStyle(.white.opacity(0.62))
             Text("\(model.items.count)").font(.system(size: 10.5, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
             if model.pastCount > 0 {
-                Button(model.showPast ? "過去を閉じる" : "過去 \(model.pastCount)") { model.showPast.toggle() }.buttonStyle(PillButtonStyle(plain: true))
+                Button(model.showPast ? String(localized: "過去を閉じる") : String(localized: "過去 \(model.pastCount)")) { model.showPast.toggle() }.buttonStyle(PillButtonStyle(plain: true))
             }
             Spacer()
             SettingsLink { Image(systemName: "gearshape").font(.system(size: 11, weight: .semibold)) }.buttonStyle(RoundIconButtonStyle())
@@ -178,7 +178,7 @@ struct UpcomingStrip: View {
                             Image(systemName: entry.overdue ? "exclamationmark.circle.fill" : "clock")
                                 .font(.system(size: 10.5, weight: .semibold))
                                 .foregroundStyle(entry.overdue ? Color.orange : tossTeal)
-                            Text(entry.label)
+                            Text(Wording.upcoming(entry))
                                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(entry.overdue ? Color.orange : tossTeal)
                                 .frame(minWidth: 64, alignment: .leading)
@@ -216,7 +216,7 @@ struct AnswerCard: View {
                     .accessibilityLabel("答えを閉じる")
             }
             HStack(alignment: .top, spacing: 6) {
-                Text(answer.text.isEmpty ? "考えています…" : answer.text)
+                Text(answer.text.isEmpty ? String(localized: "考えています…") : answer.text)
                     .font(.system(size: 13.5, weight: answer.text.isEmpty ? .regular : .medium))
                     .foregroundStyle(answer.text.isEmpty ? .white.opacity(0.5) : .white)
                     .textSelection(.enabled)
@@ -256,7 +256,7 @@ struct PocketRow: View {
                     HStack(spacing: 6) {
                         if item.pinned { Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(tossTeal) }
                         if let u = understanding {
-                            Text(u.kind).font(.system(size: 10, design: .monospaced)).foregroundStyle(tossTeal)
+                            Text(Wording.local(u.kind)).font(.system(size: 10, design: .monospaced)).foregroundStyle(tossTeal)
                         }
                         Text(subtitle).font(.system(size: 11)).foregroundStyle(.white.opacity(0.62)).lineLimit(1)
                     }
@@ -322,8 +322,8 @@ struct PocketRow: View {
     }
 
     private var subtitle: String {
-        if understanding != nil, understanding?.title != item.title { return "\(item.title) · \(item.subtitle)" }
-        return item.subtitle
+        if understanding != nil, understanding?.title != item.title { return "\(item.title) · \(Wording.subtitle(item))" }
+        return Wording.subtitle(item)
     }
 
     @ViewBuilder private var actions: some View {
@@ -372,7 +372,7 @@ struct PocketRow: View {
     }
 
     private func button(_ d: Destination, accent: Bool) -> some View {
-        let name = d.id == Destinations.pin.id && item.pinned ? "ピンを外す" : (d.id == Destinations.translate.id && item.translated != nil ? "訳をコピー" : d.name)
+        let name = d.id == Destinations.pin.id && item.pinned ? String(localized: "ピンを外す") : (d.id == Destinations.translate.id && item.translated != nil ? String(localized: "訳をコピー") : Wording.local(d.name))
         return Button(name) { model.press(d, on: item) }.buttonStyle(PillButtonStyle(plain: false, accent: accent))
     }
 

@@ -70,7 +70,7 @@ final class Coordinator {
                 pocketModel.apply(pocket)
                 fitPocket(animated: true)
                 updateWings(pocket)
-                pocketModel.toast = "棚に戻しました"
+                pocketModel.toast = String(localized: "棚に戻しました")
             }
         }
         pocketModel.onTranslated = { [weak self] id, text in
@@ -80,7 +80,7 @@ final class Coordinator {
                 item.translated = text
                 let pocket = await store.update(item)
                 pocketModel.apply(pocket)
-                pocketModel.toast = "翻訳しました"
+                pocketModel.toast = String(localized: "翻訳しました")
             }
         }
         pocketModel.onHeightChange = { [weak self] _ in self?.fitPocket(animated: true) }
@@ -122,7 +122,7 @@ final class Coordinator {
         fitPocket(animated: true)
         guard status == .available else { return }
         understander = FoundationModelsUnderstander.makeIfAvailable() ?? NoUnderstander()
-        pocketModel.toast = "読めるようになりました"
+        pocketModel.toast = String(localized: "読めるようになりました")
         let unread = pocketModel.items.filter { $0.understanding == nil }.prefix(8)
         Task { for item in unread { await understand(item) } }
     }
@@ -379,13 +379,13 @@ final class Coordinator {
     func tossClipboard() {
         let pb = NSPasteboard.general
         if pb.changeCount == tossedChangeCount {
-            pocketModel.toast = "それはもう投げました"
+            pocketModel.toast = String(localized: "それはもう投げました")
             openPocket()
             return
         }
         let dropped = DropCatcherView.parse(pb)
         guard !dropped.isEmpty else {
-            pocketModel.toast = "コピーした物がありません。文かファイルをコピーしてから ⌃ ⌥ T"
+            pocketModel.toast = String(localized: "コピーした物がありません。文かファイルをコピーしてから ⌃ ⌥ T")
             openPocket()
             return
         }
@@ -432,7 +432,7 @@ final class Coordinator {
             updateWings(pocket)
             if firstThrow {
                 try? await Task.sleep(for: .milliseconds(650))
-                pocketModel.toast = "ここに入ります。ノッチをクリックすると開きます"
+                pocketModel.toast = String(localized: "ここに入ります。ノッチをクリックすると開きます")
                 openPocket()
             }
             if let destination {
@@ -447,13 +447,13 @@ final class Coordinator {
     /// ショートカットから聞かれたとき。答えの文を返し、ポケットにも残す。
     func answer(_ question: String) async -> String {
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return "質問が空です" }
-        guard Asker.isAvailable else { return "この Mac では考えません。でも投げることはできます" }
-        guard license.canRead else { return "試用が終わりました。鍵を入れると聞けます" }
+        guard !q.isEmpty else { return String(localized: "質問が空です") }
+        guard Asker.isAvailable else { return String(localized: "この Mac では考えません。でも投げることはできます") }
+        guard license.canRead else { return String(localized: "試用が終わりました。鍵を入れると聞けます") }
         Metrics.bump(.asks)
         notchModel.thinking += 1
         defer { notchModel.thinking -= 1 }
-        let text = (try? await Asker.ask(q, items: pocketModel.items) { _ in }) ?? "読もうとしましたが、むずかしい。人間に任せます。"
+        let text = (try? await Asker.ask(q, items: pocketModel.items) { _ in }) ?? String(localized: "読もうとしましたが、むずかしい。人間に任せます。")
         pocketModel.answer = .init(question: q, text: text, done: true)
         return text
     }
@@ -469,11 +469,11 @@ final class Coordinator {
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return }
         guard Asker.isAvailable else {
-            pocketModel.toast = "この Mac では考えません。でも投げることはできます"
+            pocketModel.toast = String(localized: "この Mac では考えません。でも投げることはできます")
             return
         }
         guard license.canRead else {
-            pocketModel.toast = "試用が終わりました。鍵を入れると聞けます"
+            pocketModel.toast = String(localized: "試用が終わりました。鍵を入れると聞けます")
             return
         }
         Metrics.bump(.asks)
@@ -488,7 +488,7 @@ final class Coordinator {
                 }
                 pocketModel.answer = .init(question: q, text: text, done: true)
             } catch {
-                pocketModel.answer = .init(question: q, text: "読もうとしましたが、むずかしい。人間に任せます。", done: true)
+                pocketModel.answer = .init(question: q, text: String(localized: "読もうとしましたが、むずかしい。人間に任せます。"), done: true)
             }
             fitPocket(animated: true)
         }
@@ -501,7 +501,7 @@ final class Coordinator {
         notchModel.dragging = false
         guard WindowStash.isTrusted else {
             WindowStash.promptForTrust()
-            pocketModel.toast = "ウインドウを仕舞うには、アクセシビリティで Toss をオンにしてください"
+            pocketModel.toast = String(localized: "ウインドウを仕舞うには、アクセシビリティで Toss をオンにしてください")
             openPocket()
             return
         }
@@ -514,7 +514,7 @@ final class Coordinator {
             notchModel.flashHalo()
             Feedback.gulp()
         } catch {
-            pocketModel.toast = "このウインドウは仕舞えませんでした"
+            pocketModel.toast = String(localized: "このウインドウは仕舞えませんでした")
         }
     }
 
@@ -575,9 +575,9 @@ final class Coordinator {
 
     private func reload() async {
         if await store.setAside != nil {
-            pocketModel.toast = "前のポケットを開けませんでした。消さずに残してあり、次に開けたら戻します"
+            pocketModel.toast = String(localized: "前のポケットを開けませんでした。消さずに残してあり、次に開けたら戻します")
         } else if case let n = await store.restoredCount, n > 0 {
-            pocketModel.toast = "前のポケットから \(n) 件戻しました"
+            pocketModel.toast = String(localized: "前のポケットから \(n) 件戻しました")
         }
         let pocket = await store.purge()
         pocketModel.apply(pocket)
@@ -666,7 +666,7 @@ final class Coordinator {
             pocketModel.apply(pocket)
             updateWings(pocket)
             fitPocket(animated: true)
-            pocketModel.toast = "元に戻しました"
+            pocketModel.toast = String(localized: "元に戻しました")
             Self.log.notice("undo restored items=\(pocket.count, privacy: .public)")
         }
     }
@@ -678,9 +678,9 @@ final class Coordinator {
             if let translated = item.translated {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(translated, forType: .string)
-                pocketModel.toast = "訳をコピーしました"
+                pocketModel.toast = String(localized: "訳をコピーしました")
             } else {
-                pocketModel.toast = "翻訳しています…"
+                pocketModel.toast = String(localized: "翻訳しています…")
                 pocketModel.translationRequest = item
             }
             Task { _ = await store.pressed(destination: destination.id) }
@@ -691,7 +691,7 @@ final class Coordinator {
         var moved = false
         if item.kind == .file || item.kind == .image, destination.id != Destinations.remove.id, destination.id != Destinations.pin.id {
             guard let ready = FileAccess.prepare(item) else {
-                pocketModel.toast = "ファイルが見つかりません。動かしたか消した物は、もう一度投げてください"
+                pocketModel.toast = String(localized: "ファイルが見つかりません。動かしたか消した物は、もう一度投げてください")
                 return
             }
             moved = ready != item
