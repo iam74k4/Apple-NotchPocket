@@ -76,6 +76,7 @@ final class PocketSnapshotTests: XCTestCase {
         model.items = Self.sampleItems()
         model.answer = .init(question: "見積の合計はいくら？", text: "合計は 1,284,000 円です。", done: true)
         model.licenseNotice = "試用はあと 3 日。買い切り 1,800 円で続きます"
+        model.intelligence = .notEnabled
         try render(model, name: "pocket-answer")
     }
 }

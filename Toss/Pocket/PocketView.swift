@@ -13,6 +13,18 @@ struct PocketView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             header
+            if let notice = model.intelligence.notice {
+                HStack(spacing: 8) {
+                    Image(systemName: model.intelligence == .notReady ? "hourglass" : "sparkle").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(tossTeal)
+                    Text(notice).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.85)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 6)
+                    if model.intelligence.canFix {
+                        Button("設定を開く") { Intelligence.openSettings() }.buttonStyle(PillButtonStyle(plain: false, accent: true))
+                    }
+                }
+                .padding(.horizontal, 10).padding(.vertical, 7)
+                .background(tossTeal.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+            }
             if let notice = model.licenseNotice {
                 HStack(spacing: 8) {
                     Image(systemName: "key.fill").font(.system(size: 10, weight: .semibold)).foregroundStyle(tossTeal)

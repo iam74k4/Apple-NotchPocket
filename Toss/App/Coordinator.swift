@@ -103,10 +103,27 @@ final class Coordinator {
         applySettings()
         pocketModel.licenseNotice = license.notice
         license.onChange = { [weak self] in self?.licenseChanged() }
+        pocketModel.intelligence = Intelligence.status
+        // オンにした、準備が終わった、を拾う。読めるようになったら、読んでいない物を読む
+        Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkIntelligence() }
+        }
         // 日付が変わると残り日数も変わる。1 時間ごとに見直す
         Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.license.refresh() }
         }
+    }
+
+    private func checkIntelligence() {
+        let status = Intelligence.status
+        guard status != pocketModel.intelligence else { return }
+        pocketModel.intelligence = status
+        fitPocket(animated: true)
+        guard status == .available else { return }
+        understander = FoundationModelsUnderstander.makeIfAvailable() ?? NoUnderstander()
+        pocketModel.toast = "読めるようになりました"
+        let unread = pocketModel.items.filter { $0.understanding == nil }.prefix(8)
+        Task { for item in unread { await understand(item) } }
     }
 
     /// 鍵が入った、または試用が終わった。知らせを更新し、読めるようになったなら読んでいない物を読む。
