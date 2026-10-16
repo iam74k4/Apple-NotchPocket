@@ -29,6 +29,13 @@ struct StoreStateTests {
         }
     }
 
+    @Test func localTrialStartCountsWhenNoTransaction() {
+        #expect(StoreState.compute([], trialID: trial, fullID: full, localTrialStart: day, now: day, calendar: cal) == .trial(daysLeft: 14))
+        let later = cal.date(byAdding: .day, value: 5, to: day)!
+        let e = [StoreState.Entitlement(productID: trial, purchaseDate: later)]
+        #expect(StoreState.compute(e, trialID: trial, fullID: full, localTrialStart: day, now: later, calendar: cal) == .trial(daysLeft: 9), "早いほうから数える")
+    }
+
     @Test func refundedUnlockDoesNotCount() {
         let e = [StoreState.Entitlement(productID: trial, purchaseDate: day),
                  StoreState.Entitlement(productID: full, purchaseDate: day, revoked: true)]

@@ -174,8 +174,12 @@ struct AppStoreLicenseRows: View {
         busy = true
         Task {
             do {
-                let done = try await AppStorePurchases.purchase(id)
-                message = done ? nil : String(localized: "購入は完了しませんでした")
+                if let date = try await AppStorePurchases.purchase(id) {
+                    if id == AppStorePurchases.trialID { license.recordTrialStart(date) }
+                    message = nil
+                } else {
+                    message = String(localized: "購入は完了しませんでした")
+                }
             } catch {
                 message = String(localized: "App Store に接続できませんでした")
             }

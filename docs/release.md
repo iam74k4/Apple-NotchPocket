@@ -16,6 +16,9 @@
 6. プライバシーポリシーとサポートの URL を公開する（docs/site/privacy.html を置ける公開の場所）。
 7. 2 まで済んだら私に伝えてください。`make export-appstore` で pkg を作り、API キーがあれば `make validate-appstore` / `make upload-appstore` で送ります。
 
+手元の StoreKit で分かったこと: 0 円の試用の購入は記録に残らない（id 0、一覧に出ない）。本物の App Store で残るかは未確認。
+残らなくても試用が始まるよう、受け取った日をこの Mac に控えて、記録と早いほうから数える。解除（1,800 円）の記録は読める（`make test-store-signed`）。
+
 アーカイブ（`make archive-appstore`）は通っている: サンドボックスの entitlements、購入（APPSTORE）入り、Release、署名は Apple Development。
 pkg への署名し直し（Apple Distribution + Mac Installer Distribution）は、プロビジョニングプロファイルが要るので 2 のあと。
 

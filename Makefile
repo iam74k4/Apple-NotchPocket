@@ -31,10 +31,16 @@ XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'pla
 include release.mk
 include appstore.mk
 
-.PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox snapshot test-store device-log
+.PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox snapshot test-store test-store-signed device-log
 
 SANDBOX_DERIVED := build/DerivedData-sandbox
 SANDBOX_APP     := $(SANDBOX_DERIVED)/Build/Products/Debug/Toss.app
+
+# Apple Development で署名して回す StoreKit のテスト。購入記録の読み直しまで確かめる（ad-hoc だと記録が読めない）。証明書がある Mac だけ
+test-store-signed: generate
+	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData-store \
+	  CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=NL9ZXK2SGR CODE_SIGN_IDENTITY="Apple Development" -configuration Debug test \
+	  -only-testing:TossTests/AppStorePurchasesTests 2>&1 | grep -E "^STORE|error:|TEST (SUCCEEDED|FAILED)"
 
 # App Store 版の確かめ。サンドボックスで何が動かないかを手元で見る。本番のデータと Keychain には触らない（Bundle ID が別）。
 build-sandbox: generate

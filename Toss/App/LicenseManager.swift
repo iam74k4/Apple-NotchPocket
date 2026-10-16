@@ -71,12 +71,18 @@ final class LicenseManager {
     func refresh() {
         if Self.usesAppStore {
             Task {
-                let new = await AppStorePurchases.state()
+                let new = await AppStorePurchases.state(localTrialStart: Self.trialStart(createIfMissing: false))
                 apply(new)
             }
             return
         }
         apply(Self.compute())
+    }
+
+    /// App Store 版で、0 円の「14 日間の試用」を受け取った日を控える（購入の記録が残らなくても試用が始まる）。
+    func recordTrialStart(_ date: Date) {
+        _ = Self.trialStart(createIfMissing: true, preferred: date)
+        refresh()
     }
 
     private func apply(_ new: Trial.State) {
@@ -110,12 +116,14 @@ final class LicenseManager {
             .appendingPathComponent("Toss", isDirectory: true).appendingPathComponent(".trial")
     }
 
-    /// 試用の開始日。なければ今日を書く。
-    private static func trialStart() -> Date {
+    /// 試用の開始日。直販版は無ければ今日を書く。App Store 版は試用を始めるまで書かない（createIfMissing: false なら nil）。
+    private static func trialStart() -> Date { trialStart(createIfMissing: true) ?? Date() }
+
+    private static func trialStart(createIfMissing: Bool, preferred: Date? = nil) -> Date? {
         let defaults = UserDefaults.standard.object(forKey: trialDefaults) as? Date
         let marker = (try? String(contentsOf: markerURL(), encoding: .utf8)).flatMap { TimeInterval($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
             .map { Date(timeIntervalSince1970: $0) }
-        let start = [defaults, marker].compactMap { $0 }.min() ?? Date()
+        guard let start = ([defaults, marker, preferred].compactMap { $0 }.min()) ?? (createIfMissing ? Date() : nil) else { return nil }
         if defaults == nil { UserDefaults.standard.set(start, forKey: trialDefaults) }
         if marker == nil {
             try? FileManager.default.createDirectory(at: markerURL().deletingLastPathComponent(), withIntermediateDirectories: true)

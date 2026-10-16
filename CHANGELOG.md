@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- App Store 版の試用: 0 円の「14 日間の試用」を受け取った日をこの Mac にも控え、購入の記録と早いほうから数える。手元の StoreKit では 0 円の購入が
+  記録に残らない（id 0）ことが分かったため。解除の購入は記録から読める（Apple Development で署名した `make test-store-signed` で確認）。
 - App Store 向けのアーカイブと書き出し（appstore.mk: archive-appstore / export-appstore / validate-appstore / upload-appstore、ExportOptions-AppStore.plist）。
   アーカイブはサンドボックス + 購入入りで通る。書き出しは Xcode へのサインイン（プロビジョニングプロファイル）待ち。
 - 直した（2 回目の見直しから）: 同じ場所に置き直した別のファイルを、古い読みのまま「もう入っている」としていた（大きさが違えば読み直し、覚え方も新しくする）。

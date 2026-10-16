@@ -11,29 +11,36 @@ enum AppStorePurchases {
     static var ids: [String] { [trialID, fullID] }
 
     /// 解除があれば licensed、試用があれば受け取った日から 14 日、どちらも無ければ notStarted。
-    static func state(now: Date = Date()) async -> Trial.State {
+    static func state(now: Date = Date(), localTrialStart: Date? = nil) async -> Trial.State {
         var entitlements: [StoreState.Entitlement] = []
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result else { continue }
             entitlements.append(.init(productID: t.productID, purchaseDate: t.purchaseDate, revoked: t.revocationDate != nil))
         }
-        return StoreState.compute(entitlements, trialID: trialID, fullID: fullID, now: now)
+        // 買った直後は一覧に出るのが遅れることがある。商品ごとの最新の記録も見る
+        for id in ids where !entitlements.contains(where: { $0.productID == id }) {
+            if let latest = await Transaction.latest(for: id), case .verified(let t) = latest {
+                entitlements.append(.init(productID: t.productID, purchaseDate: t.purchaseDate, revoked: t.revocationDate != nil))
+            }
+        }
+        return StoreState.compute(entitlements, trialID: trialID, fullID: fullID, localTrialStart: localTrialStart, now: now)
     }
 
     static func products() async throws -> [Product] {
         try await Product.products(for: ids).sorted { $0.price < $1.price }
     }
 
-    /// 買う（試用は 0 円で受け取る）。済めば true。人が取り消したり保留になったりしたら false。
-    static func purchase(_ id: String) async throws -> Bool {
-        guard let product = try await Product.products(for: [id]).first else { return false }
+    /// 買う（試用は 0 円で受け取る）。済めば買った日時。人が取り消したり保留になったりしたら nil。
+    /// 0 円の購入は記録に残らないことがある（手元の StoreKit では id が 0 で一覧に出ない）ので、呼ぶ側は試用の開始を控えておく。
+    static func purchase(_ id: String) async throws -> Date? {
+        guard let product = try await Product.products(for: [id]).first else { return nil }
         switch try await product.purchase() {
         case .success(let verification):
-            guard case .verified(let transaction) = verification else { return false }
+            guard case .verified(let transaction) = verification else { return nil }
             await transaction.finish()
-            return true
+            return transaction.purchaseDate
         default:
-            return false
+            return nil
         }
     }
 

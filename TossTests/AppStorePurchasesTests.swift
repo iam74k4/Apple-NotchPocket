@@ -24,23 +24,24 @@ final class AppStorePurchasesTests: XCTestCase {
         XCTAssertEqual(products.map(\.displayPrice), ["¥0", "¥1,800"])
         print("STORE prices \(products.map(\.displayPrice))")
         let trial = try await AppStorePurchases.purchase(AppStorePurchases.trialID)
-        XCTAssertTrue(trial, "0 円の試用を受け取れる")
+        XCTAssertNotNil(trial, "0 円の試用を受け取れる")
         let full = try await AppStorePurchases.purchase(AppStorePurchases.fullID)
-        XCTAssertTrue(full, "1,800 円で解除できる")
+        XCTAssertNotNil(full, "1,800 円で解除できる")
     }
 
-    /// 購入記録の読み直し。ad-hoc 署名では空になるので、Apple Development で署名したときだけ確かめる（make test-store-signed）
+    /// 購入記録の読み直し。ad-hoc 署名では空になるので、Apple Development で署名したときだけ確かめる。
+    /// 0 円の試用は手元の StoreKit では記録に残らない（id 0）ので、受け取った日の控えで試用が始まることも見る
     func test購入記録から状態が進む() async throws {
-        let signed = Bundle.main.object(forInfoDictionaryKey: "CFBundleIdentifier") != nil && (try? SecurityScopedCheck.isDeveloperSigned()) == true
-        try XCTSkipUnless(signed, "Apple Development で署名したビルドでだけ")
+        try XCTSkipUnless((try? SecurityScopedCheck.isDeveloperSigned()) == true, "Apple Development で署名したビルドでだけ")
         var state = await AppStorePurchases.state()
         XCTAssertEqual(state, .notStarted)
-        _ = try await AppStorePurchases.purchase(AppStorePurchases.trialID)
-        state = await AppStorePurchases.state()
+        let trialPurchase = try await AppStorePurchases.purchase(AppStorePurchases.trialID)
+        let trialDate = try XCTUnwrap(trialPurchase)
+        state = await AppStorePurchases.state(localTrialStart: trialDate)
         print("STORE after trial: \(state)")
         XCTAssertEqual(state, .trial(daysLeft: 14))
         _ = try await AppStorePurchases.purchase(AppStorePurchases.fullID)
-        state = await AppStorePurchases.state()
+        state = await AppStorePurchases.state(localTrialStart: trialDate)
         print("STORE after full: \(state)")
         guard case .licensed = state else { return XCTFail("解除のあとは licensed: \(state)") }
     }

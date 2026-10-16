@@ -16,12 +16,15 @@ public enum StoreState {
         }
     }
 
-    public static func compute(_ entitlements: [Entitlement], trialID: String, fullID: String, now: Date = Date(), calendar: Calendar = .current) -> Trial.State {
+    /// localTrialStart: この Mac で試用を始めた日の控え。0 円の購入は記録に残らないことがあるので、控えも数える（早いほう）。
+    public static func compute(_ entitlements: [Entitlement], trialID: String, fullID: String, localTrialStart: Date? = nil,
+                               now: Date = Date(), calendar: Calendar = .current) -> Trial.State {
         let valid = entitlements.filter { !$0.revoked }
         if let full = valid.first(where: { $0.productID == fullID }) {
             return .licensed(License(name: "App Store", issuedAt: full.purchaseDate, raw: "appstore"))
         }
-        guard let start = valid.filter({ $0.productID == trialID }).map(\.purchaseDate).min() else { return .notStarted }
+        let starts = valid.filter { $0.productID == trialID }.map(\.purchaseDate) + [localTrialStart].compactMap { $0 }
+        guard let start = starts.min() else { return .notStarted }
         let left = Trial.daysLeft(since: start, now: now, calendar: calendar)
         return left > 0 ? .trial(daysLeft: left) : .expired
     }
