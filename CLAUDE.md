@@ -37,6 +37,7 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
 - 読み: お金は AmountResolver、日付は DateResolver（どちらも TossCore、規則で決定的）。モデルの日付は DateResolver.isMentioned で文にある日だけ採る。
   計測は固定 50 件（make eval、EVAL trace: で落とした下書きと理由が出る）。10/16 午後: 種類 50/50、下書き 47/47、期限 18/18、事実 11/11。
   下書きは揺れる（同じ版で 44〜47）。英語の入力は英語で返す。下書きの最後の手は holdingReply（何も約束しない返事）。
+- 聞く: AskContext（TossCore）が質問に関係する順に最大 5 件を約 2,200 字で渡す。Asker は greedy。計測は TossTests/AskEvalTests（13 問、13/13）。
 - PocketStore は開けない保存を pocket.unreadable-*.bin に残し、開ける鍵で起動したら取り込む。KeychainCipher は読めないときに新しい鍵を作らない。
 - 開発用: toss://act?dest=…&title=見出し で項目を名指しできる。ログは `/usr/bin/log show --predicate 'subsystem == "com.iam74k4.Toss"'`（zsh の log は別物）。
 - 未着手: Dock の最小化を奪う、Sparkle、実機での署名と公証（Developer ID の証明書がこの Mac にない。release.mk は用意済み）、
