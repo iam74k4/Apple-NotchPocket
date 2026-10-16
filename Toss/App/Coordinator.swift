@@ -271,7 +271,8 @@ final class Coordinator {
             monitor.mouthRect = mouth
             monitor.onWindowDragging = { [weak self] moving, over in
                 guard let self else { return }
-                notchModel.dragging = moving
+                // ウインドウを動かしているだけでは光らない。ノッチの口に入ったときだけ
+                notchModel.dragging = moving && over
                 if over != notchModel.hovering {
                     notchModel.hovering = over
                     if over { Feedback.hover() }
@@ -339,6 +340,14 @@ final class Coordinator {
                 receive(dropped)
             case "pocket":
                 togglePocket()
+            case "halo":
+                // 開発用: toss://halo?state=flash|thinking|mic|hover|drag|none で縁の光を見る
+                let state = query.first(where: { $0.name == "state" })?.value ?? "none"
+                notchModel.hovering = state == "hover"
+                notchModel.dragging = state == "drag"
+                notchModel.micLive = state == "mic"
+                if state == "thinking", notchModel.thinking == 0 { notchModel.thinking = 1 } else if state != "thinking" { notchModel.thinking = 0 }
+                if state == "flash" { notchModel.flashHalo() }
             case "undo":
                 // 開発用: toss://undo で ⌘Z と同じ
                 undoRemove()

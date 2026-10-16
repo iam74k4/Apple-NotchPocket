@@ -21,11 +21,12 @@ struct NotchView: View {
                 .overlay(alignment: .top) { wings.padding(.horizontal, model.hasNotch ? Self.fillet : 0) }
                 .overlay(alignment: .bottom) { if model.residentVisible { ResidentView(model: model) } }
                 .overlay {
+                    // 縁の光は、形を囲む枠ではなく、下の縁からにじむ光。実機のノッチの上辺は画面の端で、縁は無い。
                     // 読んでいる間だけ、呼吸する部品を重ねる。終われば部品ごと消えるので、繰り返しのアニメーションも止まる
                     if model.halo == .thinking {
-                        ThinkingHalo(shape: NotchShape(radius: 14, fillet: model.hasNotch ? Self.fillet : 0), color: haloColor)
+                        ThinkingHalo(fillet: model.hasNotch ? Self.fillet : 0, color: haloColor)
                     } else {
-                        NotchShape(radius: 14, fillet: model.hasNotch ? Self.fillet : 0).stroke(haloColor, lineWidth: 2).shadow(color: haloColor, radius: 5)
+                        UnderGlow(fillet: model.hasNotch ? Self.fillet : 0, color: haloColor)
                     }
                 }
                 .frame(width: bodyWidth + (model.hasNotch ? Self.fillet * 2 : 0), height: bodyHeight)
@@ -39,14 +40,50 @@ struct NotchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
+    /// 下の縁からにじむ光。側面は上に向かって消え、上辺には光らない。
+    struct UnderGlow: View {
+        var fillet: CGFloat
+        var color: Color
+        var radius: CGFloat = 14
+
+        var body: some View {
+            GeometryReader { geo in
+                let rect = CGRect(origin: .zero, size: geo.size)
+                let edge = Self.bottomEdge(rect, fillet: fillet, radius: radius)
+                ZStack {
+                    edge.stroke(color.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    edge.stroke(color.opacity(0.55), style: StrokeStyle(lineWidth: 6, lineCap: .round)).blur(radius: 6)
+                    edge.stroke(color.opacity(0.35), style: StrokeStyle(lineWidth: 14, lineCap: .round)).blur(radius: 14)
+                }
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .clear, location: 0.25), .init(color: .white, location: 0.7), .init(color: .white, location: 1)],
+                                     startPoint: .top, endPoint: .bottom).padding(-20))
+            }
+            .allowsHitTesting(false)
+        }
+
+        /// 左の縁を下りて、下の角を回り、右の縁を上がる。上辺は含めない。
+        static func bottomEdge(_ rect: CGRect, fillet f: CGFloat, radius: CGFloat) -> Path {
+            var p = Path()
+            let left = rect.minX + f, right = rect.maxX - f
+            let r = min(radius, rect.height / 2, (right - left) / 2)
+            p.move(to: CGPoint(x: left, y: rect.minY + f))
+            p.addLine(to: CGPoint(x: left, y: rect.maxY - r))
+            p.addArc(center: CGPoint(x: left + r, y: rect.maxY - r), radius: r, startAngle: .degrees(180), endAngle: .degrees(90), clockwise: true)
+            p.addLine(to: CGPoint(x: right - r, y: rect.maxY))
+            p.addArc(center: CGPoint(x: right - r, y: rect.maxY - r), radius: r, startAngle: .degrees(90), endAngle: .degrees(0), clockwise: true)
+            p.addLine(to: CGPoint(x: right, y: rect.minY + f))
+            return p
+        }
+    }
+
     /// 読んでいる間の青緑の呼吸。この部品がある間だけ動く。
     struct ThinkingHalo: View {
-        let shape: NotchShape
+        let fillet: CGFloat
         let color: Color
         @State private var dim = false
 
         var body: some View {
-            shape.stroke(color, lineWidth: 2).shadow(color: color, radius: 5)
+            UnderGlow(fillet: fillet, color: color)
                 .opacity(dim ? 0.35 : 1)
                 .animation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true), value: dim)
                 .onAppear { dim = true }
@@ -70,7 +107,7 @@ struct NotchView: View {
         case .mic: return Color(red: 0.20, green: 0.82, blue: 0.35)
         case .none:
             if model.hovering { return Color.white.opacity(0.9) }
-            return model.dragging ? Color.white.opacity(0.5) : .clear
+            return model.dragging ? Color.white.opacity(0.32) : .clear
         }
     }
 

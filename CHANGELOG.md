@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- 縁の光を、形を囲む枠から、下の縁からにじむ光に変えた（実機のノッチの上辺は画面の端で、縁は無い）。ウインドウを動かしているだけでは光らず、ノッチの口に入ったときだけ光る。toss://halo?state=… で確かめられる。
 - App Store 版の試用: 0 円の「14 日間の試用」を受け取った日をこの Mac にも控え、購入の記録と早いほうから数える。手元の StoreKit では 0 円の購入が
   記録に残らない（id 0）ことが分かったため。解除の購入は記録から読める（Apple Development で署名した `make test-store-signed` で確認）。
 - App Store 向けのアーカイブと書き出し（appstore.mk: archive-appstore / export-appstore / validate-appstore / upload-appstore、ExportOptions-AppStore.plist）。
