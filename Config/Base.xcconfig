@@ -20,3 +20,6 @@ ARCHS = arm64
 
 // 手元だけの設定（署名チームの差し替えなど）。.gitignore 済みで、無くてもビルドできる。
 #include? "Secrets.xcconfig"
+
+// 本体の権限ファイル。ふだんは無し（直販版はサンドボックスなし）。App Store 版は appstore.mk が渡す
+APP_ENTITLEMENTS =

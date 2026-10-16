@@ -24,6 +24,14 @@ struct SettingsView: View {
     @State private var licenseError: String?
     private var license: LicenseManager { LicenseManager.shared }
 
+    /// システム設定の「ログイン項目と機能拡張」→「共有」
+    static func openSharingSettings() {
+        let deep = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences?extensionPointIdentifier=com.apple.share-services")!
+        if !NSWorkspace.shared.open(deep) {
+            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!)
+        }
+    }
+
     var body: some View {
         Form {
             LabeledContent("開くキー") { HotKeyRecorderView() }
@@ -31,6 +39,12 @@ struct SettingsView: View {
             LabeledContent("先頭をコピー") { Text("⌃ ⌥ V").monospaced() }
             LabeledContent("最後のウインドウを戻す") { Text("⌃ ⌥ ⇧ Space").monospaced() }
             Text("ドラッグしにくい場所からは、右クリック →「サービス」→「NotchPocket に投げる」でも投げられます。")
+                .font(.caption).foregroundStyle(.secondary)
+            // 共有メニューの拡張は、ほかのアプリの拡張と同じく、最初はオフ。システム設定の「共有」でオンにする
+            LabeledContent("共有メニュー") {
+                Button("共有の設定を開く") { Self.openSharingSettings() }.buttonStyle(.bordered)
+            }
+            Text("Safari のページやメールの文を「共有」→「NotchPocket」で投げられます。最初に、システム設定の「共有」で NotchPocket をオンにしてください。")
                 .font(.caption).foregroundStyle(.secondary)
             Picker("マウスで叩く", selection: $slam) {
                 Text("オン").tag(SlamSensitivity.medium.rawValue)

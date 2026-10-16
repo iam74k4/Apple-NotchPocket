@@ -306,6 +306,16 @@
         }
       }
     },
+    "Safari のページやメールの文を「共有」→「NotchPocket」で投げられます。最初に、システム設定の「共有」で NotchPocket をオンにしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toss a Safari page or text from Mail with Share → NotchPocket. Turn NotchPocket on once in System Settings → Sharing."
+          }
+        }
+      }
+    },
     "TOSS1.… の鍵を貼る": {
       "localizations": {
         "en": {
@@ -1247,6 +1257,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restore All"
+          }
+        }
+      }
+    },
+    "共有の設定を開く": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Sharing Settings"
+          }
+        }
+      }
+    },
+    "共有メニュー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share menu"
           }
         }
       }

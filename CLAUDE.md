@@ -22,6 +22,8 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
   青緑は選んでいる行の主ボタンだけ。… と右クリックはネイティブのメニュー（Destinations.menu の 3 群）。メニューを開いている間は閉じない（CardPanel）。
   キーは CardPanel.sendEvent で配る前に取る: ↑↓ Enter ⌫ ⌘Z Tab ⌘, Esc。開いたときは聞く欄にフォーカスを置かない。行がやること⇄投げた物を移るので並びは VStack（LazyVStack は古い見た目が残る）。
   ノッチの翼は、右に「やること」の数 1 つだけ（読み終えて増えたときだけ弾む、0 になったら白く一閃）、左に仕舞ったウインドウか tray。
+- 共有メニュー: Share/（app-extension NotchPocketShare）。文とリンクを notchpocket://add で本体に渡す。拡張はサンドボックス必須で、署名しないと pluginkit に載らない。
+  試すときは ad-hoc で署名したビルドの .appex を `pluginkit -a` で登録し、`pluginkit -e use` で一時的にオンにして、NSSharingService から渡す（終わったら `pluginkit -e default`）。
 - 開発用: notchpocket://add?path=… / text=… / pocket?toggle / act?dest=… / stash?window=… / ask?q=…（toss:// も受けるが、古い Toss.app が残っていると開いてしまうので notchpocket:// を使う）。
   TOSS_SHARE=1 で起動すると画面を撮れる。TOSS_DEMO=1 で見本のポケット（一時フォルダ、鍵束に触らない）。撮るときは `screencapture -o -l <ウインドウ番号>`。
 - 10/16 後半: ホットキーの変更（設定で記録）、叩く速さの較正（3 回叩く）、使い方の記録（投げた、押した、聞いた、叩いた。今日と 7 日）、

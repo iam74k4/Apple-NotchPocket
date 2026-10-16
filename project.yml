@@ -28,6 +28,8 @@ targets:
       - path: Toss
     dependencies:
       - package: TossCore
+      # 共有メニューの「NotchPocket」（PlugIns に入る）
+      - target: NotchPocketShare
     # URL スキーム toss:// 。開発中の確認と、あとの CLI の土台。toss://add?path=… / toss://add?text=… / toss://pocket?toggle
     info:
       path: Toss/Info.plist
@@ -46,6 +48,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        # App Store 版とサンドボックス版の権限（appstore.mk と make build-sandbox が APP_ENTITLEMENTS を渡す）。
+        # CODE_SIGN_ENTITLEMENTS を外から渡すと共有の拡張にも付いてしまうので、本体だけが読む名前を通す
+        CODE_SIGN_ENTITLEMENTS: $(APP_ENTITLEMENTS)
         # 製品名は NotchPocket（2026-10-17）。コードのモジュール名は Toss のまま（@testable import Toss）
         PRODUCT_NAME: NotchPocket
         PRODUCT_MODULE_NAME: Toss
@@ -67,6 +72,37 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: YES
         # 独自の暗号化は使っていない（ポケットの暗号化は OS 標準の CryptoKit）。
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+
+  # 共有メニューの「NotchPocket」。Safari のページ、メールやメモの選んだ文を、notchpocket://add で本体に渡す。
+  # 拡張はサンドボックスが必須。ファイルは受けない（本体に許可を渡せないので、ノッチかサービスから投げる）。
+  NotchPocketShare:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Share
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: NotchPocket
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    entitlements:
+      path: Share/Share.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).Share
+        PRODUCT_NAME: NotchPocketShare
+        PRODUCT_MODULE_NAME: NotchPocketShare
+        GENERATE_INFOPLIST_FILE: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
 
   # アプリ側のテスト（ノッチの矩形など、AppKit に触るもの）
   TossTests:

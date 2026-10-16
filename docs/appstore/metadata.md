@@ -51,7 +51,7 @@ MacBook のノッチに、何でも投げてください。NotchPocket が Mac �
 ■ 何も送らない
 読むのは Apple Intelligence。あなたの Mac の中だけです。アカウントも、ログインもありません。ポケットは暗号化して保存します。
 
-ショートカットと Spotlight からも「NotchPocket に投げる」「ポケットに聞く」が使えます。英語のメールには英語で返事を下書きします。
+共有メニューと、ショートカットと Spotlight からも「NotchPocket に投げる」「ポケットに聞く」が使えます。英語のメールには英語で返事を下書きします。
 
 読む機能には Apple Intelligence が必要です。オフの Mac でも、投げる、仕舞う、送るは使えます。
 
@@ -96,7 +96,7 @@ Hovering never opens it. No notifications. No battery use while idle. Hidden fro
 NOTHING LEAVES YOUR MAC
 Reading runs on Apple Intelligence, on your Mac only. No account, no sign-in. Your pocket is stored encrypted.
 
-Toss to NotchPocket and Ask the Pocket are also available in Shortcuts and Spotlight.
+You can also toss from the Share menu, and Toss to NotchPocket and Ask the Pocket are available in Shortcuts and Spotlight.
 
 Reading requires Apple Intelligence. Without it, tossing, stashing and sending still work.
 

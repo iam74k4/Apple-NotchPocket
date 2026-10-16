@@ -64,7 +64,7 @@ test-store-signed: generate
 # App Store 版の確かめ。サンドボックスで何が動かないかを手元で見る。本番のデータと Keychain には触らない（Bundle ID が別）。
 build-sandbox: generate
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath $(SANDBOX_DERIVED) -quiet \
-	  -configuration Debug APP_BUNDLE_ID=com.iam74k4.NotchPocket.sandbox CODE_SIGN_ENTITLEMENTS=$(CURDIR)/Config/Toss-AppStore.entitlements \
+	  -configuration Debug APP_BUNDLE_ID=com.iam74k4.NotchPocket.sandbox APP_ENTITLEMENTS=$(CURDIR)/Config/Toss-AppStore.entitlements \
 	  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGNING_ALLOWED=YES ENABLE_DEBUG_DYLIB=NO \
 	  SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG APPSTORE" build
 	@# サービスメニューの名前を本番と分ける（同じ名前だと本番の Toss が起動して受け取ってしまう）。変えたら署名し直す

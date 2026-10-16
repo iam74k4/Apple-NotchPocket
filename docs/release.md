@@ -11,6 +11,7 @@
 2. **Xcode → Settings → Accounts に Apple ID を追加する。** `make export-appstore` が「No Accounts」で止まっている。サインインすれば、App ID の登録と
    プロビジョニングプロファイルの作成は xcodebuild が自動でする。代わりに App Store Connect の API キー（.p8）を `~/.appstoreconnect/private_keys/` に置いてもよい。
 3. App Store Connect で新規 App を作る（Bundle ID `com.iam74k4.NotchPocket`、SKU は自由）。
+3b. 共有メニューの拡張（`com.iam74k4.NotchPocket.Share`）も同じアプリに入る。自動の署名なら App ID とプロファイルは Xcode が作る。
 4. App 内課金を 2 つ作る: `com.iam74k4.NotchPocket.trial`（非消耗型、0 円、表示名「14 日間の試用」）と `com.iam74k4.NotchPocket.full`（非消耗型、1,800 円、「NotchPocket」）。
 5. 文面は docs/appstore/metadata.md を貼る。プライバシーは「データを収集しない」。
 6. プライバシーポリシーとサポートの URL を公開する（docs/site/privacy.html を置ける公開の場所）。
