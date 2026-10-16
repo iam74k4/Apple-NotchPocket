@@ -19,7 +19,7 @@ struct NotchView: View {
             NotchShape(radius: 14, fillet: model.hasNotch ? Self.fillet : 0)
                 .fill(model.hasNotch ? Color.black : Color.black.opacity(0.45))
                 .overlay(alignment: .top) { wings.padding(.horizontal, model.hasNotch ? Self.fillet : 0) }
-                .overlay(alignment: .bottom) { if model.residentVisible { ResidentView(model: model) } }
+                .overlay(alignment: .bottom) { if model.residentVisible && !model.menuBarHidden { ResidentView(model: model) } }
                 .overlay {
                     // 縁の光は、形を囲む枠ではなく、下の縁からにじむ光。実機のノッチの上辺は画面の端で、縁は無い。
                     // 読んでいる間だけ、呼吸する部品を重ねる。終われば部品ごと消えるので、繰り返しのアニメーションも止まる
@@ -103,8 +103,8 @@ struct NotchView: View {
     private var haloColor: Color {
         switch model.halo {
         case .flash: return .white
-        case .thinking: return Color(red: 0.30, green: 0.78, blue: 0.83)
-        case .mic: return Color(red: 0.20, green: 0.82, blue: 0.35)
+        case .thinking: return model.menuBarHidden ? .clear : Color(red: 0.30, green: 0.78, blue: 0.83)
+        case .mic: return model.menuBarHidden ? .clear : Color(red: 0.20, green: 0.82, blue: 0.35)
         case .none:
             if model.hovering { return Color.white.opacity(0.9) }
             return model.dragging ? Color.white.opacity(0.32) : .clear
@@ -128,7 +128,7 @@ struct NotchView: View {
             }
             .frame(width: model.wingWidth, height: model.hardwareHeight)
         }
-        .opacity(model.hasItems && model.showGlyphs ? 1 : 0)
+        .opacity(model.hasItems && model.showGlyphs ? (model.menuBarHidden ? 0.4 : 1) : 0)
     }
 }
 

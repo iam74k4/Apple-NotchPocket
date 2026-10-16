@@ -10,6 +10,8 @@ final class NotchModel {
     var hardwareWidth: CGFloat = 200
     var hardwareHeight: CGFloat = 32
     var hasNotch = true
+    /// いまの操作スペースがフルスクリーンのアプリで、メニューバーが隠れている。周りが真っ黒なので、常時の光とグリフと住人を控える
+    var menuBarHidden = false
     var wingWidth: CGFloat { tabs.isEmpty ? NotchGeometry.wingWidth : NotchGeometry.wideWingWidth }
 
     var textCount = 0

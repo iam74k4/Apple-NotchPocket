@@ -50,6 +50,14 @@ final class Coordinator {
             MainActor.assumeIsolated { self?.layout() }
         }
         registerMainHotKey()
+        // 操作スペースが変わったら、メニューバーが隠れているか（フルスクリーンのアプリか）を見直す
+        // 切り替えの直後はステータスバーの項目がまだ描かれていないことがあるので、少し置いて何度か見る
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                for ms in [350, 1500, 4000] { self?.checkMenuBar(delay: .milliseconds(ms)) }
+            }
+        }
+        checkMenuBar(delay: .zero)
         NotificationCenter.default.addObserver(forName: .tossCalibrateSlam, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.startSlamCalibration() }
         }
@@ -112,6 +120,27 @@ final class Coordinator {
         // 日付が変わると残り日数も変わる。1 時間ごとに見直す
         Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.license.refresh() }
+        }
+    }
+
+    /// メニューバーが見えているか。ステータスバーの項目（layer 25）が画面にあれば見えている。フルスクリーンのスペースでは無い
+    private func checkMenuBar(delay: Duration) {
+        Task { [weak self] in
+            if delay > .zero { try? await Task.sleep(for: delay) }
+            guard let self else { return }
+            let hidden = !Self.statusItemsOnScreen()
+            if hidden != notchModel.menuBarHidden {
+                notchModel.menuBarHidden = hidden
+                Self.device.notice("check space menuBarHidden=\(hidden, privacy: .public)")
+            }
+        }
+    }
+
+    nonisolated static func statusItemsOnScreen() -> Bool {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else { return true }
+        let me = Int(getpid())
+        return list.contains { w in
+            (w[kCGWindowLayer as String] as? Int) == 25 && (w[kCGWindowOwnerPID as String] as? Int) != me
         }
     }
 
