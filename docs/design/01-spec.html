@@ -223,8 +223,8 @@ td.v.ok{color:var(--ok)}
         <tr><td class="k">仕舞う</td><td>ウインドウを投げると最小化、翼にアイコン、戻す、閉じる、全部戻す、⌃⌥⇧Space。アクセシビリティはここで初めて</td><td>Dock の最小化を奪う</td></tr>
         <tr><td class="k">光と住人</td><td>白の一閃、青緑の呼吸、緑のマイク。ノムの表情 7 つ、まばたき、揺れ</td><td></td></tr>
         <tr><td class="k">初回と設定</td><td>案内 1 枚、最初の 1 回だけ自動で開く。設定は 1 画面、即時反映、ログイン時に起動、記録（検証の数字）</td><td></td></tr>
-        <tr><td class="k">鍵と試用</td><td>買い切りの鍵は Ed25519 の署名を公開鍵で確かめるだけ（何も送らない）。14 日の試用、終わると読まなくなるが投げることとポケットは残る。設定に鍵の欄、メニューに残り日数、ポケットの上に知らせ。発行は tools/license</td><td>買う場所（決済と鍵の自動発行）</td></tr>
-        <tr><td class="k">配布</td><td>release.mk（archive / export / notarize / dmg）、アイコン、メニューバーのアイコン、検証用のランディング（docs/site）</td><td>Developer ID の証明書、Sparkle</td></tr>
+        <tr><td class="k">鍵と試用</td><td>App Store 版は 0 円の「14 日間の試用」と 1,800 円の「Toss」（StoreKit 2、ビルド設定 APPSTORE）。試用は購入の記録とこの Mac の控えの早いほうから数える（0 円の購入は記録に残らないことがある）。手元の StoreKit で試用 → 解除の流れを確認。直販版は Ed25519 の鍵と端末の試用のまま</td><td>本物の App Store Connect の商品での確認</td></tr>
+        <tr><td class="k">配布</td><td>App Store で進む（10/17）。Apple Distribution と Mac Installer の証明書、App Store 向けのアーカイブ（appstore.mk、サンドボックス、購入入り）は通る。文面・プライバシー・審査へのメモは docs/appstore。直販の release.mk も残してある。アイコン、ランディング（日本語と英語）</td><td>Xcode へのサインイン → pkg の書き出し → App Store Connect の App と商品 → 提出</td></tr>
       </tbody>
     </table>
   </div>
