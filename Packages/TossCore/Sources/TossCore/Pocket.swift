@@ -79,20 +79,75 @@ public struct Pocket: Codable, Sendable, Equatable {
 public actor PocketStore {
     private let url: URL
     private let cipher: any PocketCipher
+    /// 開けない保存を退避できなかったときは、上書きしないよう保存を止める
+    private var canSave = true
     public private(set) var pocket: Pocket
+    /// 開けなかった保存を退避した先。鍵が違う、壊れている。上書きせずに残す（次に開ける鍵で起動したら取り込む）。
+    public private(set) var setAside: URL?
+    /// 退避してあった保存から取り込んだ項目の数。
+    public private(set) var restoredCount = 0
 
-    public init(url: URL, cipher: any PocketCipher = PlainCipher(), legacyURL: URL? = nil) {
+    public init(url: URL, cipher: any PocketCipher = PlainCipher(), legacyURL: URL? = nil, now: Date = Date()) {
         self.url = url
         self.cipher = cipher
-        if let data = try? Data(contentsOf: url), let opened = try? cipher.open(data), let pocket = Self.decode(opened) {
-            self.pocket = pocket
-        } else if let legacyURL, let data = try? Data(contentsOf: legacyURL), let pocket = Self.decode(data) {
-            self.pocket = pocket
-            Self.write(pocket, to: url, cipher: cipher)
+        var setAside: URL?
+        var canSave = true
+        var pocket = Pocket()
+        if let data = try? Data(contentsOf: url) {
+            if let opened = Self.open(data, cipher: cipher) {
+                pocket = opened
+            } else {
+                // 開けない保存は消さない。中身をそのまま別の名前で書き出し、空から始める。書き出せなければ保存しない
+                setAside = Self.setAside(data, near: url, now: now)
+                canSave = setAside != nil
+            }
+        } else if let legacyURL, let data = try? Data(contentsOf: legacyURL), let legacy = Self.decode(data) {
+            pocket = legacy
+            Self.write(legacy, to: url, cipher: cipher)
             try? FileManager.default.removeItem(at: legacyURL)
-        } else {
-            self.pocket = Pocket()
         }
+        // 以前に退避した保存で、今の鍵で開ける物があれば取り込む（鍵束が一時的に使えなかった、など）
+        var restored = 0
+        for backup in Self.backups(near: url) where backup != setAside {
+            guard let data = try? Data(contentsOf: backup), let old = Self.open(data, cipher: cipher) else { continue }
+            let known = Set(pocket.items.map(\.id))
+            for item in old.items.reversed() where !known.contains(item.id) {
+                pocket.add(item)
+                restored += 1
+            }
+            let done = backup.deletingLastPathComponent().appendingPathComponent(backup.lastPathComponent.replacingOccurrences(of: "unreadable", with: "restored"))
+            try? FileManager.default.moveItem(at: backup, to: done)
+        }
+        self.pocket = pocket
+        self.setAside = setAside
+        self.restoredCount = restored
+        self.canSave = canSave
+        if canSave, restored > 0 || setAside != nil { Self.write(pocket, to: url, cipher: cipher) }
+    }
+
+    /// 封を開けて読む。封を開けられなければ、封をしていない古い保存として読んでみる。
+    private static func open(_ data: Data, cipher: any PocketCipher) -> Pocket? {
+        if let opened = try? cipher.open(data), let pocket = decode(opened) { return pocket }
+        return decode(data)
+    }
+
+    private static func setAside(_ data: Data, near url: URL, now: Date) -> URL? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withFullDate, .withTime]
+        let stamp = f.string(from: now).replacingOccurrences(of: ":", with: "")
+        let dir = url.deletingLastPathComponent()
+        for n in 1...99 {
+            let dest = dir.appendingPathComponent("pocket.unreadable-\(stamp)\(n == 1 ? "" : "-\(n)").bin")
+            guard !FileManager.default.fileExists(atPath: dest.path) else { continue }
+            return (try? data.write(to: dest, options: .withoutOverwriting)) != nil ? dest : nil
+        }
+        return nil
+    }
+
+    private static func backups(near url: URL) -> [URL] {
+        let dir = url.deletingLastPathComponent()
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+        return names.filter { $0.hasPrefix("pocket.unreadable-") }.sorted().map { dir.appendingPathComponent($0) }
     }
 
     public func add(_ item: Item) -> Pocket {
@@ -140,6 +195,7 @@ public actor PocketStore {
     }
 
     private func save() {
+        guard canSave else { return }
         Self.write(pocket, to: url, cipher: cipher)
     }
 

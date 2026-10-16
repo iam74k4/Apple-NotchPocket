@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- App Store 版のサンドボックス。make build-sandbox で手元の確かめに使う（署名は ad-hoc、Bundle ID は .sandbox）。
+     ファイル: 投げた物はドロップの許可をブックマークに封じる（bookmarks.app-scope）。書き出しは隣に書けなければダウンロード。
+     予定とリマインダー: EventKit。ネットワークは使わない（読みも翻訳も端末内）。 -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+	<key>com.apple.security.files.downloads.read-write</key>
+	<true/>
+	<key>com.apple.security.personal-information.calendars</key>
+	<true/>
+</dict>
+</plist>

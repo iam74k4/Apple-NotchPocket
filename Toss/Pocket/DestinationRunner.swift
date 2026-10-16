@@ -86,33 +86,33 @@ enum DestinationRunner {
         }
     }
 
-    /// ditto で zip。隣に「名前.zip」を作り、ポケットにも入れる。
+    /// ditto で zip。隣に「名前.zip」を作り、書けなければダウンロードに。ポケットにも入れる。
+    @MainActor
     private static func zip(path: String) async -> Outcome {
         let src = URL(fileURLWithPath: path)
-        let dest = src.deletingPathExtension().appendingPathExtension("zip")
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        process.arguments = ["-c", "-k", "--sequesterRsrc", "--keepParent", src.path, dest.path]
-        do {
-            try process.run()
+        let written = FileAccess.write(near: src, name: src.deletingPathExtension().lastPathComponent, ext: "zip") { dest in
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            process.arguments = ["-c", "-k", "--sequesterRsrc", "--keepParent", src.path, dest.path]
+            guard (try? process.run()) != nil else { return false }
             process.waitUntilExit()
-        } catch {
-            return .unavailable("zip に失敗")
+            return process.terminationStatus == 0
         }
-        guard process.terminationStatus == 0 else { return .unavailable("zip に失敗") }
-        let size = (try? FileManager.default.attributesOfItem(atPath: dest.path)[.size] as? Int64) ?? nil
-        return .produced(Item.file(path: dest.path, byteCount: size), "zip にしました")
+        guard let written else { return .unavailable("zip に失敗") }
+        return .produced(FileAccess.producedItem(at: written.url), written.inDownloads ? "ダウンロードに zip を作りました" : "zip にしました")
     }
 
+    @MainActor
     private static func convertToJPEG(path: String) -> Outcome {
         let src = URL(fileURLWithPath: path)
         guard let image = NSImage(contentsOf: src), let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return .unavailable("読めない画像") }
-        let dest = src.deletingPathExtension().appendingPathExtension("jpg")
-        guard write(cg, to: dest, type: .jpeg) else { return .unavailable("書き出しに失敗") }
-        let size = (try? FileManager.default.attributesOfItem(atPath: dest.path)[.size] as? Int64) ?? nil
-        return .produced(Item.file(path: dest.path, byteCount: size), "JPG にしました")
+        guard let written = FileAccess.write(near: src, name: src.deletingPathExtension().lastPathComponent, ext: "jpg", { write(cg, to: $0, type: .jpeg) }) else {
+            return .unavailable("書き出しに失敗")
+        }
+        return .produced(FileAccess.producedItem(at: written.url), written.inDownloads ? "ダウンロードに JPG を作りました" : "JPG にしました")
     }
 
+    @MainActor
     private static func resize(path: String, longEdge: CGFloat) -> Outcome {
         let src = URL(fileURLWithPath: path)
         guard let image = NSImage(contentsOf: src), let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return .unavailable("読めない画像") }
@@ -125,10 +125,11 @@ enum DestinationRunner {
         ctx.draw(cg, in: CGRect(origin: .zero, size: size))
         guard let out = ctx.makeImage() else { return .unavailable("変換に失敗") }
         let name = src.deletingPathExtension().lastPathComponent + "-\(Int(size.width))"
-        let dest = src.deletingLastPathComponent().appendingPathComponent(name).appendingPathExtension("jpg")
-        guard write(out, to: dest, type: .jpeg) else { return .unavailable("書き出しに失敗") }
-        let bytes = (try? FileManager.default.attributesOfItem(atPath: dest.path)[.size] as? Int64) ?? nil
-        return .produced(Item.file(path: dest.path, byteCount: bytes), "長辺 \(Int(size.width > size.height ? size.width : size.height)) px にしました")
+        guard let written = FileAccess.write(near: src, name: name, ext: "jpg", { write(out, to: $0, type: .jpeg) }) else {
+            return .unavailable("書き出しに失敗")
+        }
+        let edge = Int(max(size.width, size.height))
+        return .produced(FileAccess.producedItem(at: written.url), written.inDownloads ? "ダウンロードに長辺 \(edge) px を作りました" : "長辺 \(edge) px にしました")
     }
 
     private static func write(_ image: CGImage, to url: URL, type: UTType) -> Bool {

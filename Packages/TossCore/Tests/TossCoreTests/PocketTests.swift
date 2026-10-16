@@ -113,3 +113,60 @@ final class PocketTests: XCTestCase {
         try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
     }
 }
+
+/// 鍵を取り違えても、ポケットを上書きして失わない。
+final class PocketStoreSafetyTests: XCTestCase {
+    /// 1 バイトずらすだけの「鍵」。違う鍵では開けない
+    struct ShiftCipher: PocketCipher {
+        let shift: UInt8
+        struct Wrong: Error {}
+        func seal(_ p: Data) throws -> Data { Data([shift]) + Data(p.map { $0 &+ shift }) }
+        func open(_ s: Data) throws -> Data {
+            guard s.first == shift else { throw Wrong() }
+            return Data(s.dropFirst().map { $0 &- shift })
+        }
+    }
+
+    func dir() throws -> URL {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("toss-store-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+
+    func test違う鍵で開いても前の保存は残り正しい鍵で戻る() async throws {
+        let d = try dir(), url = d.appendingPathComponent("pocket.bin")
+        let right = ShiftCipher(shift: 7), wrong = ShiftCipher(shift: 9)
+        let first = PocketStore(url: url, cipher: right)
+        _ = await first.add(Item.text("大事なメモ")!)
+
+        // 鍵束が使えず、別の鍵で起動した
+        let second = PocketStore(url: url, cipher: wrong)
+        let aside = await second.setAside
+        XCTAssertNotNil(aside, "開けない保存は退避する")
+        let secondItems = await second.snapshot().items
+        XCTAssertTrue(secondItems.isEmpty)
+        _ = await second.add(Item.text("その間のメモ")!)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: aside!.path), "退避した物は消さない")
+
+        // 正しい鍵で起動し直すと、退避した保存を取り込む。その間の保存は今度は退避される
+        let third = PocketStore(url: url, cipher: right)
+        let titles = await third.snapshot().items.map(\.title)
+        XCTAssertTrue(titles.contains("大事なメモ"))
+        let restored = await third.restoredCount
+        XCTAssertEqual(restored, 1)
+        let names = try FileManager.default.contentsOfDirectory(atPath: d.path)
+        XCTAssertTrue(names.contains { $0.hasPrefix("pocket.restored-") })
+        XCTAssertTrue(names.contains { $0.hasPrefix("pocket.unreadable-") }, "その間の保存も残っている")
+    }
+
+    func test封のない保存も読める() async throws {
+        let d = try dir(), url = d.appendingPathComponent("pocket.bin")
+        let plain = PocketStore(url: url, cipher: PlainCipher())
+        _ = await plain.add(Item.text("平文で保存された")!)
+        let sealed = PocketStore(url: url, cipher: ShiftCipher(shift: 3))
+        let first = await sealed.snapshot().items.first?.title
+        let aside = await sealed.setAside
+        XCTAssertEqual(first, "平文で保存された")
+        XCTAssertNil(aside)
+    }
+}

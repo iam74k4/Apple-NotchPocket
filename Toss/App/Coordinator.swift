@@ -1,9 +1,11 @@
 import AppKit
+import OSLog
 import TossCore
 
 /// アプリの配線。ノッチのパネル、ポケット、スラム、ホットキー、住人の時計をここで結ぶ。
 @MainActor
 final class Coordinator {
+    static let log = Logger(subsystem: "com.iam74k4.Toss", category: "read")
     let notchModel = NotchModel()
     let pocketModel: PocketModel
     private let store: PocketStore
@@ -336,9 +338,11 @@ final class Coordinator {
                 // 開発用: toss://stash?window=<CGWindowID>
                 if let v = query.first(where: { $0.name == "window" })?.value, let id = UInt32(v) { stashWindow(CGWindowID(id)) }
             case "act":
-                // 開発用: toss://act?dest=translate で、先頭の項目に行き先を実行する
-                if let id = query.first(where: { $0.name == "dest" })?.value, let d = Destinations.destination(id: id), let first = pocketModel.items.first {
-                    run(d, on: first)
+                // 開発用: toss://act?dest=translate で先頭の項目に、&title=名前 でその見出しの項目に行き先を実行する
+                let title = query.first(where: { $0.name == "title" })?.value
+                let target = title.map { t in pocketModel.items.first { $0.title == t } } ?? pocketModel.items.first
+                if let id = query.first(where: { $0.name == "dest" })?.value, let d = Destinations.destination(id: id), let target {
+                    run(d, on: target)
                 }
             default:
                 break
@@ -375,7 +379,10 @@ final class Coordinator {
                 items.append(Item.url(u))
             case .fileURL(let u):
                 let size = (try? FileManager.default.attributesOfItem(atPath: u.path)[.size] as? Int64) ?? nil
-                items.append(Item.file(path: u.path, byteCount: size))
+                var item = Item.file(path: u.path, byteCount: size)
+                // 受け取った瞬間に覚える。サンドボックスでは、ここでしか許可を封じられない
+                item.bookmark = FileAccess.bookmark(for: u)
+                items.append(item)
             }
         }
         guard !items.isEmpty else { return }
@@ -498,7 +505,7 @@ final class Coordinator {
         notchModel.thinking += 1
         pocketModel.thinkingIDs.insert(item.id)
         defer { notchModel.thinking -= 1; pocketModel.thinkingIDs.remove(item.id) }
-        var updated = item
+        var updated = FileAccess.prepare(item) ?? item
         // まず中身の文字を取り出す（PDF、文書、画像の OCR）。取り出せたら保存して「文字をコピー」が出る
         if updated.extractedText == nil, let text = await ContentExtractor.extract(updated) {
             updated.extractedText = text
@@ -511,6 +518,7 @@ final class Coordinator {
             if let r = try? await understander.understand(updated) { result = r; break }
             if attempt < 2 { try? await Task.sleep(for: .seconds(2)) }
         }
+        Self.log.notice("read kind=\(item.kind.rawValue, privacy: .public) ok=\(result != nil, privacy: .public) extracted=\(updated.extractedText != nil, privacy: .public)")
         guard let result else { return }
         updated.understanding = result
         let pocket = await store.update(updated)
@@ -520,6 +528,11 @@ final class Coordinator {
     }
 
     private func reload() async {
+        if await store.setAside != nil {
+            pocketModel.toast = "前のポケットを開けませんでした。消さずに残してあり、次に開けたら戻します"
+        } else if case let n = await store.restoredCount, n > 0 {
+            pocketModel.toast = "前のポケットから \(n) 件戻しました"
+        }
         let pocket = await store.purge()
         pocketModel.apply(pocket)
         fitPocket(animated: false)
@@ -594,11 +607,24 @@ final class Coordinator {
             Task { _ = await store.pressed(destination: destination.id) }
             return
         }
+        // ファイルは使う直前に今の場所を確かめる（動かしても追える。サンドボックスでは許可を開く）
+        var item = item
+        var moved = false
+        if item.kind == .file || item.kind == .image, destination.id != Destinations.remove.id, destination.id != Destinations.pin.id {
+            guard let ready = FileAccess.prepare(item) else {
+                pocketModel.toast = "ファイルが見つかりません。動かしたか消した物は、もう一度投げてください"
+                return
+            }
+            moved = ready != item
+            item = ready
+        }
         Task {
+            if moved { _ = await store.update(item) }
             let outcome = await DestinationRunner.run(destination, on: item)
             var pocket = await store.pressed(destination: destination.id)
             switch outcome {
             case .removed:
+                FileAccess.release(item.id)
                 pocket = await store.remove(id: item.id)
             case .produced(let newItem, _):
                 pocket = await store.add(newItem)

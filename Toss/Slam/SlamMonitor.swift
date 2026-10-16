@@ -1,4 +1,5 @@
 import AppKit
+import OSLog
 import TossCore
 
 /// ボタンを押していない移動だけを見て、叩いたらポケットを開く。カーソルの位置は住人の目にも渡す。
@@ -48,10 +49,18 @@ final class SlamMonitor {
         self.onSlam = onSlam
     }
 
+    private static let log = Logger(subsystem: "com.iam74k4.Toss", category: "monitor")
+    /// 画面全体のマウスの動きが届いているか（サンドボックスでの確認用に、最初の 1 回だけ記録する）
+    private var sawGlobalMove = false
+
     func start() {
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { event in
-            MainActor.assumeIsolated { self.handle(event) }
+            MainActor.assumeIsolated {
+                if !self.sawGlobalMove { self.sawGlobalMove = true; Self.log.notice("global mouseMoved arriving") }
+                self.handle(event)
+            }
         }
+        Self.log.notice("monitors installed global=\(self.globalMonitor != nil, privacy: .public) dragChangeCount=\(NSPasteboard(name: .drag).changeCount, privacy: .public)")
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { event in
             MainActor.assumeIsolated { self.handle(event) }
             return event

@@ -5,7 +5,7 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     case text, file, image, url
 }
 
-/// ポケットの 1 項目。ファイルは実体を動かさず、パスだけを持つ（1.0 ではブックマークではなくパス）。
+/// ポケットの 1 項目。ファイルは実体を動かさず、パスとブックマークを持つ。
 public struct Item: Identifiable, Codable, Sendable, Equatable {
     public let id: UUID
     public var kind: ItemKind
@@ -22,6 +22,8 @@ public struct Item: Identifiable, Codable, Sendable, Equatable {
     public var translated: String?
     /// ファイルや画像から取り出した文字（PDF の本文、OCR の結果）。なければ nil。
     public var extractedText: String?
+    /// ファイルのブックマーク。動かしても名前を変えても追える。サンドボックスでは許可も封じる。古い保存にはない。
+    public var bookmark: Data?
 
     public init(id: UUID = UUID(), kind: ItemKind, title: String, text: String? = nil, path: String? = nil,
                 byteCount: Int64? = nil, createdAt: Date = Date(), pinned: Bool = false, understanding: Understanding? = nil) {

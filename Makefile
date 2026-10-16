@@ -9,6 +9,8 @@
 #   make ci           CI と同じ 3 つ（build / test / test-app）+ check-version
 #   make eval         読みの正答率（固定の入力セット。Apple Intelligence が要る）
 #   make run          ビルドしたアプリを起動する（メニューバーに出る。Dock には出ない）
+#   make build-sandbox App Store 版と同じサンドボックスでビルド（ad-hoc 署名、Bundle ID は .sandbox、別の DerivedData）
+#   make run-sandbox  それを起動する（本番の Toss は先に終了する）
 #   make open         生成して Xcode で開く
 #   make clean        生成物とビルドの残りを消す
 #
@@ -28,7 +30,28 @@ XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'pla
 
 include release.mk
 
-.PHONY: generate build test test-app ci run open clean check-version eval
+.PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox
+
+SANDBOX_DERIVED := build/DerivedData-sandbox
+SANDBOX_APP     := $(SANDBOX_DERIVED)/Build/Products/Debug/Toss.app
+
+# App Store 版の確かめ。サンドボックスで何が動かないかを手元で見る。本番のデータと Keychain には触らない（Bundle ID が別）。
+build-sandbox: generate
+	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath $(SANDBOX_DERIVED) -quiet \
+	  -configuration Debug APP_BUNDLE_ID=com.iam74k4.Toss.sandbox CODE_SIGN_ENTITLEMENTS=$(CURDIR)/Config/Toss-AppStore.entitlements \
+	  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGNING_ALLOWED=YES ENABLE_DEBUG_DYLIB=NO build
+	@# サービスメニューの名前を本番と分ける（同じ名前だと本番の Toss が起動して受け取ってしまう）。変えたら署名し直す
+	@/usr/libexec/PlistBuddy -c "Set :NSServices:0:NSMenuItem:default Toss に投げる（サンドボックス）" $(SANDBOX_APP)/Contents/Info.plist
+	@codesign --force --sign - --preserve-metadata=identifier,entitlements,flags,runtime $(SANDBOX_APP)
+	@/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f $(SANDBOX_APP)
+	@/System/Library/CoreServices/pbs -update
+	@codesign -d --entitlements - $(SANDBOX_APP) 2>/dev/null | grep -q app-sandbox && echo "sandbox: on"
+
+# ad-hoc 署名はビルドごとに変わり、試しのビルドの鍵束の項目が「許可しますか」で止まる。試しの鍵だけ消して始める（本番の鍵とは別の項目）
+run-sandbox: build-sandbox
+	-pkill -x Toss
+	-security delete-generic-password -s com.iam74k4.Toss.sandbox -a pocket-key >/dev/null 2>&1
+	open $(SANDBOX_APP)
 
 # 読みの正答率。Apple Intelligence が使える Mac で、固定の入力セットを読ませて数える（1〜2 分）。
 eval: generate

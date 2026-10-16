@@ -31,6 +31,11 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
   Application Support/Toss/.trial の早いほう）。LicenseManager.shared が状態。試用が終わると understand と ask を止め、ポケットの上に知らせ。
   発行は `swift tools/license/toss-license.swift sign "名前"`（秘密鍵は ~/.config/toss/license-signing.key。リポジトリに入れない）。
 - ランディング: docs/site/index.html（実機のスクリーンショット）。アーティファクト「Toss ランディング」。
+- 売り場は未決定。ユーザーは App Store を想定していた（10/16）。推奨は App Store を主に。`make run-sandbox` でサンドボックス版を確かめられる
+  （Bundle ID .sandbox、サービス名も分ける、試しの鍵を消して起動）。結果の表は docs/release.md。
+- ファイルは Item.bookmark で覚える（FileAccess.prepare が使う直前に解き、サンドボックスでは許可を開く）。書き出しは FileAccess.write（隣、だめならダウンロード、上書きしない）。
+- PocketStore は開けない保存を pocket.unreadable-*.bin に残し、開ける鍵で起動したら取り込む。KeychainCipher は読めないときに新しい鍵を作らない。
+- 開発用: toss://act?dest=…&title=見出し で項目を名指しできる。ログは `/usr/bin/log show --predicate 'subsystem == "com.iam74k4.Toss"'`（zsh の log は別物）。
 - 未着手: Dock の最小化を奪う、Sparkle、実機での署名と公証（Developer ID の証明書がこの Mac にない。release.mk は用意済み）、
   非搭載 Mac のピルの確認、声で問う、買う場所（決済と鍵の自動発行）、共有メニュー（Share Extension）。
 

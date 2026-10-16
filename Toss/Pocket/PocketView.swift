@@ -311,7 +311,8 @@ struct PocketRow: View {
     }
 
     private func dragProvider() -> NSItemProvider {
-        if let path = item.path {
+        if item.path != nil {
+            guard let path = FileAccess.prepare(item)?.path else { return NSItemProvider() }
             return NSItemProvider(contentsOf: URL(fileURLWithPath: path)) ?? NSItemProvider()
         }
         return NSItemProvider(object: (item.text ?? item.title) as NSString)

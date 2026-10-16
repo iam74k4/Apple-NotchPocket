@@ -8,17 +8,35 @@ import TossCore
 struct KeychainCipher: PocketCipher {
     private let key: SymmetricKey
 
-    static let service = "com.iam74k4.Toss"
+    /// 本番の Bundle ID では従来と同じ項目。サンドボックスの試しのビルドは別の項目を使い、本番の鍵に触らない。
+    static let service = Bundle.main.bundleIdentifier ?? "com.iam74k4.Toss"
     static let account = "pocket-key"
 
-    /// Keychain から鍵を読む。なければ作って入れる。Keychain が使えなければ nil（呼ぶ側は平文で退避）。
+    /// Keychain から鍵を読む。まだ無いときだけ作って入れる。
+    /// 読めない（鍵束が閉じている、許可を断られた）ときに新しい鍵を作ると、前のポケットが開けなくなるので作らない。nil を返す。
     static func load() -> KeychainCipher? {
-        if let data = read() { return KeychainCipher(key: SymmetricKey(data: data)) }
-        let key = SymmetricKey(size: .bits256)
-        let data = key.withUnsafeBytes { Data($0) }
-        guard store(data) else { return nil }
-        return KeychainCipher(key: key)
+        switch read() {
+        case .found(let data):
+            return KeychainCipher(key: SymmetricKey(data: data))
+        case .notFound:
+            let key = SymmetricKey(size: .bits256)
+            let data = key.withUnsafeBytes { Data($0) }
+            switch store(data) {
+            case errSecSuccess:
+                return KeychainCipher(key: key)
+            case errSecDuplicateItem:
+                // ほかの起動が先に入れた。そちらを使う
+                if case .found(let existing) = read() { return KeychainCipher(key: SymmetricKey(data: existing)) }
+                return nil
+            default:
+                return nil
+            }
+        case .failed:
+            return nil
+        }
     }
+
+    enum ReadResult { case found(Data), notFound, failed(OSStatus) }
 
     func seal(_ plaintext: Data) throws -> Data {
         try ChaChaPoly.seal(plaintext, using: key).combined
@@ -34,21 +52,27 @@ struct KeychainCipher: PocketCipher {
          kSecAttrAccount as String: account]
     }
 
-    private static func read() -> Data? {
+    private static func read() -> ReadResult {
         var query = baseQuery
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess else { return nil }
-        return result as? Data
+        switch status {
+        case errSecSuccess:
+            guard let data = result as? Data, data.count == 32 else { return .failed(errSecDecode) }
+            return .found(data)
+        case errSecItemNotFound:
+            return .notFound
+        default:
+            return .failed(status)
+        }
     }
 
-    private static func store(_ data: Data) -> Bool {
+    private static func store(_ data: Data) -> OSStatus {
         var query = baseQuery
         query[kSecValueData as String] = data
         query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let status = SecItemAdd(query as CFDictionary, nil)
-        return status == errSecSuccess || status == errSecDuplicateItem
+        return SecItemAdd(query as CFDictionary, nil)
     }
 }

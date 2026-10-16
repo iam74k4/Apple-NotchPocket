@@ -1,5 +1,6 @@
 import CoreAudio
 import Foundation
+import OSLog
 
 /// 既定の入力デバイスが、どこかのアプリに使われているかを見る。権限は要らない。
 /// 会議アプリがマイクを開くと true、閉じると false。値は Halo の緑に使う。
@@ -36,6 +37,7 @@ final class MicMonitor {
         var id = AudioObjectID(kAudioObjectUnknown)
         var size = UInt32(MemoryLayout<AudioObjectID>.size)
         let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &Self.defaultInputAddress, 0, nil, &size, &id)
+        Logger(subsystem: "com.iam74k4.Toss", category: "monitor").notice("mic default input status=\(status, privacy: .public) device=\(id, privacy: .public)")
         guard status == noErr, id != kAudioObjectUnknown else { device = kAudioObjectUnknown; update(false); return }
         device = id
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
