@@ -90,7 +90,9 @@ struct PocketView: View {
             }
             Spacer()
             SettingsLink { Image(systemName: "gearshape").font(.system(size: 11, weight: .semibold)) }.buttonStyle(RoundIconButtonStyle())
+                .accessibilityLabel("設定")
             Button { model.onClose?() } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)) }.buttonStyle(RoundIconButtonStyle())
+                .accessibilityLabel("ポケットを閉じる")
         }
         .padding(.horizontal, 4)
     }
@@ -112,6 +114,7 @@ struct PocketView: View {
                         Spacer(minLength: 8)
                         Button("戻す") { model.onRestoreWindow?(w.id) }.buttonStyle(PillButtonStyle(plain: false, accent: true))
                         Button { model.onCloseWindow?(w.id) } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)) }.buttonStyle(RoundIconButtonStyle())
+                            .accessibilityLabel("\(w.appName) のウインドウを閉じる")
                     }
                     .padding(.vertical, 7).padding(.horizontal, 8)
                     .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
@@ -206,6 +209,7 @@ struct AnswerCard: View {
                     Button("コピー") { copyToPasteboard(answer.text); model.toast = "答えをコピーしました" }.buttonStyle(PillButtonStyle(plain: true))
                 }
                 Button { model.answer = nil } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)) }.buttonStyle(RoundIconButtonStyle())
+                    .accessibilityLabel("答えを閉じる")
             }
             HStack(alignment: .top, spacing: 6) {
                 Text(answer.text.isEmpty ? "考えています…" : answer.text)
@@ -323,12 +327,14 @@ struct PocketRow: View {
             HStack(spacing: 4) {
                 Button("棚に戻す") { model.onBringBack?(item.id) }.buttonStyle(PillButtonStyle(plain: false, accent: true))
                 Button { model.press(Destinations.remove, on: item) } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)) }.buttonStyle(RoundIconButtonStyle())
+                    .accessibilityLabel("消す")
             }
             .fixedSize().layoutPriority(1)
         } else {
             HStack(spacing: 4) {
                 if let primary { button(primary, accent: true) }
                 Button { showMore.toggle() } label: { Image(systemName: "ellipsis").font(.system(size: 11, weight: .bold)) }
+                    .accessibilityLabel("ほかの行き先")
                     .buttonStyle(RoundIconButtonStyle())
                     .help("ほかの行き先")
             }

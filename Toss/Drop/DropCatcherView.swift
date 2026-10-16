@@ -37,6 +37,16 @@ final class DropCatcherView: NSView {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    // 画面読み上げ: ノッチは 1 つのボタン。押すとポケットが開く
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .button }
+    override func accessibilityLabel() -> String? { "Toss" }
+    override func accessibilityHelp() -> String? { "ファイルや文をここへドロップすると、ポケットに入ります。押すとポケットを開きます" }
+    override func accessibilityPerformPress() -> Bool {
+        onClick?()
+        return true
+    }
+
     override func mouseDown(with event: NSEvent) {
         onPress?(true)
     }
