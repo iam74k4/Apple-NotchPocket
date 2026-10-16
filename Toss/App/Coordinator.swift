@@ -78,9 +78,7 @@ final class Coordinator {
         pocketModel.onTranslated = { [weak self] id, text in
             guard let self else { return }
             Task {
-                guard var item = await store.snapshot().item(id: id) else { return }
-                item.translated = text
-                let pocket = await store.update(item)
+                let pocket = await store.modify(id: id) { $0.translated = text }
                 pocketModel.apply(pocket)
                 pocketModel.toast = String(localized: "翻訳しました")
             }
@@ -463,9 +461,14 @@ final class Coordinator {
         guard license.canRead else { return }
         var updated = FileAccess.prepare(item) ?? item
         if updated.extractedText == nil, let text = await ContentExtractor.extract(updated) { updated.extractedText = text }
-        updated.understanding = FoundationModelsUnderstander.plainReading(updated, body: updated.text ?? updated.extractedText ?? "")
+        let reading = FoundationModelsUnderstander.plainReading(updated, body: updated.text ?? updated.extractedText ?? "")
         Self.log.notice("read plain kind=\(item.kind.rawValue, privacy: .public)")
-        let pocket = await store.update(updated)
+        let found = updated
+        let pocket = await store.modify(id: item.id) { current in
+            Self.copyLocation(from: found, to: &current)
+            if current.extractedText == nil { current.extractedText = found.extractedText }
+            current.understanding = reading
+        }
         pocketModel.apply(pocket)
     }
 
@@ -584,7 +587,11 @@ final class Coordinator {
         // まず中身の文字を取り出す（PDF、文書、画像の OCR）。取り出せたら保存して「文字をコピー」が出る
         if updated.extractedText == nil, let text = await ContentExtractor.extract(updated) {
             updated.extractedText = text
-            let pocket = await store.update(updated)
+            let found = updated
+            let pocket = await store.modify(id: item.id) { current in
+                Self.copyLocation(from: found, to: &current)
+                current.extractedText = text
+            }
             pocketModel.apply(pocket)
         }
         // 背景のアプリはモデルの利用が絞られることがあるので、失敗したら 2 秒置いて 2 回まで試す
@@ -595,8 +602,8 @@ final class Coordinator {
         }
         Self.log.notice("read kind=\(item.kind.rawValue, privacy: .public) ok=\(result != nil, privacy: .public) extracted=\(updated.extractedText != nil, privacy: .public)")
         guard let result else { return }
-        updated.understanding = result
-        let pocket = await store.update(updated)
+        // 読んでいる間にピン留めや翻訳が入っていても消さないよう、読みだけを今の物に当てる
+        let pocket = await store.modify(id: item.id) { $0.understanding = result }
         pocketModel.apply(pocket)
         fitPocket(animated: true)
         if notchModel.residentVisible { notchModel.express(.happy, for: .milliseconds(1100)) }
@@ -729,7 +736,10 @@ final class Coordinator {
             item = ready
         }
         Task {
-            if moved { _ = await store.update(item) }
+            if moved {
+                let found = item
+                _ = await store.modify(id: item.id) { Self.copyLocation(from: found, to: &$0) }
+            }
             let outcome = await DestinationRunner.run(destination, on: item)
             var pocket = await store.pressed(destination: destination.id)
             switch outcome {
@@ -741,7 +751,8 @@ final class Coordinator {
             case .produced(let newItem, _):
                 pocket = await store.add(newItem)
             case .updated(let changed, _):
-                pocket = await store.update(changed)
+                // 行き先が変えるのはピン留めだけ。今の物に当てる
+                pocket = await store.modify(id: changed.id) { $0.pinned = changed.pinned }
             case .done, .unavailable:
                 break
             }
@@ -791,6 +802,13 @@ final class Coordinator {
     }
 
     private var blinkTimer: Timer?
+
+    /// ファイルの今の場所（動いた、名前が変わった）を写す
+    nonisolated static func copyLocation(from found: Item, to current: inout Item) {
+        current.path = found.path
+        current.bookmark = found.bookmark
+        if current.title != found.title, found.kind == .file || found.kind == .image { current.title = found.title }
+    }
 
     static func screenLocked() -> Bool {
         let session = CGSessionCopyCurrentDictionary() as? [String: Any]

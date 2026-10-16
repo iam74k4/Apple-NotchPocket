@@ -62,6 +62,12 @@ public struct Pocket: Codable, Sendable, Equatable {
         items.insert(item, at: i)
     }
 
+    /// 今入っている物に、変えたい所だけを当てる（読み終わりとピン留めが同時でも、片方を消さない）。
+    public mutating func modify(id: UUID, _ change: (inout Item) -> Void) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        change(&items[i])
+    }
+
     public mutating func update(_ item: Item) {
         guard let i = items.firstIndex(where: { $0.id == item.id }) else { return }
         items[i] = item
@@ -201,6 +207,13 @@ public actor PocketStore {
 
     public func update(_ item: Item) -> Pocket {
         pocket.update(item)
+        save()
+        return pocket
+    }
+
+    /// 変えたい所だけを、今入っている物に当てる。待っている間に別の変更が入っても消さない。
+    public func modify(id: UUID, _ change: @Sendable (inout Item) -> Void) -> Pocket {
+        pocket.modify(id: id, change)
         save()
         return pocket
     }

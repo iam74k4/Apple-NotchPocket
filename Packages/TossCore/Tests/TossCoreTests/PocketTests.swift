@@ -246,3 +246,22 @@ final class PocketDuplicateTests: XCTestCase {
         XCTAssertEqual(other.pocket.count, 3)
     }
 }
+
+
+final class PocketModifyTests: XCTestCase {
+    func test読み終わりとピン留めが重なっても両方残る() async throws {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("toss-mod-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        let store = PocketStore(url: d.appendingPathComponent("pocket.bin"))
+        let item = Item.text("来週の火曜に打ち合わせ")!
+        _ = await store.add(item)
+        // 読んでいる間に、人がピン留めした
+        _ = await store.modify(id: item.id) { $0.pinned = true }
+        // 読み終わった（読み始めた時の古い写しは使わない）
+        let reading = Understanding(kind: "依頼", title: "打ち合わせ")
+        let pocket = await store.modify(id: item.id) { $0.understanding = reading }
+        let saved = try XCTUnwrap(pocket.item(id: item.id))
+        XCTAssertTrue(saved.pinned, "ピン留めが消えない")
+        XCTAssertEqual(saved.understanding?.title, "打ち合わせ", "読みも残る")
+    }
+}
