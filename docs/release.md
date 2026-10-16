@@ -7,12 +7,17 @@
 私（Claude）では進められない手順。上から順に。
 
 **App Store に出す場合**
-1. Xcode → Settings → Accounts で Apple ID（チーム NL9ZXK2SGR）を確かめ、「Manage Certificates」で **Apple Distribution** と **Mac Installer Distribution** を作る。
-2. App Store Connect で新規 App を作る（Bundle ID `com.iam74k4.Toss`、SKU は自由）。
-3. App 内課金を 2 つ作る: `com.iam74k4.Toss.trial`（非消耗型、0 円、表示名「14 日間の試用」）と `com.iam74k4.Toss.full`（非消耗型、1,800 円、「Toss」）。
-4. 文面は docs/appstore/metadata.md を貼る。プライバシーは「データを収集しない」。
-5. プライバシーポリシーとサポートの URL を公開する（docs/site/privacy.html を置ける公開の場所）。
-6. ここまで済んだら私に伝えてください。試用と解除の購入（StoreKit 2、ビルド設定 APPSTORE）は入っていて、手元の StoreKit で値段と購入の完了を確かめてある（make test-store）。残りは、App Store 用の設定（アーカイブの構成、サンドボックス、ウインドウを仕舞う機能の扱い）と、本物の App Store Connect の商品での確認と提出。
+1. ~~Xcode の「Manage Certificates」で Apple Distribution と Mac Installer Distribution を作る~~ 済み（2026-10-17。3 つの証明書がキーチェーンにある）。
+2. **Xcode → Settings → Accounts に Apple ID を追加する。** `make export-appstore` が「No Accounts」で止まっている。サインインすれば、App ID の登録と
+   プロビジョニングプロファイルの作成は xcodebuild が自動でする。代わりに App Store Connect の API キー（.p8）を `~/.appstoreconnect/private_keys/` に置いてもよい。
+3. App Store Connect で新規 App を作る（Bundle ID `com.iam74k4.Toss`、SKU は自由）。
+4. App 内課金を 2 つ作る: `com.iam74k4.Toss.trial`（非消耗型、0 円、表示名「14 日間の試用」）と `com.iam74k4.Toss.full`（非消耗型、1,800 円、「Toss」）。
+5. 文面は docs/appstore/metadata.md を貼る。プライバシーは「データを収集しない」。
+6. プライバシーポリシーとサポートの URL を公開する（docs/site/privacy.html を置ける公開の場所）。
+7. 2 まで済んだら私に伝えてください。`make export-appstore` で pkg を作り、API キーがあれば `make validate-appstore` / `make upload-appstore` で送ります。
+
+アーカイブ（`make archive-appstore`）は通っている: サンドボックスの entitlements、購入（APPSTORE）入り、Release、署名は Apple Development。
+pkg への署名し直し（Apple Distribution + Mac Installer Distribution）は、プロビジョニングプロファイルが要るので 2 のあと。
 
 **直販の場合**
 1. Xcode → Settings → Accounts → Manage Certificates で **Developer ID Application** を作る。

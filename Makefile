@@ -29,6 +29,7 @@ XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'pla
               -derivedDataPath $(DERIVED) CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= -quiet
 
 include release.mk
+include appstore.mk
 
 .PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox snapshot test-store device-log
 

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- App Store 向けのアーカイブと書き出し（appstore.mk: archive-appstore / export-appstore / validate-appstore / upload-appstore、ExportOptions-AppStore.plist）。
+  アーカイブはサンドボックス + 購入入りで通る。書き出しは Xcode へのサインイン（プロビジョニングプロファイル）待ち。
 - 直した（2 回目の見直しから）: 同じ場所に置き直した別のファイルを、古い読みのまま「もう入っている」としていた（大きさが違えば読み直し、覚え方も新しくする）。
   重複を扇の行き先に落とすと、入っていない新しい物に当てて何も保存されなかった。「10/24 本番」「12/1 量産開始」を分量と見て日付を捨てていた。
   モデルが知らない種類を返したファイルを依頼にしていた。UTF-8 でない文書（Shift_JIS の CSV など）を文字化けのまま読んでいた。
