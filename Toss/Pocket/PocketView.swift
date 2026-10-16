@@ -199,7 +199,7 @@ private struct NoticeRow<Action: View>: View {
         HStack(spacing: 8) {
             Image(systemName: symbol).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white.opacity(0.62))
                 .accessibilityHidden(true)
-            Text(text).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.85)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.85)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
             action
         }

@@ -169,6 +169,11 @@ struct AppStoreLicenseRows: View {
                     }
                 }
                 .disabled(busy)
+                // 試用の前に、何が無料で、終わると何が止まり、続けるといくらかを示す（審査ガイドライン 3.1.1）
+                if case .notStarted = license.state, let full = products.first(where: { $0.id == AppStorePurchases.fullID }) {
+                    Text("14 日間はすべて無料で使えます。試用が終わると読むことと聞くことは止まり（投げることとポケットはそのまま）、続けるには \(full.displayPrice) の買い切りです。")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             }
             Button("購入を復元") {
                 busy = true

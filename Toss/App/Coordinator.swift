@@ -517,6 +517,7 @@ final class Coordinator {
         var updated = FileAccess.prepare(item) ?? item
         if updated.extractedText == nil, let text = await ContentExtractor.extract(updated) { updated.extractedText = text }
         let reading = FoundationModelsUnderstander.plainReading(updated, body: updated.text ?? updated.extractedText ?? "")
+        license.noteRead()
         Self.log.notice("read plain kind=\(item.kind.rawValue, privacy: .public)")
         let found = updated
         let pocket = await store.modify(id: item.id) { current in
@@ -534,7 +535,7 @@ final class Coordinator {
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return String(localized: "質問が空です") }
         guard Asker.isAvailable else { return String(localized: "この Mac では考えません。でも投げることはできます") }
-        guard license.canRead else { return String(localized: "試用が終わりました。鍵を入れると聞けます") }
+        guard license.canRead else { return license.blockedMessage }
         Metrics.bump(.asks)
         notchModel.thinking += 1
         defer { notchModel.thinking -= 1 }
@@ -561,7 +562,7 @@ final class Coordinator {
             return
         }
         guard license.canRead else {
-            pocketModel.toast = String(localized: "試用が終わりました。鍵を入れると聞けます")
+            pocketModel.toast = license.blockedMessage
             return
         }
         Metrics.bump(.asks)
@@ -706,6 +707,7 @@ final class Coordinator {
         }
         Self.log.notice("read kind=\(item.kind.rawValue, privacy: .public) ok=\(result != nil, privacy: .public) extracted=\(updated.extractedText != nil, privacy: .public)")
         guard let result else { return }
+        license.noteRead()
         // 読んでいる間にピン留めや翻訳が入っていても消さないよう、読みだけを今の物に当てる
         let pocket = await store.modify(id: item.id) { $0.understanding = result }
         show(pocket, bump: true)

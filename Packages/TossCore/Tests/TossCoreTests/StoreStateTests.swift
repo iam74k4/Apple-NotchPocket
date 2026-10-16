@@ -41,4 +41,13 @@ struct StoreStateTests {
                  StoreState.Entitlement(productID: full, purchaseDate: day, revoked: true)]
         #expect(StoreState.compute(e, trialID: trial, fullID: full, now: cal.date(byAdding: .day, value: 30, to: day)!, calendar: cal) == .expired)
     }
+
+    @Test func freeReadsBeforeTheTrial() {
+        #expect(Trial.canRead(.notStarted, freeReadsUsed: 0))
+        #expect(Trial.canRead(.notStarted, freeReadsUsed: Trial.freeReads - 1))
+        #expect(!Trial.canRead(.notStarted, freeReadsUsed: Trial.freeReads), "最初の 3 件を読んだら、試用を始めるまで読まない")
+        #expect(Trial.canRead(.trial(daysLeft: 3), freeReadsUsed: 99), "試用中は数えない")
+        #expect(!Trial.canRead(.expired, freeReadsUsed: 0), "試用が終わったら、無料の分は戻らない")
+        #expect(Trial.canRead(.licensed(License(name: "App Store", issuedAt: day, raw: "appstore")), freeReadsUsed: 99))
+    }
 }

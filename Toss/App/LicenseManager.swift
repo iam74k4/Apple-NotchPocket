@@ -14,6 +14,12 @@ final class LicenseManager {
 
     private static let keyDefaults = "licenseKey"
     private static let trialDefaults = "trialStartedAt"
+    private static let freeReadsDefaults = "freeReadsUsed"
+
+    /// 試用を始める前に読んだ件数（App Store 版。最初の Trial.freeReads 件は試用なしで読む）
+    private(set) var freeReadsUsed = UserDefaults.standard.integer(forKey: LicenseManager.freeReadsDefaults)
+    /// 解除の値段（App Store の表示のまま。国ごとに違う）。読み込む前と直販版は 1,800 円
+    private(set) var fullPrice: String?
 
     /// App Store 版（ビルド設定 APPSTORE）は StoreKit の購入で、直販版は鍵と端末の試用で決める。
 #if APPSTORE
@@ -28,16 +34,36 @@ final class LicenseManager {
         if Self.usesAppStore {
             updates = AppStorePurchases.listen { [weak self] in self?.refresh() }
             refresh()
+            Task { [weak self] in
+                let price = try? await AppStorePurchases.products().first { $0.id == AppStorePurchases.fullID }?.displayPrice
+                guard let self, let price else { return }
+                fullPrice = price
+                onChange?()
+            }
+        }
+    }
+
+    /// 知らせに書く値段
+    var priceText: String { fullPrice ?? String(localized: "1,800 円") }
+
+    /// 読んだ 1 件を数える。試用を始める前だけ。無料の分を使い切ったら、知らせを出し直す
+    func noteRead() {
+        guard case .notStarted = state else { return }
+        freeReadsUsed += 1
+        UserDefaults.standard.set(freeReadsUsed, forKey: Self.freeReadsDefaults)
+        if freeReadsUsed == Trial.freeReads { onChange?() }
+    }
+
+    /// 読めないときに知らせる文（聞こうとしたとき）
+    var blockedMessage: String {
+        switch state {
+        case .notStarted: return String(localized: "続きは 14 日間の無料試用で読めます。設定の「試用を始める」から")
+        default: return Self.usesAppStore ? String(localized: "試用が終わりました。購入すると聞けます") : String(localized: "試用が終わりました。鍵を入れると聞けます")
         }
     }
 
     /// 読める状態か。試用が終わった、まだ始めていないなら、投げることとポケットは使えるが、読まない。
-    var canRead: Bool {
-        switch state {
-        case .expired, .notStarted: return false
-        case .licensed, .trial: return true
-        }
-    }
+    var canRead: Bool { Trial.canRead(state, freeReadsUsed: freeReadsUsed) }
 
     /// 設定やメニューに出す 1 行。
     var label: String {
@@ -53,11 +79,14 @@ final class LicenseManager {
     var notice: String? {
         switch state {
         case .licensed: return nil
-        case .trial(let d): return d <= 3 ? String(localized: "試用はあと \(d) 日。買い切り 1,800 円で続きます") : nil
+        case .trial(let d): return d <= 3 ? String(localized: "試用はあと \(d) 日。買い切り \(priceText) で続きます") : nil
         case .expired: return Self.usesAppStore
             ? String(localized: "14 日が過ぎました。読むには NotchPocket を購入してください。投げることはできます")
             : String(localized: "14 日が過ぎました。読むには鍵を入れてください。投げることはできます")
-        case .notStarted: return String(localized: "14 日間の試用を始めると、投げた物を読みます（無料）")
+        // 最初の 3 件は黙って読む。使い切ったら、試用の中身（無料、終わると何が止まるか、続ける値段）を先に知らせる（審査ガイドライン 3.1.1）
+        case .notStarted:
+            guard freeReadsUsed >= Trial.freeReads else { return nil }
+            return String(localized: "無料で読むのは最初の 3 件まで。14 日間の無料試用で続きを読めます。試用が終わると読むことと聞くことは止まり、続けるには \(priceText)（買い切り）です")
         }
     }
 

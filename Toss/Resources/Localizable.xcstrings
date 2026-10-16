@@ -123,6 +123,16 @@
         }
       }
     },
+    "1,800 円": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¥1,800"
+          }
+        }
+      }
+    },
     "14 日が過ぎました。読むには NotchPocket を購入してください。投げることはできます": {
       "localizations": {
         "en": {
@@ -143,12 +153,12 @@
         }
       }
     },
-    "14 日間の試用を始めると、投げた物を読みます（無料）": {
+    "14 日間はすべて無料で使えます。試用が終わると読むことと聞くことは止まり（投げることとポケットはそのまま）、続けるには %@ の買い切りです。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start the free 14-day trial and NotchPocket reads what you toss"
+            "value": "Everything is free for 14 days. When the trial ends, reading and asking stop (tossing and the pocket keep working). To keep going, buy it once for %@."
           }
         }
       }
@@ -1793,6 +1803,16 @@
         }
       }
     },
+    "無料で読むのは最初の 3 件まで。14 日間の無料試用で続きを読めます。試用が終わると読むことと聞くことは止まり、続けるには %@（買い切り）です": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your first 3 items are read for free. Start the free 14-day trial to keep going. When it ends, reading and asking stop unless you buy NotchPocket for %@ (one time)."
+          }
+        }
+      }
+    },
     "状態": {
       "localizations": {
         "en": {
@@ -1861,6 +1881,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delivery"
+          }
+        }
+      }
+    },
+    "続きは 14 日間の無料試用で読めます。設定の「試用を始める」から": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the free 14-day trial to keep reading. Open Settings and choose Start Trial."
           }
         }
       }
@@ -2027,6 +2057,16 @@
         }
       }
     },
+    "試用が終わりました。購入すると聞けます": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The trial has ended. Buy NotchPocket to keep asking."
+          }
+        }
+      }
+    },
     "試用が終わりました。鍵を入れると聞けます": {
       "localizations": {
         "en": {
@@ -2037,12 +2077,12 @@
         }
       }
     },
-    "試用はあと %lld 日。買い切り 1,800 円で続きます": {
+    "試用はあと %lld 日。買い切り %@ で続きます": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld days left in the trial. Keep it with a one-time ¥1,800 purchase"
+            "value": "%1$lld days left in your trial. Keep it for %2$@, one time."
           }
         }
       }

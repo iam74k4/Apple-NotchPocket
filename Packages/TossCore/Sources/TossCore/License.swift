@@ -93,6 +93,18 @@ public enum Trial {
         return max(0, days - elapsed)
     }
 
+    /// 試用を始める前でも読める件数（App Store 版）。最初の 1 分で「読む」を見てもらう。試用は 0 円の購入で始まるので、それより前に価値を見せる
+    public static let freeReads = 3
+
+    /// 読めるか。購入済みと試用中は読める。まだ始めていなければ、最初の freeReads 件だけ。終わったら読まない（投げることは続けられる）。
+    public static func canRead(_ state: State, freeReadsUsed: Int) -> Bool {
+        switch state {
+        case .licensed, .trial: return true
+        case .notStarted: return freeReadsUsed < freeReads
+        case .expired: return false
+        }
+    }
+
     public static func state(license: License?, trialStart: Date, now: Date, calendar: Calendar = .current) -> State {
         if let license { return .licensed(license) }
         let left = daysLeft(since: trialStart, now: now, calendar: calendar)
