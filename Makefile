@@ -31,10 +31,20 @@ XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'pla
 include release.mk
 include appstore.mk
 
-.PHONY: generate build test test-app ci run run-signed open clean check-version eval build-sandbox run-sandbox snapshot test-store test-store-signed device-log
+.PHONY: generate build test test-app ci run run-signed store-shots open clean check-version eval build-sandbox run-sandbox snapshot test-store test-store-signed device-log
 
 SANDBOX_DERIVED := build/DerivedData-sandbox
 SANDBOX_APP     := $(SANDBOX_DERIVED)/Build/Products/Debug/NotchPocket.app
+
+# App Store の画面（2880×1800、日本語と英語の 5 枚ずつ）。デモで起動して窓だけを撮り、見出しを付けて docs/appstore/screenshots に書く。
+# 撮っている間はノッチとポケットが動くので、Mac を触らないこと
+store-shots: build
+	tools/storeshots/capture.sh ja
+	tools/storeshots/capture.sh en
+	python3 -I tools/storeshots/compose.py
+	mkdir -p docs/appstore/screenshots/ja docs/appstore/screenshots/en
+	cp build/shots/store/ja/*.png docs/appstore/screenshots/ja/
+	cp build/shots/store/en/*.png docs/appstore/screenshots/en/
 
 # Apple Development で署名して起動する。ad-hoc の署名はビルドのたびに変わり、鍵束が毎回「常に許可」を聞いてくる。
 # 開発用の証明書で署名すると、一度許可すれば次のビルドからは聞かれない。証明書がある Mac だけ

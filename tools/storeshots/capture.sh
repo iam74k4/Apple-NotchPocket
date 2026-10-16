@@ -1,0 +1,61 @@
+#!/bin/zsh
+# App Store の画面の素材を、デモの窓だけから撮る。使い方: storeshots.sh ja|en
+# 窓の番号を引く・クリップボードを守る・カーソルを少し動かす小さな道具は、初回に build/tools へ作る。
+# キーを送るのはポケットが開いていると確かめてからだけ（ほかのアプリにキーが届かないように）。
+set -u
+L=$1
+REPO=${0:A:h:h:h}
+SP=$REPO/build/tools
+mkdir -p $SP
+for t in wins pbkeep nudge; do
+  [ -x $SP/$t ] || swiftc -O -o $SP/$t $REPO/tools/storeshots/$t.swift
+done
+DEMO=$REPO/build/DerivedData/Build/Products/Debug/NotchPocket.app
+OUT=$REPO/build/shots/store/raw-$L
+mkdir -p $OUT
+wins() { $SP/wins; }
+launch() {
+  pkill -x NotchPocket; sleep 1
+  if [ $L = en ]; then open --env TOSS_DEMO=1 --env TOSS_SHARE=1 "$DEMO" --args -AppleLanguages "(en)"; else open --env TOSS_DEMO=1 --env TOSS_SHARE=1 "$DEMO"; fi
+  sleep 5
+}
+pocketid() { wins | awk '$5==470{print $1}'; }
+openp() {
+  [ -n "$(pocketid)" ] && return
+  open -a "$DEMO" "notchpocket://pocket"; sleep 1.5
+  [ -z "$(pocketid)" ] && { open -a "$DEMO" "notchpocket://pocket"; sleep 1.5; }
+}
+closep() { [ -n "$(pocketid)" ] && { open -a "$DEMO" "notchpocket://pocket"; sleep 0.8; }; }
+snap() {  # snap <scene>: いま出ている窓（ポケット、ノッチ、扇）を撮り、位置を書く
+  local s=$1
+  wins > $OUT/$s.txt
+  while read id layer x y w h; do
+    local kind=other
+    [ $w = 470 ] && kind=pocket
+    [ $w = 393 ] && kind=notch
+    screencapture -x -o -l $id $OUT/$s-$kind.png
+  done < $OUT/$s.txt
+}
+q() { python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$1"; }
+if [ $L = ja ]; then
+  ASK='請求書の金額と期限は？'; FAN='明日の15時に打ち合わせ'; LATE='年末調整の書類の提出期限は10月15日です。'
+else
+  ASK='What is the invoice total and when is it due?'; FAN='Meeting tomorrow at 3 PM'; LATE='The expense report was due on October 15.'
+fi
+# 1. 開いたところ（返事を選んでいる）
+launch; openp; [ -z "$(pocketid)" ] && { echo "pocket did not open"; exit 1; }
+snap 1
+# 2. Enter で返事をコピーして片付けた（クリップボードは元に戻す）
+$SP/pbkeep save $SP/clip.plist >/dev/null
+if [ -n "$(pocketid)" ]; then osascript -e 'tell application "System Events" to key code 36'; else echo "pocket closed; skip Enter"; fi
+sleep 1; snap 2
+$SP/pbkeep restore $SP/clip.plist >/dev/null; rm -f $SP/clip.plist   # 控えたクリップボードは残さない
+# 3. 聞いた答え
+launch; openp; open -a "$DEMO" "notchpocket://ask?q=$(q $ASK)"; sleep 10; snap 3
+# 4. ドラッグ中の扇（住人が出ないよう、カーソルを少し動かしてから）
+closep; $SP/nudge; sleep 6; $SP/nudge
+open -a "$DEMO" "notchpocket://fan?text=$(q $FAN)"; sleep 0.9; snap 4; sleep 4
+# 5. 期限を過ぎた物（開いている間に投げると、その行が選ばれる）
+launch; openp; open -a "$DEMO" "notchpocket://add?text=$(q $LATE)"; sleep 13; snap 5
+closep
+echo done $L

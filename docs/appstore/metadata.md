@@ -128,12 +128,15 @@ Notes:
 - The 14-day trial is a free non-consumable in-app purchase named "14-day Trial", as allowed by guideline 3.1.1.
 ```
 
-## スクリーンショット（撮る物）
+## スクリーンショット
 
-App Store の Mac 用は 16:10（2880×1800 など）。撮る場面は 5 枚。
+App Store の Mac 用は 16:10。2880×1800 で日本語と英語を 5 枚ずつ作った（docs/appstore/screenshots/ja、en）。
+`make store-shots` で撮り直せる（デモのポケットを起動して窓だけを撮り、見出しを付ける。後ろの画面は写らない）。
 
-1. 依頼のメールを投げた直後のポケット（見出し、事実、返事の下書き、リマインダー）
-2. 見積書の PDF とレシートの行（合計と納期）
-3. 期限が近い物の帯と、ポケットに聞いた答え
-4. ドラッグ中に開く扇（リマインダー、予定、コピー、翻訳）
-5. 初回の案内（この文をノッチへ投げてみてください）
+| 番号 | 日本語の見出し | English headline | 写っている物 |
+|---|---|---|---|
+| 1 | 投げると、やることが並ぶ。 | Toss it. Get your to-dos. | やること 3 つと投げた物 2 つ。返事の行を選んでいる |
+| 2 | 返事は、下書きまでできている。 | Replies come pre-written. | Return で返事をコピーし、行が ✓ で下へ移ったところと「取り消す」 |
+| 3 | 投げた物に、聞ける。 | Ask what you tossed. | 「請求書の金額と期限は？」の答え |
+| 4 | 投げながら、選べる。 | Choose while you toss. | 日付のある文をドラッグ中に開く扇 |
+| 5 | 遅れは、ノッチの色で分かる。 | Late? The notch turns orange. | 期限を過ぎた行と、オレンジの数字 |
