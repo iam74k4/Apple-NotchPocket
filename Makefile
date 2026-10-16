@@ -30,7 +30,7 @@ XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'pla
 
 include release.mk
 
-.PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox snapshot
+.PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox snapshot test-store
 
 SANDBOX_DERIVED := build/DerivedData-sandbox
 SANDBOX_APP     := $(SANDBOX_DERIVED)/Build/Products/Debug/Toss.app
@@ -39,7 +39,8 @@ SANDBOX_APP     := $(SANDBOX_DERIVED)/Build/Products/Debug/Toss.app
 build-sandbox: generate
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath $(SANDBOX_DERIVED) -quiet \
 	  -configuration Debug APP_BUNDLE_ID=com.iam74k4.Toss.sandbox CODE_SIGN_ENTITLEMENTS=$(CURDIR)/Config/Toss-AppStore.entitlements \
-	  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGNING_ALLOWED=YES ENABLE_DEBUG_DYLIB=NO build
+	  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGNING_ALLOWED=YES ENABLE_DEBUG_DYLIB=NO \
+	  SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG APPSTORE" build
 	@# サービスメニューの名前を本番と分ける（同じ名前だと本番の Toss が起動して受け取ってしまう）。変えたら署名し直す
 	@/usr/libexec/PlistBuddy -c "Set :NSServices:0:NSMenuItem:default Toss に投げる（サンドボックス）" $(SANDBOX_APP)/Contents/Info.plist
 	@codesign --force --sign - --preserve-metadata=identifier,entitlements,flags,runtime $(SANDBOX_APP)
@@ -63,6 +64,12 @@ snapshot: generate
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath $(DERIVED) \
 	  CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= -configuration Debug test -only-testing:TossTests/PocketSnapshotTests 2>&1 | grep -E "^SNAPSHOT|error:|TEST (SUCCEEDED|FAILED)"
 
+# App Store 版の購入（手元の StoreKit）。StoreKit のテストは署名が要るので ad-hoc で署名し、別の DerivedData で回す。
+test-store: generate
+	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData-store \
+	  CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= -configuration Debug test \
+	  -only-testing:TossTests/AppStorePurchasesTests 2>&1 | grep -E "^STORE|error:|TEST (SUCCEEDED|FAILED)"
+
 generate:
 	xcodegen generate --quiet
 
@@ -72,8 +79,9 @@ build: generate
 test:
 	swift test --package-path $(CORE_PACKAGE)
 
+# StoreKit の購入のテストは署名が要るので、ここでは飛ばす（make test-store で回す）
 test-app: generate
-	$(XCODEBUILD) -configuration Debug test
+	$(XCODEBUILD) -configuration Debug test -skip-testing:TossTests/AppStorePurchasesTests
 
 check-version:
 	@v=$$(sed -n 's/^MARKETING_VERSION = \(.*\)$$/\1/p' Config/Base.xcconfig); \

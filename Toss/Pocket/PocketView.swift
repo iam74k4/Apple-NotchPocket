@@ -30,7 +30,7 @@ struct PocketView: View {
                     Image(systemName: "key.fill").font(.system(size: 10, weight: .semibold)).foregroundStyle(tossTeal)
                     Text(notice).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
                     Spacer(minLength: 6)
-                    SettingsLink { Text("鍵を入れる") }.buttonStyle(PillButtonStyle(plain: false, accent: true))
+                    SettingsLink { Text(LicenseManager.shared.actionTitle) }.buttonStyle(PillButtonStyle(plain: false, accent: true))
                 }
                 .padding(.horizontal, 10).padding(.vertical, 7)
                 .background(tossTeal.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))

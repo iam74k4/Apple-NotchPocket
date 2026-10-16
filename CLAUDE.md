@@ -44,6 +44,10 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
   訳を入れて `-importLocalizations`。保存された日本語（種類、行き先、事実のラベル）は Wording.local でカタログを引く（動的な言葉は手で足す）。
   読みの言葉は FoundationModelsUnderstander.Language（表示の言語）。英語の計測は ReadingEvalTests.testEnglishReading。英語の画面の絵は
   `xcodebuild test -testLanguage en -only-testing:TossTests/PocketSnapshotTests`。
+- 購入: 直販は鍵（LicenseVerifier）、App Store 版（SWIFT_ACTIVE_COMPILATION_CONDITIONS に APPSTORE、make build-sandbox が付ける）は
+  AppStorePurchases（StoreKit 2、試用 com.iam74k4.Toss.trial 0 円、解除 com.iam74k4.Toss.full 1,800 円）。状態は StoreState.compute。
+  `make test-store` は ad-hoc 署名で手元の StoreKit（TossTests/Fixtures/Toss.storekit）を使う。ad-hoc だと購入記録が読めないので、状態の確認は TossCore のテストで。
+- テストの実行中（XCTestConfigurationFilePath がある）は AppDelegate が Coordinator を起動しない。
 - 期限の帯: Upcoming（TossCore）と UpcomingStrip。見た目の確認は `make snapshot`（ImageRenderer はスクロールの中身と入力欄を描けないので、行だけの絵も出す）。
 - 開発用: toss://act?dest=…&title=見出し で項目を名指しできる。ログは `/usr/bin/log show --predicate 'subsystem == "com.iam74k4.Toss"'`（zsh の log は別物）。
 - 未着手: Dock の最小化を奪う、Sparkle、実機での署名と公証（Developer ID の証明書がこの Mac にない。release.mk は用意済み）、

@@ -6,6 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var services: ServiceProvider?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // テストの実行中は本体を起動しない（本物のポケット、鍵束、ノッチに触らない）
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         let coordinator = Coordinator()
         self.coordinator = coordinator
         coordinator.start()

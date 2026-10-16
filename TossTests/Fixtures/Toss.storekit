@@ -1,0 +1,55 @@
+{
+  "identifier": "8E0F2C3A-6B1D-4F8E-9A2B-5C7D1E3F4A60",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0",
+      "familyShareable": false,
+      "internalID": "6739000001",
+      "localizations": [
+        {
+          "description": "14 日間、すべての機能を使えます。",
+          "displayName": "14 日間の試用",
+          "locale": "ja_JP"
+        },
+        {
+          "description": "Use every feature for 14 days.",
+          "displayName": "14-day Trial",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.iam74k4.Toss.trial",
+      "referenceName": "14-day Trial",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1800",
+      "familyShareable": false,
+      "internalID": "6739000002",
+      "localizations": [
+        {
+          "description": "買い切り。投げた物を読み続けます。",
+          "displayName": "Toss",
+          "locale": "ja_JP"
+        },
+        {
+          "description": "One-time purchase. Keep reading what you toss.",
+          "displayName": "Toss",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.iam74k4.Toss.full",
+      "referenceName": "Toss Full",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_storefront": "JPN"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

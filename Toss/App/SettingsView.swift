@@ -1,4 +1,5 @@
 import ServiceManagement
+import StoreKit
 import SwiftUI
 import TossCore
 
@@ -68,7 +69,9 @@ struct SettingsView: View {
             }
             Section("ライセンス") {
                 LabeledContent("状態") { Text(license.label).foregroundStyle(.secondary) }
-                if case .licensed = license.state {
+                if LicenseManager.usesAppStore {
+                    AppStoreLicenseRows(license: license)
+                } else if case .licensed = license.state {
                     Button("鍵を外す") { license.deactivate() }.buttonStyle(.bordered)
                 } else {
                     TextField("TOSS1.… の鍵を貼る", text: $licenseKey)
@@ -111,6 +114,58 @@ struct SettingsView: View {
             licenseError = String(localized: "この鍵は合いません。買ったときのメールから、そのまま貼ってください")
         } catch {
             licenseError = String(localized: "鍵の形が違います。TOSS1. で始まる 1 行です")
+        }
+    }
+}
+
+
+/// App Store 版のライセンス欄。試用を始める（0 円）、購入する、購入を復元。値段は App Store から。
+struct AppStoreLicenseRows: View {
+    let license: LicenseManager
+    @State private var products: [Product] = []
+    @State private var busy = false
+    @State private var message: String?
+
+    var body: some View {
+        Group {
+            if case .licensed = license.state {
+                Text("購入済みです。ありがとうございます").font(.caption).foregroundStyle(.secondary)
+            } else {
+                HStack {
+                    if case .notStarted = license.state, let trial = products.first(where: { $0.id == AppStorePurchases.trialID }) {
+                        Button("試用を始める（\(trial.displayPrice)）") { buy(trial.id) }.buttonStyle(.bordered)
+                    }
+                    if let full = products.first(where: { $0.id == AppStorePurchases.fullID }) {
+                        Button("購入する（\(full.displayPrice)）") { buy(full.id) }.buttonStyle(.borderedProminent)
+                    }
+                }
+                .disabled(busy)
+            }
+            Button("購入を復元") {
+                busy = true
+                Task {
+                    try? await AppStorePurchases.restore()
+                    license.refresh()
+                    busy = false
+                }
+            }
+            .buttonStyle(.link)
+            if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
+        }
+        .task { products = (try? await AppStorePurchases.products()) ?? [] }
+    }
+
+    private func buy(_ id: String) {
+        busy = true
+        Task {
+            do {
+                let done = try await AppStorePurchases.purchase(id)
+                message = done ? nil : String(localized: "購入は完了しませんでした")
+            } catch {
+                message = String(localized: "App Store に接続できませんでした")
+            }
+            license.refresh()
+            busy = false
         }
     }
 }

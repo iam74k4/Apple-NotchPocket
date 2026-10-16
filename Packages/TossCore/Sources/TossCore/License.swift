@@ -82,6 +82,8 @@ public enum Trial {
         case licensed(License)
         case trial(daysLeft: Int)
         case expired
+        /// 試用をまだ始めていない（App Store 版。0 円の「14 日間の試用」を受け取ると始まる）
+        case notStarted
     }
 
     /// 残り日数。始めた日は 14、翌日は 13 … 14 日目の終わりで 0。負にはならない。

@@ -78,6 +78,10 @@ targets:
         buildPhase: resources
     dependencies:
       - target: Toss
+    settings:
+      base:
+        # 署名して回すとき（StoreKit のテストは署名が要る）に Info.plist が要る
+        GENERATE_INFOPLIST_FILE: YES
 
 schemes:
   Toss:

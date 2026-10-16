@@ -15,14 +15,28 @@ final class LicenseManager {
     private static let keyDefaults = "licenseKey"
     private static let trialDefaults = "trialStartedAt"
 
+    /// App Store 版（ビルド設定 APPSTORE）は StoreKit の購入で、直販版は鍵と端末の試用で決める。
+#if APPSTORE
+    static let usesAppStore = true
+#else
+    static let usesAppStore = false
+#endif
+    private var updates: Task<Void, Never>?
+
     private init() {
-        state = Self.compute()
+        state = Self.usesAppStore ? .notStarted : Self.compute()
+        if Self.usesAppStore {
+            updates = AppStorePurchases.listen { [weak self] in self?.refresh() }
+            refresh()
+        }
     }
 
-    /// 読める状態か。試用が終わっていれば、投げることとポケットは使えるが、読まない。
+    /// 読める状態か。試用が終わった、まだ始めていないなら、投げることとポケットは使えるが、読まない。
     var canRead: Bool {
-        if case .expired = state { return false }
-        return true
+        switch state {
+        case .expired, .notStarted: return false
+        case .licensed, .trial: return true
+        }
     }
 
     /// 設定やメニューに出す 1 行。
@@ -31,6 +45,7 @@ final class LicenseManager {
         case .licensed(let l): return String(localized: "有効 · \(l.name)")
         case .trial(let d): return String(localized: "試用中 · 残り \(d) 日")
         case .expired: return String(localized: "試用は終わりました")
+        case .notStarted: return String(localized: "試用をまだ始めていません")
         }
     }
 
@@ -39,12 +54,32 @@ final class LicenseManager {
         switch state {
         case .licensed: return nil
         case .trial(let d): return d <= 3 ? String(localized: "試用はあと \(d) 日。買い切り 1,800 円で続きます") : nil
-        case .expired: return String(localized: "14 日が過ぎました。読むには鍵を入れてください。投げることはできます")
+        case .expired: return Self.usesAppStore
+            ? String(localized: "14 日が過ぎました。読むには Toss を購入してください。投げることはできます")
+            : String(localized: "14 日が過ぎました。読むには鍵を入れてください。投げることはできます")
+        case .notStarted: return String(localized: "14 日間の試用を始めると、投げた物を読みます（無料）")
         }
     }
 
+    /// 知らせのボタンの言葉
+    var actionTitle: String {
+        guard Self.usesAppStore else { return String(localized: "鍵を入れる") }
+        if case .notStarted = state { return String(localized: "試用を始める") }
+        return String(localized: "購入する")
+    }
+
     func refresh() {
-        let new = Self.compute()
+        if Self.usesAppStore {
+            Task {
+                let new = await AppStorePurchases.state()
+                apply(new)
+            }
+            return
+        }
+        apply(Self.compute())
+    }
+
+    private func apply(_ new: Trial.State) {
         guard new != state else { return }
         state = new
         onChange?()
