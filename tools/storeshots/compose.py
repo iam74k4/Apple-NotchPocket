@@ -12,14 +12,14 @@ COPY = {
         ("投げると、やることが並ぶ。", "メールも PDF も写真も、ノッチへ投げるだけ。Mac の中で読んで、返事の下書きやリマインダーを用意します。"),
         ("返事は、下書きまでできている。", "Return で下書きをコピー。済んだ物は下へ移り、10 秒は取り消せます。"),
         ("投げた物に、聞ける。", "「請求書の金額と期限は？」と書くだけ。答えも Mac の中で作ります。"),
-        ("投げながら、選べる。", "ドラッグ中にノッチの上で止まると、行き先が開きます。日付のある文なら、リマインダーと予定が先頭です。"),
+        ("メールから、返事まで。", "Mail のメッセージを投げると、返事の下書き付きのやることに。「メールで返信」で、宛先と件名の入った返事が開きます。"),
         ("遅れは、ノッチの色で分かる。", "ノッチの横の数字は、やることの数。期限を過ぎた物があるとオレンジになります。"),
     ],
     'en': [
         ("Toss it. Get your to-dos.", "Drop an email, a PDF or a photo onto the notch. Your Mac reads it and lines up a reply, a reminder or an event."),
         ("Replies come pre-written.", "Press Return to copy the draft. Done items move down, and you can undo for 10 seconds."),
         ("Ask what you tossed.", "Type “What is the invoice total?” and get the answer, worked out on your Mac."),
-        ("Choose while you toss.", "Pause over the notch while dragging to pick where it goes. Text with a date puts Remind Me and Add Event first."),
+        ("From email to reply.", "Toss a message from Mail and get a to-do with the reply drafted. Reply by Email opens it addressed and ready to send."),
         ("Late? The notch turns orange.", "The number beside the notch is your to-do count. It turns orange when something is overdue."),
     ],
 }
@@ -80,7 +80,7 @@ def compose(lang, n, raw, out, bg):
     rows = [l.split() for l in open(os.path.join(raw, f'{n}.txt'))]
     notch = next(r for r in rows if r[4] == '393')
     nx, ny = int(notch[2]), int(notch[3])
-    scale = 2.0 if n == 4 else 1.3     # 扇は小さいので大きく
+    scale = 1.3
     canvas = bg.copy()
     # メニューバーの帯（ノッチの高さ）。ノッチの黒と角の丸みがなじむ
     band = int(38 * 2 * scale)

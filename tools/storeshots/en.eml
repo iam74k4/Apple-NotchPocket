@@ -1,0 +1,22 @@
+From: Mark Lee <mark@acme.com>
+Reply-To: billing@acme.com
+Subject: Updated quote
+Date: Sat, 17 Oct 2026 09:00:00 -0700
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hi,
+Could you send me the updated quote by Friday? Thanks.
+Mark
+
+On Fri, Oct 16, 2026 at 5:00 PM You <you@example.com> wrote:
+> Here is the first quote.
+--b1
+Content-Type: text/html; charset=utf-8
+
+<p>Hi,</p><p>Could you send me the updated quote by Friday?</p>
+--b1--

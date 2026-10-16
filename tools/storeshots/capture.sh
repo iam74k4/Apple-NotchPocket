@@ -27,7 +27,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 [ -n "$REAL" ] && echo "note: stopping your NotchPocket while capturing; it is restarted at the end ($REAL)"
 OUT=$REPO/build/shots/store/raw-$L
-mkdir -p $OUT
+rm -rf $OUT; mkdir -p $OUT
 wins() { $SP/wins; }
 launch() {
   pkill -x NotchPocket; sleep 1
@@ -35,10 +35,13 @@ launch() {
   sleep 5
 }
 pocketid() { wins | awk '$5==470{print $1}'; }
+# ほかのアプリがキーを取るとポケットは閉じるので、撮る直前にもう一度開く（開いたあとに投げた物が選ばれる）
+# ポケットを開く。開くまで最大 3 秒待ってから、もう一度だけ頼む（早く頼み直すと、開いた物を閉じてしまう）
+waitp() { for i in 1 2 3 4 5 6; do [ -n "$(pocketid)" ] && return 0; sleep 0.5; done; return 1; }
 openp() {
   [ -n "$(pocketid)" ] && return
-  open -a "$DEMO" "notchpocket://pocket"; sleep 1.5
-  [ -z "$(pocketid)" ] && { open -a "$DEMO" "notchpocket://pocket"; sleep 1.5; }
+  open -a "$DEMO" "notchpocket://pocket"; waitp && return
+  open -a "$DEMO" "notchpocket://pocket"; waitp
 }
 closep() { [ -n "$(pocketid)" ] && { open -a "$DEMO" "notchpocket://pocket"; sleep 0.8; }; }
 snap() {  # snap <scene>: いま出ている窓（ポケット、ノッチ、扇）を撮り、位置を書く
@@ -53,9 +56,9 @@ snap() {  # snap <scene>: いま出ている窓（ポケット、ノッチ、扇
 }
 q() { python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$1"; }
 if [ $L = ja ]; then
-  ASK='請求書の金額と期限は？'; FAN='明日の15時に打ち合わせ'; LATE='年末調整の書類の提出期限は10月15日です。'
+  ASK='請求書の金額と期限は？'; LATE='年末調整の書類の提出期限は10月15日です。'
 else
-  ASK='What is the invoice total and when is it due?'; FAN='Meeting tomorrow at 3 PM'; LATE='The expense report was due on October 15.'
+  ASK='What is the invoice total and when is it due?'; LATE='The expense report was due on October 15.'
 fi
 # 1. 開いたところ（返事を選んでいる）
 launch; openp; [ -z "$(pocketid)" ] && { echo "pocket did not open"; exit 1; }
@@ -66,11 +69,10 @@ if [ -n "$(pocketid)" ]; then osascript -e 'tell application "System Events" to 
 sleep 1; snap 2
 $SP/pbkeep restore $SP/clip.plist >/dev/null; rm -f $SP/clip.plist   # 控えたクリップボードは残さない
 # 3. 聞いた答え
-launch; openp; open -a "$DEMO" "notchpocket://ask?q=$(q $ASK)"; sleep 10; snap 3
-# 4. ドラッグ中の扇（住人が出ないよう、カーソルを少し動かしてから）
-closep; $SP/nudge; sleep 6; $SP/nudge
-open -a "$DEMO" "notchpocket://fan?text=$(q $FAN)"; sleep 0.9; snap 4; sleep 4
+launch; openp; open -a "$DEMO" "notchpocket://ask?q=$(q $ASK)"; sleep 10; openp; snap 3
+# 4. Mail のメッセージ（.eml）を投げると、返事の下書きと「メールで返信」のやること（開いている間に投げると、その行が選ばれる）
+launch; openp; open -a "$DEMO" "notchpocket://add?path=$REPO/tools/storeshots/$L.eml"; sleep 13; openp; snap 4
 # 5. 期限を過ぎた物（開いている間に投げると、その行が選ばれる）
-launch; openp; open -a "$DEMO" "notchpocket://add?text=$(q $LATE)"; sleep 13; snap 5
+launch; openp; open -a "$DEMO" "notchpocket://add?text=$(q $LATE)"; sleep 13; openp; snap 5
 closep
 echo done $L

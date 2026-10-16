@@ -45,7 +45,16 @@ struct FoundationModelsUnderstander: Understander {
         if s.hasPrefix("\""), s.hasSuffix("\""), s.count > 2 { s = String(s.dropFirst().dropLast()) }
         s = s.trimmingCharacters(in: .whitespacesAndNewlines)
         if s.hasPrefix("「") && s.hasSuffix("」") { s = String(s.dropFirst().dropLast()) }
-        return s
+        // 署名の穴埋め（[Your Name]、（あなたの名前））と、そのあとに何も無い結び（Best,）は落とす。貼ったまま送られないように
+        var lines = s.components(separatedBy: "\n")
+        let placeholder = { (t: String) -> Bool in
+            (t.hasPrefix("[") && t.hasSuffix("]")) || (t.hasPrefix("<") && t.hasSuffix(">")) || (t.hasPrefix("（") && t.hasSuffix("）") && t.contains("名前"))
+        }
+        lines.removeAll { placeholder($0.trimmingCharacters(in: .whitespaces)) }
+        while let last = lines.last?.trimmingCharacters(in: .whitespaces), last.isEmpty || (last.hasSuffix(",") && last.split(separator: " ").count <= 3 && lines.count > 1) {
+            lines.removeLast()
+        }
+        return lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// 計測（make eval）で、落とした下書きと理由を見るため。普段は nil
@@ -376,6 +385,18 @@ struct FoundationModelsUnderstander: Understander {
                 let options = GenerationOptions(samplingMode: attempt == 0 ? nil : .greedy, maximumResponseTokens: 100)
                 let framed = "Message you received:\n\(body)\n\nYour reply to the sender (you are the one being asked):"
                 if let reply = try? await replySession.respond(to: framed, options: options) { draft = Self.dropTrailingQuestion(Self.cleanReply(reply.content)) }
+            }
+            // それでも問い返しや言い換えなら、日本語と同じく、承諾の 1 文だけを頼む（決まった返事に落ちる前に）
+            if !Self.looksLikeReply(draft, to: body) {
+                let again = LanguageModelSession(instructions: """
+                    You RECEIVED the following message. Write a one-sentence reply that accepts the request, in English. \
+                    Start with "Hi" and the sender's first name if it is given. Use only dates and numbers that appear in the message. Do not ask a question.
+                    """)
+                if let reply = try? await again.respond(to: "Message you received:\n\(body)\n\nYour one-sentence reply:",
+                                                        options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 80)) {
+                    let second = Self.dropTrailingQuestion(Self.cleanReply(reply.content))
+                    if Self.looksLikeReply(second, to: body) { draft = second }
+                }
             }
         } else if isRequest, item.kind == .text || item.kind == .url {
             let replySession = LanguageModelSession(instructions: """

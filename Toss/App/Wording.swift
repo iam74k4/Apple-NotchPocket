@@ -55,7 +55,9 @@ enum Wording {
         }
         switch glance {
         case .draft(let draft):
-            return [Segment(text: String(localized: "「\(draft)」"))]
+            // 行の中では改行を詰めて 1 つの文に（"Hi Mark,⏎⏎Sure…" が 3 行を食わないように）。コピーとメールでは元のまま
+            let flat = draft.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
+            return [Segment(text: String(localized: "「\(flat)」"))]
         case let .pay(amount, due, timed):
             return [Segment(text: amount), when(due, timed: timed, until: true)]
         case let .event(due, timed, place):
