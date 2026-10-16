@@ -31,10 +31,19 @@ XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'pla
 include release.mk
 include appstore.mk
 
-.PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox snapshot test-store test-store-signed device-log
+.PHONY: generate build test test-app ci run run-signed open clean check-version eval build-sandbox run-sandbox snapshot test-store test-store-signed device-log
 
 SANDBOX_DERIVED := build/DerivedData-sandbox
 SANDBOX_APP     := $(SANDBOX_DERIVED)/Build/Products/Debug/NotchPocket.app
+
+# Apple Development で署名して起動する。ad-hoc の署名はビルドのたびに変わり、鍵束が毎回「常に許可」を聞いてくる。
+# 開発用の証明書で署名すると、一度許可すれば次のビルドからは聞かれない。証明書がある Mac だけ
+SIGNED_DERIVED := build/DerivedData-signed
+run-signed: generate
+	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath $(SIGNED_DERIVED) -quiet \
+	  CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=NL9ZXK2SGR CODE_SIGN_IDENTITY="Apple Development" -configuration Debug build
+	-pkill -x NotchPocket; sleep 1
+	open $(SIGNED_DERIVED)/Build/Products/Debug/NotchPocket.app
 
 # Apple Development で署名して回す StoreKit のテスト。購入記録の読み直しまで確かめる（ad-hoc だと記録が読めない）。証明書がある Mac だけ
 test-store-signed: generate

@@ -18,8 +18,9 @@ MacBook のノッチに何でも投げると、Mac の中の AI が読んで、�
 ```bash
 brew install xcodegen
 make build        # 署名なしでビルド（CI と同じ）
-make test         # NotchPocketCore のテスト（swift test）
+make test         # TossCore のテスト（swift test）
 make run          # ビルドしてメニューバーに出す
+make run-signed   # Apple Development で署名して起動（鍵束の許可がビルドをまたいで残る）
 make open         # Xcode で開く
 ```
 

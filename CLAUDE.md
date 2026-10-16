@@ -70,7 +70,7 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
 - ノッチがなくても的（上端中央の細いピル）。
 
 ## 作り方
-- `make build` / `make test` / `make test-app` / `make run`。xcodeproj は生成物で、設定は project.yml と Config/Base.xcconfig。
+- `make build` / `make test` / `make test-app` / `make run`。実機で毎日使うなら `make run-signed`（Apple Development で署名。ad-hoc はビルドごとに署名が変わり、鍵束の「常に許可」を毎回聞かれる）。xcodeproj は生成物で、設定は project.yml と Config/Base.xcconfig。
 - ロジックは Packages/TossCore に置き、`swift test` で秒単位に回す。AppKit に触るものだけ Toss/ に。
 - Swift 6、strict concurrency complete。UI は @MainActor、保存は actor（PocketStore）。
 - コミットメッセージは日本語の conventional（feat: / fix: / chore: …）。main 直コミットは骨組みの間だけ。
