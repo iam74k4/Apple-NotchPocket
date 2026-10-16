@@ -46,12 +46,12 @@ public enum DateResolver {
 
         // 1. 2026/10/24, 2026-10-24, 2026年10月24日
         for m in matches(#"(20\d{2})\s?[/\-年]\s?(\d{1,2})\s?[/\-月]\s?(\d{1,2})(?:\s?日)?"#, in: s) {
-            let y = Int(s[m[1]])!, mo = Int(s[m[2]])!, d = Int(s[m[3]])!
+            guard let y = Int(s[m[1]]), let mo = Int(s[m[2]]), let d = Int(s[m[3]]) else { continue }
             add(m[0], exact(year: y, month: mo, day: d, cal: cal))
         }
         // 2. 10/24, 10月24日（年なし。30 日以上前なら来年）。「3日間」「10日分」は日付ではない
         for m in matches(#"(?<![\d/])(\d{1,2})\s?[/月]\s?(\d{1,2})(?:\s?日(?!間|分|後|前)|(?![\d日間分割週か月年時:/]))"#, in: s) {
-            let mo = Int(s[m[1]])!, d = Int(s[m[2]])!
+            guard let mo = Int(s[m[1]]), let d = Int(s[m[2]]) else { continue }
             guard (1...12).contains(mo), (1...31).contains(d), !overlaps(m[0], candidates) else { continue }
             // 「1/2 カップ」「大さじ 1/2」のような分量は日付ではない
             if s[m[0]].contains("/") {
@@ -195,7 +195,7 @@ public enum DateResolver {
 
     /// 全角の数字と記号を半角に。
     static func normalize(_ text: String) -> String {
-        text.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? text
+        TextNormalizer.ascii(text)
     }
 
     static func overlaps(_ r: Range<String.Index>, _ list: [Candidate]) -> Bool {

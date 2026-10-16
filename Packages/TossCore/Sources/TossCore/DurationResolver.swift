@@ -4,7 +4,7 @@ import Foundation
 /// 読めなければ nil（呼ぶ側は 1 時間にする）。
 public enum DurationResolver {
     public static func minutes(in text: String) -> Int? {
-        let s = text.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? text
+        let s = TextNormalizer.ascii(text)
         // 1. 時刻の範囲: 13:00〜17:00、13:00-17:00、15 時から 16 時半
         if let m = first(#"(\d{1,2})(?::(\d{2})|\s?時(半)?)\s*(?:〜|~|～|-|–|から|to)\s*(\d{1,2})(?::(\d{2})|\s?時(半)?)"#, in: s) {
             let h1 = Int(m[1]) ?? 0, m1 = Int(m[2]) ?? (m[3].isEmpty ? 0 : 30)

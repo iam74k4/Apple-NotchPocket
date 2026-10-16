@@ -19,7 +19,7 @@ public enum AmountResolver {
 
     /// いちばん確からしい金額を 1 つ。言葉の付いた金額がなければ nil（裸の数字は拾わない）。
     public static func resolve(in text: String) -> Amount? {
-        let s = text.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? text
+        let s = TextNormalizer.ascii(text)
         let lines = s.components(separatedBy: CharacterSet.newlines.union(CharacterSet(charactersIn: "/。")))
         // 強い言葉から順に、全部の行を探す（行の順で先に見つかった弱い言葉に負けない）
         for (rank, group) in keys.enumerated() {
