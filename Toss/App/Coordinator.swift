@@ -6,6 +6,8 @@ import TossCore
 @MainActor
 final class Coordinator {
     static let log = Logger(subsystem: "com.iam74k4.Toss", category: "read")
+    /// 実機での確かめ用（make device-log で読む）。docs/verify.md
+    static let device = Logger(subsystem: "com.iam74k4.Toss", category: "device")
     /// ショートカット（App Intents）から届くための入口。起動中の 1 つだけ
     static weak var current: Coordinator?
     let notchModel = NotchModel()
@@ -257,6 +259,7 @@ final class Coordinator {
                 guard let self else { return }
                 Feedback.slam()
                 if !(pocketPanel?.isShown ?? false) { Metrics.bump(.slamOpens); lastSlamOpen = ProcessInfo.processInfo.systemUptime }
+                Self.device.notice("check slam velocity=\(velocity, privacy: .public)")
                 if velocity > 3 * (AppSettings.slam.threshold ?? 1), notchModel.residentVisible {
                     notchModel.express(.dizzy, for: .milliseconds(1500))
                 }
@@ -278,6 +281,7 @@ final class Coordinator {
             }
             monitor.onWindowThrow = { [weak self] id in self?.stashWindow(id) }
             monitor.onSwipe = { [weak self] down in
+                Self.device.notice("check swipe \(down ? "down" : "up", privacy: .public)")
                 guard let self, let pocketPanel else { return }
                 if down, !pocketPanel.isShown { Feedback.open(); openPocket() }
                 if !down, pocketPanel.isShown { closePocket() }
@@ -523,6 +527,7 @@ final class Coordinator {
         notchModel.hovering = false
         notchModel.dragging = false
         guard WindowStash.isTrusted else {
+            Self.device.notice("check stash needs accessibility")
             WindowStash.promptForTrust()
             pocketModel.toast = String(localized: "ウインドウを仕舞うには、アクセシビリティで Toss をオンにしてください")
             openPocket()
@@ -530,6 +535,7 @@ final class Coordinator {
         }
         do {
             let entry = try stash.stash(windowNumber: id)
+            Self.device.notice("check stash ok app=\(entry.appName, privacy: .public)")
             if let geometry {
                 WindowGhost.play(from: entry.frame, into: NSPoint(x: geometry.notchRect.midX, y: geometry.notchRect.midY))
             }
@@ -742,6 +748,7 @@ final class Coordinator {
             pocketModel.apply(pocket)
             fitPocket(animated: true)
             pocketModel.toast = outcome.message
+            Self.device.notice("check action \(destination.id, privacy: .public) \(String(describing: outcome).prefix(9), privacy: .public)")
             updateWings(pocket)
             // 送る系（コピー、AirDrop、Finder、リマインダー、予定、文字をコピー）は、やることが済んだので少し見せて閉じる
             let closing: Set<String> = ["copy", "airdrop", "reveal", "open", "reminder", "calendar", "copyText"]
@@ -770,7 +777,9 @@ final class Coordinator {
         let hour = Calendar.current.component(.hour, from: Date())
         notchModel.night = hour >= 22 || hour < 6
         notchModel.full = pocketModel.items.count > 12
-        notchModel.residentVisible = idle >= AppSettings.residentIdleSeconds
+        let showResident = idle >= AppSettings.residentIdleSeconds
+        if showResident != notchModel.residentVisible { Self.device.notice("check resident \(showResident ? "shown" : "hidden", privacy: .public) idle=\(Int(idle), privacy: .public)") }
+        notchModel.residentVisible = showResident
         if notchModel.residentVisible, blinkTimer == nil {
             blinkTimer = Timer.scheduledTimer(withTimeInterval: 4.6, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.blinkOnce() }

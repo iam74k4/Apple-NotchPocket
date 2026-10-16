@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import OSLog
 import UniformTypeIdentifiers
 
 /// ショートカット、Spotlight、Siri から Toss を使う口。ノッチへ投げるのと同じ道を通る。
@@ -27,6 +28,7 @@ struct TossTextIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        Logger(subsystem: "com.iam74k4.Toss", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
         guard let coordinator = Coordinator.current else { throw TossIntentError.notRunning }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw TossIntentError.empty }
@@ -45,6 +47,7 @@ struct TossFileIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        Logger(subsystem: "com.iam74k4.Toss", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
         guard let coordinator = Coordinator.current else { throw TossIntentError.notRunning }
         var dropped: [DropCatcherView.Dropped] = []
         var opened: [URL] = []
@@ -86,6 +89,7 @@ struct AskPocketIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        Logger(subsystem: "com.iam74k4.Toss", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
         guard let coordinator = Coordinator.current else { throw TossIntentError.notRunning }
         let answer = await coordinator.answer(question)
         return .result(value: answer, dialog: IntentDialog(stringLiteral: answer))
@@ -99,6 +103,7 @@ struct OpenPocketIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        Logger(subsystem: "com.iam74k4.Toss", category: "device").notice("check intent \(String(describing: Self.self), privacy: .public)")
         guard let coordinator = Coordinator.current else { throw TossIntentError.notRunning }
         coordinator.showPocket()
         return .result()

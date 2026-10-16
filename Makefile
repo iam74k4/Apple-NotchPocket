@@ -30,7 +30,7 @@ XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'pla
 
 include release.mk
 
-.PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox snapshot test-store
+.PHONY: generate build test test-app ci run open clean check-version eval build-sandbox run-sandbox snapshot test-store device-log
 
 SANDBOX_DERIVED := build/DerivedData-sandbox
 SANDBOX_APP     := $(SANDBOX_DERIVED)/Build/Products/Debug/Toss.app
@@ -69,6 +69,10 @@ test-store: generate
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData-store \
 	  CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= -configuration Debug test \
 	  -only-testing:TossTests/AppStorePurchasesTests 2>&1 | grep -E "^STORE|error:|TEST (SUCCEEDED|FAILED)"
+
+# 実機での確かめの結果（docs/verify.md）。直近 1 時間のログから、動いた物だけを出す。
+device-log:
+	@/usr/bin/log show --last 1h --predicate 'subsystem == "com.iam74k4.Toss" AND category == "device"' --style compact 2>/dev/null | grep -o 'check .*' | sort | uniq -c
 
 generate:
 	xcodegen generate --quiet
