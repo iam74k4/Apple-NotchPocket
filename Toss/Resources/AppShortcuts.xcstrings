@@ -5,9 +5,12 @@
       "extractionState": "extracted_with_value",
       "localizations": {
         "en": {
-          "stringUnit": {
+          "stringSet": {
             "state": "translated",
-            "value": "NotchPocket to ${applicationName}"
+            "values": [
+              "Toss to ${applicationName}",
+              "Add to ${applicationName}"
+            ]
           }
         },
         "ja": {
@@ -25,9 +28,12 @@
       "extractionState": "extracted_with_value",
       "localizations": {
         "en": {
-          "stringUnit": {
+          "stringSet": {
             "state": "translated",
-            "value": "Ask ${applicationName}"
+            "values": [
+              "Ask ${applicationName}",
+              "Ask my ${applicationName} pocket"
+            ]
           }
         },
         "ja": {

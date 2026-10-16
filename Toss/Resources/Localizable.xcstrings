@@ -672,7 +672,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NotchPocket what you copied"
+            "value": "Toss what you copied"
           }
         }
       }
@@ -682,7 +682,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NotchPocket What You Copied  ⌃⌥T"
+            "value": "Toss What You Copied  ⌃⌥T"
           }
         }
       }
@@ -763,7 +763,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where dragging is awkward, right-click and choose Services, then NotchPocket It."
+            "value": "Where dragging is awkward, right-click and choose Services, then Toss to NotchPocket."
           }
         }
       }
