@@ -460,6 +460,7 @@ final class Coordinator {
         var updated = FileAccess.prepare(item) ?? item
         if updated.extractedText == nil, let text = await ContentExtractor.extract(updated) { updated.extractedText = text }
         updated.understanding = FoundationModelsUnderstander.plainReading(updated, body: updated.text ?? updated.extractedText ?? "")
+        Self.log.notice("read plain kind=\(item.kind.rawValue, privacy: .public)")
         let pocket = await store.update(updated)
         pocketModel.apply(pocket)
     }
