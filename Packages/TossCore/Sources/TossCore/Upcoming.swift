@@ -26,7 +26,7 @@ public enum Upcoming {
     }
 
     /// 時刻のない期限（0 時か 9 時ちょうど）は、その日の終わりまで期限切れにしない。
-    static func hasTime(_ date: Date, calendar: Calendar) -> Bool {
+    public static func hasTime(_ date: Date, calendar: Calendar = .current) -> Bool {
         let c = calendar.dateComponents([.hour, .minute], from: date)
         return !(c.minute == 0 && (c.hour == 0 || c.hour == 9))
     }

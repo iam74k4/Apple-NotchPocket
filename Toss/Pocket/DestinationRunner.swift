@@ -56,7 +56,10 @@ enum DestinationRunner {
         case "calendar":
             guard let date = item.understanding?.dueDate ?? DateResolver.resolve(in: item.text ?? "")?.date else { return .unavailable("日時が読めていない") }
             let title = item.understanding?.title ?? item.title
-            do { return .done(try await EventKitDestinations.addEvent(title: title, notes: item.text ?? item.extractedText, start: date)) }
+            let body = item.text ?? item.extractedText ?? ""
+            let place = item.understanding?.facts.first { ["場所", "会場", "住所", "Location", "Place"].contains(where: $0.label.contains) }?.value
+            do { return .done(try await EventKitDestinations.addEvent(title: title, notes: body.isEmpty ? nil : body, start: date,
+                                                                       minutes: DurationResolver.minutes(in: body), location: place)) }
             catch { return .unavailable("予定に入れられませんでした。システム設定で許可を確認してください") }
         case "copyText":
             guard let text = item.extractedText else { return .unavailable("文字がない") }

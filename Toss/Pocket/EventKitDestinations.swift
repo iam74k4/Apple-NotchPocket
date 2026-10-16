@@ -1,5 +1,6 @@
 import EventKit
 import Foundation
+import TossCore
 
 /// リマインダーと予定。許可は初めて押したときに求める。
 @MainActor
@@ -20,16 +21,32 @@ enum EventKitDestinations {
         return due.map { "リマインダーに入れました · " + Self.short($0) } ?? "リマインダーに入れました"
     }
 
-    static func addEvent(title: String, notes: String?, start: Date) async throws -> String {
+    /// 予定を入れる。時刻のない日付は終日。長さは文から読み（無ければ 1 時間）、場所があれば入れる。
+    static func addEvent(title: String, notes: String?, start: Date, minutes: Int?, location: String?) async throws -> String {
         guard try await store.requestFullAccessToEvents() else { throw CocoaError(.userCancelled) }
         let event = EKEvent(eventStore: store)
         event.title = title
         event.notes = notes
-        event.startDate = start
-        event.endDate = start.addingTimeInterval(3600)
+        event.location = location
+        if Upcoming.hasTime(start) {
+            event.startDate = start
+            event.endDate = start.addingTimeInterval(TimeInterval((minutes ?? 60) * 60))
+        } else {
+            event.isAllDay = true
+            event.startDate = Calendar.current.startOfDay(for: start)
+            event.endDate = event.startDate
+        }
         event.calendar = store.defaultCalendarForNewEvents
         try store.save(event, span: .thisEvent, commit: true)
-        return "予定に入れました · " + Self.short(start)
+        let when = event.isAllDay ? Self.day(start) + " 終日" : Self.short(start) + (minutes.map { "（\($0) 分）" } ?? "")
+        return "予定に入れました · " + when
+    }
+
+    static func day(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ja_JP")
+        f.dateFormat = "M/d"
+        return f.string(from: date)
     }
 
     static func short(_ date: Date) -> String {
