@@ -4,13 +4,13 @@
 動かなかった物は、その行が出ない。
 
 ```bash
-make run
+make run-signed
 ```
 
 | # | 試すこと | 期待すること | ログの行 |
 |---|---|---|---|
 | 1 | マウスでノッチに勢いよく上から当てる | ポケットが開く | `check slam velocity=…` ✓ 2026-10-17 に確認（velocity=11.8） |
-| 2 | トラックパッドの二本指で、ノッチの上から下へ引く。上へ払う | 開く、閉じる | `check swipe down` / `check swipe up` ✓ 上へ払うは 10/17 に確認。下へ引くは未確認 |
+| 2 | トラックパッドの二本指で、ノッチの上から下へ引く。上へ払う | 開く、閉じる | `check swipe down` / `check swipe up` ✓ 10/17 にどちらも確認 |
 | 3 | 10 分マウスを動かさずに置く（設定で住人がオンのとき） | ノッチの下から目が覗く。動かすと引っ込む | `check resident shown` / `check resident hidden` |
 | 4 | 画面をロックして解く | ロック中は住人が出ない | ロック中に `check resident shown` が出ない |
 | 5 | 任意のウインドウのタイトルバーをつかんでノッチへ投げる | 初回はアクセシビリティの許可を求める。許可後は最小化され、翼にアイコン | `check stash needs accessibility` → `check stash ok app=…` |
@@ -18,6 +18,12 @@ make run
 | 7 | 同じ物で「…」→「予定に入れる」 | カレンダーの許可を求め、15:00 から 1 時間で入る | `check action calendar done` |
 | 8 | ショートカット App で「NotchPocket に投げる」を探して実行し、文を渡す | ポケットに入る。「ポケットに聞く」は答えが返る | `check intent TossTextIntent` / `check intent AskPocketIntent` |
 | 9 | Spotlight（⌘Space）で「ポケットに聞く」 | 質問の欄が出て、答えが返る | `check intent AskPocketIntent` |
+| 10 | システム設定 → 共有 で NotchPocket をオンにし、Safari のページを「共有」→「NotchPocket」 | ノッチが呑み込み、ポケットにリンクの行が入る | `read kind=url`（手元の ad-hoc 版で、共有サービスから文とリンクを渡して確認済み。Safari の画面からは未確認） |
+| 11 | 仕舞ったウインドウのアイコンを右クリック。4 つ以上仕舞って「+N」を右クリック | 「戻す」「閉じる」。+N は隠れたウインドウを 1 つずつ戻す・閉じる | 目で見る |
+| 12 | システム設定 → アクセシビリティ → キーボード → フルキーボードアクセス をオンにして、ポケットで Tab | Tab と Space がボタンに効く（オフのときは Tab で聞く欄へ） | 目で見る |
+
+デモ（`TOSS_DEMO=1`）で確かめ済み（10/17）: ↑↓ Enter ⌫ ⌘Z Tab Esc、⌫ の押しっぱなし（繰り返しの印付きで 8 回送って 1 件だけ消える）、
+「…」とメニューを開いてもポケットが閉じない、右クリックのメニュー、メニューバーの「やること N 件」、期限切れでオレンジの数字、画面読み上げの行の名前と操作。
 
 ```bash
 make device-log
