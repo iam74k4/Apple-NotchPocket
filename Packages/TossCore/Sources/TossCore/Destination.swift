@@ -28,11 +28,15 @@ public enum Destinations {
     public static let pin = Destination(id: "pin", name: "ピン留め", accepts: [.text, .url, .file, .image])
     /// 取り出した文字をコピーする。文字が取り出せたファイルと画像にだけ出る。
     public static let copyText = Destination(id: "copyText", name: "文字をコピー", accepts: [.file, .image])
+    /// 返事の下書きをコピーする（依頼の「やること」の主ボタン）。
+    public static let copyReply = Destination(id: "copyReply", name: "返事をコピー", accepts: [.text, .url, .file, .image])
+    /// 何もせず片付ける（「やること」から外す）。
+    public static let markDone = Destination(id: "markDone", name: "済み", accepts: [.text, .url, .file, .image])
     /// 期限が読めたときだけ出る。
     public static let reminder = Destination(id: "reminder", name: "リマインダー", accepts: [.text, .url, .file, .image])
     public static let calendar = Destination(id: "calendar", name: "予定に入れる", accepts: [.text, .url, .file, .image])
 
-    public static let all: [Destination] = [copy, airdrop, imageToJPEG, imageResize, zip, translate, reveal, open, pin, remove, copyText, reminder, calendar]
+    public static let all: [Destination] = [copy, airdrop, imageToJPEG, imageResize, zip, translate, reveal, open, pin, remove, copyText, reminder, calendar, copyReply, markDone]
 
     /// 見えるのは 3 つまで。残りは「その他」。
     public static let visibleLimit = 3

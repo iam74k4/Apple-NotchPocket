@@ -32,3 +32,13 @@ struct ItemBookmarkTests {
         #expect(decoded.bookmark == Data([1, 2, 3]))
     }
 }
+
+struct ItemDoneTests {
+    @Test func oldSavesWithoutDoneAtStillDecode() throws {
+        let item = Item.text("やること")!
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(item)) as! [String: Any]
+        json.removeValue(forKey: "doneAt")
+        let decoded = try JSONDecoder().decode(Item.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.doneAt == nil)
+    }
+}

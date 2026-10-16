@@ -24,6 +24,8 @@ public struct Item: Identifiable, Codable, Sendable, Equatable {
     public var extractedText: String?
     /// ファイルのブックマーク。動かしても名前を変えても追える。サンドボックスでは許可も封じる。古い保存にはない。
     public var bookmark: Data?
+    /// 「やること」を片付けた日時。片付けた物は「やること」に出ない（「すべて」には残る）。
+    public var doneAt: Date?
 
     public init(id: UUID = UUID(), kind: ItemKind, title: String, text: String? = nil, path: String? = nil,
                 byteCount: Int64? = nil, createdAt: Date = Date(), pinned: Bool = false, understanding: Understanding? = nil) {
