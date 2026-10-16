@@ -139,7 +139,7 @@ public actor PocketStore {
         var restored = 0
         var merged: [URL] = []
         if canSave {
-            for backup in Self.backups(near: url) where backup != setAside {
+            for backup in Self.backups(near: url) where backup != setAside && !FileManager.default.fileExists(atPath: backup.path + ".merged") {
                 guard let data = try? Data(contentsOf: backup), let old = Self.open(data, cipher: cipher) else { continue }
                 let known = Set(pocket.items.map(\.id))
                 for item in old.items where !known.contains(item.id) {
@@ -157,7 +157,10 @@ public actor PocketStore {
             if Self.write(pocket, to: url, cipher: cipher) {
                 for backup in merged {
                     let done = backup.deletingLastPathComponent().appendingPathComponent(backup.lastPathComponent.replacingOccurrences(of: "unreadable", with: "restored"))
-                    try? FileManager.default.moveItem(at: backup, to: done)
+                    if (try? FileManager.default.moveItem(at: backup, to: done)) == nil {
+                        // 名前を変えられなければ、取り込み済みの印を横に置く（消さない。次の起動で二度取り込まない）
+                        FileManager.default.createFile(atPath: backup.path + ".merged", contents: Data())
+                    }
                 }
             } else {
                 self.restoredCount = 0   // 保存できなかったので、次の起動でもう一度取り込む
@@ -190,7 +193,7 @@ public actor PocketStore {
     private static func backups(near url: URL) -> [URL] {
         let dir = url.deletingLastPathComponent()
         let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
-        return names.filter { $0.hasPrefix("pocket.unreadable-") }.sorted().map { dir.appendingPathComponent($0) }
+        return names.filter { $0.hasPrefix("pocket.unreadable-") && $0.hasSuffix(".bin") }.sorted().map { dir.appendingPathComponent($0) }
     }
 
     public func add(_ item: Item) -> Pocket {
