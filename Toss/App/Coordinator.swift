@@ -84,9 +84,8 @@ final class Coordinator {
             guard let self else { return }
             Task {
                 let pocket = await store.bringBack(id: id)
-                withAnimationIfVisible { self.show(pocket); self.select(id) }
+                withAnimationIfVisible { self.show(pocket); self.select(id); self.pocketModel.toast = String(localized: "戻しました") }
                 fitPocket(animated: true)
-                pocketModel.toast = String(localized: "戻しました")
             }
         }
         pocketModel.onTranslated = { [weak self] id, text in
@@ -857,9 +856,8 @@ final class Coordinator {
         if case .done(let id) = undoable {
             Task {
                 let pocket = await store.modify(id: id) { $0.doneAt = nil }
-                // 選択は並びの更新と同じ回で入れる（後から入れると、移った行が選んだ見た目にならない）
-                withAnimationIfVisible { self.show(pocket); self.select(id) }
-                pocketModel.toast = String(localized: "戻しました")
+                // 選択と知らせは並びの更新と同じ回で入れる（後から入れると、移った行が選んだ見た目にならず、知らせが描かれないことがある）
+                withAnimationIfVisible { self.show(pocket); self.select(id); self.pocketModel.toast = String(localized: "戻しました") }
             }
             return
         }
@@ -871,9 +869,8 @@ final class Coordinator {
                 return
             }
             let pocket = await store.restore(item)
-            withAnimationIfVisible { self.show(pocket); self.select(item.id) }
+            withAnimationIfVisible { self.show(pocket); self.select(item.id); self.pocketModel.toast = String(localized: "戻しました") }
             fitPocket(animated: true)
-            pocketModel.toast = String(localized: "戻しました")
             Self.log.notice("undo restored items=\(pocket.count, privacy: .public)")
             // 読んでいる途中で消した物は、読みが無いまま戻るので読み直す
             if item.understanding == nil { await understand(item) }
@@ -947,14 +944,15 @@ final class Coordinator {
             }
             let wasAction = pocketModel.actions.contains { $0.id == item.id }
             let nowDone = pocket.recent.first(where: { $0.id == item.id })?.doneAt != nil
+            // 行の動きと知らせは同じ回で画面に出す（別の回にすると、キーで押したときに知らせが描かれないことがあった）
             withAnimationIfVisible {
                 self.show(pocket)
                 // 片付けたら、残ったやることの先頭を選ぶ。やることが無くなったら片付けた行のまま
                 if wasAction, nowDone, let next = self.pocketModel.actions.first { self.select(next.id) }
+                self.pocketModel.toast = message
+                if undoable { self.pocketModel.offerUndo() }
             }
             fitPocket(animated: true)
-            pocketModel.toast = message
-            if undoable { pocketModel.offerUndo() }
             Self.device.notice("check action \(destination.id, privacy: .public) \(String(describing: outcome).prefix(9), privacy: .public)")
             // 送る系（コピー、AirDrop、Finder、リマインダー、予定、文字をコピー）は、やることが済んだので少し見せて閉じる
             let closing: Set<String> = ["copy", "airdrop", "reveal", "open", "reminder", "calendar", "copyText"]
