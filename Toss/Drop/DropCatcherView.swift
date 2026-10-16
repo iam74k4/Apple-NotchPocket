@@ -89,6 +89,12 @@ final class DropCatcherView: NSView {
     }
 
     /// ペーストボードから、受け取る物を読む。ファイル、URL、文字の順。
+    /// 文だけの受け取り（ショートカット）。URL だけならリンク。
+    static func parse(text: String) -> [Dropped] {
+        if let url = Item.urlInText(text) { return [.url(url)] }
+        return [.text(text)]
+    }
+
     static func parse(_ pb: NSPasteboard) -> [Dropped] {
         if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
             return urls.map { .fileURL($0) }

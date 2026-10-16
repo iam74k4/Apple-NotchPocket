@@ -6,6 +6,8 @@ import TossCore
 @MainActor
 final class Coordinator {
     static let log = Logger(subsystem: "com.iam74k4.Toss", category: "read")
+    /// ショートカット（App Intents）から届くための入口。起動中の 1 つだけ
+    static weak var current: Coordinator?
     let notchModel = NotchModel()
     let pocketModel: PocketModel
     private let store: PocketStore
@@ -39,6 +41,7 @@ final class Coordinator {
     }
 
     func start() {
+        Coordinator.current = self
         understander = FoundationModelsUnderstander.makeIfAvailable() ?? NoUnderstander()
         layout()
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -418,6 +421,27 @@ final class Coordinator {
     }
 
     // MARK: 聞く
+
+    /// ショートカットから聞かれたとき。答えの文を返し、ポケットにも残す。
+    func answer(_ question: String) async -> String {
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return "質問が空です" }
+        guard Asker.isAvailable else { return "この Mac では考えません。でも投げることはできます" }
+        guard license.canRead else { return "試用が終わりました。鍵を入れると聞けます" }
+        Metrics.bump(.asks)
+        notchModel.thinking += 1
+        defer { notchModel.thinking -= 1 }
+        let text = (try? await Asker.ask(q, items: pocketModel.items) { _ in }) ?? "読もうとしましたが、むずかしい。人間に任せます。"
+        pocketModel.answer = .init(question: q, text: text, done: true)
+        return text
+    }
+
+    /// ショートカットから開くとき。開いていれば何もしない。
+    func showPocket() {
+        guard let pocketPanel, !pocketPanel.isShown else { return }
+        Feedback.open()
+        openPocket()
+    }
 
     private func ask(_ question: String) {
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
