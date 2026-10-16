@@ -74,6 +74,23 @@ public struct Item: Identifiable, Codable, Sendable, Equatable {
         return url
     }
 
+    /// メール（.eml）を投げたとき。文の物にする（依頼なら返事の下書きが付く）。読む文の頭に差出人と件名を置く
+    /// （下書きを相手の名前で始めるため）。見出しは件名。返事の宛先と件名を覚えて、メールで返信できるようにする
+    public static func mail(_ message: EmailMessage, now: Date = Date()) -> Item? {
+        let sender = message.fromName ?? message.fromAddress
+        let header = [sender.map { "From: \($0)" }, message.subject.map { "Subject: \($0)" }].compactMap { $0 }
+        let body = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty || message.subject != nil else { return nil }
+        guard var item = Item.text((header + ["", body]).joined(separator: "\n"), now: now) else { return nil }
+        if let subject = message.subject, !subject.isEmpty {
+            item.title = subject.count > 40 ? String(subject.prefix(40)) + "…" : subject
+        }
+        if let address = message.replyAddress {
+            item.mail = MailInfo(name: message.fromName, address: address, subject: message.subject)
+        }
+        return item
+    }
+
     /// URL を投げたとき（ブラウザのアドレスなど）。
     public static func url(_ url: URL, now: Date = Date()) -> Item {
         Item(kind: .url, title: url.host ?? url.absoluteString, text: url.absoluteString, createdAt: now)

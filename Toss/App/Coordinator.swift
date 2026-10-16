@@ -456,6 +456,13 @@ final class Coordinator {
                 items.append(Item.url(u))
             case .fileURL(let u):
                 let size = (try? FileManager.default.attributesOfItem(atPath: u.path)[.size] as? Int64) ?? nil
+                // Mail の一覧から引いたメール（.eml）は、文の物にする（依頼なら返事の下書きと「メールで返信」）
+                if u.pathExtension.lowercased() == "eml", (size ?? 0) < 20_000_000,
+                   let data = try? Data(contentsOf: u, options: .mappedIfSafe),
+                   let message = EmailMessage.parse(data), let item = Item.mail(message) {
+                    items.append(item)
+                    continue
+                }
                 var item = Item.file(path: u.path, byteCount: size)
                 // 受け取った瞬間に覚える。サンドボックスでは、ここでしか許可を封じられない
                 item.bookmark = FileAccess.bookmark(for: u)
