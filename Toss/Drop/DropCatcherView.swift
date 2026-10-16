@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import TossCore
 
-/// 受け取り口。ファイル、テキスト、URL のドロップを受け、クリックを伝える。ホバーでは何も起きない。
+/// 受け取り口。ファイル、テキスト、URL、ファイルプロミス（写真 App、Safari の画像、Mail）のドロップを受け、クリックを伝える。ホバーでは何も起きない。
 final class DropCatcherView: NSView {
     enum Dropped {
         case text(String)
@@ -23,7 +23,7 @@ final class DropCatcherView: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        registerForDraggedTypes([.fileURL, .URL, .string])
+        registerForDraggedTypes([.fileURL, .URL, .string] + PromisedFiles.draggedTypes)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -92,6 +92,15 @@ final class DropCatcherView: NSView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         inMouth = false
+        // 写真 App や Safari の画像は、ドロップのあとでファイルが書き出される。届いたら投げる
+        let receivers = PromisedFiles.receivers(in: sender.draggingPasteboard)
+        if !receivers.isEmpty {
+            PromisedFiles.receive(receivers) { [weak self] urls in
+                guard !urls.isEmpty else { return }
+                self?.onDrop?(urls.map { .fileURL($0) })
+            }
+            return true
+        }
         let dropped = Self.parse(sender.draggingPasteboard)
         guard !dropped.isEmpty else { return false }
         onDrop?(dropped)
@@ -124,6 +133,11 @@ final class DropCatcherView: NSView {
         let pb = NSPasteboard(name: .drag)
         if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], let first = urls.first {
             return Item.imageExtensions.contains(first.pathExtension.lowercased()) ? .image : .file
+        }
+        // ファイルプロミス（写真、Safari の画像、メール）は、受け取る物の型で決める
+        let receivers = PromisedFiles.receivers(in: pb)
+        if !receivers.isEmpty {
+            return receivers.contains { PromisedFiles.isImage($0.fileTypes) } ? .image : .file
         }
         if (pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL])?.first != nil { return .url }
         if pb.string(forType: .string) != nil { return .text }

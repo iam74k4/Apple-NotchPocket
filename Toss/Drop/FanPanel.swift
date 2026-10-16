@@ -78,7 +78,7 @@ final class FanTileView: NSView {
     init(frame: NSRect, destination: Destination) {
         self.destination = destination
         super.init(frame: frame)
-        registerForDraggedTypes([.fileURL, .URL, .string])
+        registerForDraggedTypes([.fileURL, .URL, .string] + PromisedFiles.draggedTypes)
         wantsLayer = true
         icon.image = NSImage(systemSymbolName: Self.symbols[destination.id] ?? "tray", accessibilityDescription: Wording.local(destination.name))
         icon.symbolConfiguration = .init(pointSize: 20, weight: .medium)
@@ -119,6 +119,14 @@ final class FanTileView: NSView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         highlighted = false
+        let receivers = PromisedFiles.receivers(in: sender.draggingPasteboard)
+        if !receivers.isEmpty {
+            PromisedFiles.receive(receivers) { [weak self] urls in
+                guard !urls.isEmpty else { return }
+                self?.onDrop?(urls.map { .fileURL($0) })
+            }
+            return true
+        }
         let dropped = DropCatcherView.parse(sender.draggingPasteboard)
         guard !dropped.isEmpty else { return false }
         onDrop?(dropped)
