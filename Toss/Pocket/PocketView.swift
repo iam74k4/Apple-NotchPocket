@@ -15,7 +15,7 @@ struct PocketView: View {
     /// 並びの高さの上限。ポケット全体が上限を超えて、聞く欄が切れないように、ほかの段の分を引く
     private var listMaxHeight: CGFloat {
         var h = PocketModel.maxHeight - 24 - 40   // 内側の余白、聞く欄と間隔
-        if model.licenseNotice != nil || model.intelligence.notice != nil { h -= 52 }
+        if model.storeNotice != nil || model.licenseNotice != nil || model.intelligence.notice != nil { h -= 52 }
         if model.answer != nil { h -= 180 }
         if model.toast != nil { h -= 40 }
         return max(120, h)
@@ -69,7 +69,9 @@ struct PocketView: View {
     // MARK: 知らせ（鍵か Apple Intelligence。1 本だけ）
 
     @ViewBuilder private var notice: some View {
-        if let text = model.licenseNotice {
+        if let text = model.storeNotice {
+            NoticeRow(symbol: "exclamationmark.triangle.fill", text: text) { EmptyView() }
+        } else if let text = model.licenseNotice {
             NoticeRow(symbol: "key.fill", text: text) {
                 SettingsLink { Text(LicenseManager.shared.actionTitle) }.buttonStyle(PillButtonStyle(plain: false))
             }
@@ -296,7 +298,7 @@ struct PocketRow: View {
         .padding(.vertical, 8).padding(.horizontal, 10)
         .background(selected ? .white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 10))
         .contentShape(RoundedRectangle(cornerRadius: 10))
-        .onTapGesture { if !isPast { model.selectedID = item.id } }
+        .onTapGesture { if !isPast { model.select(item.id) } }
         .onDrag { dragProvider() }
         .contextMenu { menuContent }
         .animation(.easeOut(duration: 0.2), value: item.understanding?.title)

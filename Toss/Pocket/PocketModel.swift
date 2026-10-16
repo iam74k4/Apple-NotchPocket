@@ -7,7 +7,10 @@ import TossCore
 final class PocketModel {
     var items: [Item] = []
     /// 落ちてくる途中か、見えているか（登場の弾みに使う）
-    var visible = false
+    /// 閉じている間に出た知らせは、開いたときから数えて消す（見ないまま消えないように）
+    var visible = false {
+        didSet { if visible, !oldValue { expireToast(after: toastUndoable ? .seconds(10) : toastLifetime) } }
+    }
     /// 描画した中身の高さ。SwiftUI が測って入れる。パネルはこれに合わせる。
     var contentHeight: CGFloat = 160 {
         didSet { if contentHeight != oldValue { onHeightChange?(contentHeight) } }
@@ -26,13 +29,14 @@ final class PocketModel {
     var showPast = false
     var onBringBack: ((UUID) -> Void)?
 
-    /// 下の知らせの行。取り消しが無ければ 4 秒、あれば 10 秒で消える。
+    /// 下の知らせの行。取り消しが無ければ 4 秒（長い文は 8 秒）、あれば 10 秒で消える。数えるのはポケットが見えている間だけ。
     var toast: String? {
         didSet {
             toastUndoable = false
-            expireToast(after: .seconds(4))
+            expireToast(after: toastLifetime)
         }
     }
+    private var toastLifetime: Duration { (toast?.count ?? 0) > 30 ? .seconds(8) : .seconds(4) }
     /// 知らせの行に「取り消す」を出しているか（直前の「消す」か「済み」）
     private(set) var toastUndoable = false
     var onUndo: (() -> Void)?
@@ -46,7 +50,7 @@ final class PocketModel {
 
     private func expireToast(after delay: Duration) {
         toastExpiry?.cancel()
-        guard toast != nil else { return }
+        guard toast != nil, visible else { return }
         toastExpiry = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
@@ -54,6 +58,8 @@ final class PocketModel {
         }
     }
 
+    /// 保存の知らせ（ポケットを保存できない起動など）。消えない。鍵や Intelligence の知らせより先に出す
+    var storeNotice: String?
     /// 試用の知らせ（残り 3 日以下、または終わった）。nil なら出さない
     var licenseNotice: String?
     /// 読めないときの知らせ（Apple Intelligence がオフ、準備中、非対応）。読めるなら nil
@@ -64,6 +70,10 @@ final class PocketModel {
     struct Answer: Equatable { var question: String; var text: String; var done: Bool }
     var answer: Answer?
     var onAsk: ((String) -> Void)?
+    /// 書いている途中の答えを止める（Esc で答えを消したとき、続きが戻ってこないように）
+    var onCancelAsk: (() -> Void)?
+    /// 聞く欄からフォーカスを外す（パネルの最初の応答者を外す）
+    var onBlurField: (() -> Void)?
     /// 聞く欄の文。聞いたあとも残す
     var question = ""
     /// 聞く欄にフォーカスがあるか（ビューの FocusState と同期する）
@@ -125,17 +135,30 @@ final class PocketModel {
     /// Esc。答えがあれば消して true（閉じない）。無ければ false（閉じる）。
     func escape() -> Bool {
         guard answer != nil else { return false }
+        onCancelAsk?()
         answer = nil
         return true
+    }
+
+    /// 行を押したとき。選んで、聞く欄から出る（Enter と ⌫ が行に効くように）
+    func select(_ id: UUID) {
+        selectedID = id
+        if askFocused { blurField() }
+    }
+
+    func blurField() {
+        askFocused = false
+        onBlurField?()
     }
 
     /// 聞く欄での Esc。文か答えがあれば両方消す。どちらも無ければフォーカスを外す。
     func escapeField() {
         if !question.isEmpty || answer != nil {
+            onCancelAsk?()
             question = ""
             answer = nil
         } else {
-            askFocused = false
+            blurField()
         }
     }
 

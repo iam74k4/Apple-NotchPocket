@@ -112,22 +112,27 @@ struct NotchView: View {
     }
 
     /// 左はウインドウのタブ（無ければ「中に何かある」の tray）、右は「やること」の数だけ。
+    /// 設定で翼のグリフを切っても、仕舞ったウインドウのタブは出す（ほかに戻す場所が無い）
     private var wings: some View {
-        HStack(spacing: 0) {
+        let dim = model.menuBarHidden ? 0.4 : 1.0
+        return HStack(spacing: 0) {
             Group {
                 if !model.tabs.isEmpty {
                     WingTabs(tabs: model.tabs, onRestore: model.onRestoreTab, onClose: model.onCloseTab, onRestoreAll: model.onRestoreAllTabs)
+                        .opacity(dim)
                 } else if model.itemCount > 0 {
                     Image(systemName: "tray.full").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.62))
                         .accessibilityHidden(true)
+                        .opacity(model.showGlyphs ? dim : 0)
                 }
             }
             .frame(width: model.wingWidth, height: model.hardwareHeight)
             Spacer().frame(width: model.hardwareWidth)
             WingCount(count: model.todoCount, bump: model.countBump)
                 .frame(width: model.wingWidth, height: model.hardwareHeight)
+                .opacity(model.showGlyphs ? dim : 0)
         }
-        .opacity(model.hasItems && model.showGlyphs ? (model.menuBarHidden ? 0.4 : 1) : 0)
+        .opacity(model.hasItems ? 1 : 0)
     }
 }
 
@@ -160,11 +165,22 @@ struct WingTabs: View {
                 .accessibilityLabel(String(localized: "\(tab.name) を戻す"))
             }
             if tabs.count > 3 {
+                // 押すと全部戻す。右クリックで、隠れている 4 つ目からを 1 つずつ戻す・閉じる
                 Button { onRestoreAll?() } label: {
                     Text("+\(tabs.count - 3)").font(.system(size: 10, weight: .medium)).monospacedDigit().foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
                 .help("全部戻す")
+                .contextMenu {
+                    ForEach(tabs.dropFirst(3)) { tab in
+                        Menu(tab.name) {
+                            Button("戻す") { onRestore?(tab.id) }
+                            Button("閉じる") { onClose?(tab.id) }
+                        }
+                    }
+                    Divider()
+                    Button("全部戻す") { onRestoreAll?() }
+                }
             }
         }
     }

@@ -13,6 +13,8 @@ final class CardPanel: NSPanel {
     var onEscape: (() -> Bool)?
     /// メニュー（… や右クリック）を開いている間は、外のクリックで閉じない
     private var menuTracking = false
+    /// メニューを開いたときにキーだったか。閉じたら、そのときだけキーを取り戻す（ほかのメニューで初回の案内がキーを奪わない）
+    private var wasKeyAtMenuBegin = false
     /// 中身が自分で登場の動きをするなら true（パネルはすぐ出し、alpha は動かさない）
     var contentAnimates = false
     var onVisibilityChange: ((Bool) -> Void)?
@@ -32,13 +34,19 @@ final class CardPanel: NSPanel {
         isReleasedWhenClosed = false
         alphaValue = 0
         NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.menuTracking = true }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.menuTracking = true
+                self.wasKeyAtMenuBegin = self.isKeyWindow
+            }
         }
         NotificationCenter.default.addObserver(forName: NSMenu.didEndTrackingNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.menuTracking = false
-                // メニューを閉じたらキーを取り戻す（外をクリックしたら閉じる、を保つ）
+                // 自分から開いたメニューを閉じたら、キーを取り戻す（外をクリックしたら閉じる、を保つ）
+                guard self.wasKeyAtMenuBegin else { return }
+                self.wasKeyAtMenuBegin = false
                 DispatchQueue.main.async { if self.isShown, !self.isKeyWindow { self.makeKey() } }
             }
         }
@@ -100,6 +108,19 @@ final class CardPanel: NSPanel {
 
     /// 文字の欄（フィールドエディタ）を打っている最中か
     var isEditingText: Bool { firstResponder is NSText }
+
+    /// ⌘ の付いたキー（⌘Z、⌘,、⌘⌫）は、メインメニューより先にここへ来る。
+    /// 欄で文字を打ったあとはメニューの「取り消す」が文字の取り消しを取ってしまうので、先に行の操作に回す
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if isShown, !isEditingText, event.type == .keyDown, onKey?(event) == true { return true }
+        return super.performKeyEquivalent(with: event)
+    }
+
+    /// 全キーボード操作で、ボタンなどにフォーカスがあるか（パネルや中身の土台ではない物が最初の応答者）
+    var controlHasFocus: Bool {
+        guard NSApp.isFullKeyboardAccessEnabled, let responder = firstResponder else { return false }
+        return responder !== self && responder !== contentView
+    }
 
     override func sendEvent(_ event: NSEvent) {
         if event.type == .keyDown, isShown {

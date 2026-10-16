@@ -77,6 +77,8 @@ final class Coordinator {
         pocketModel.onAction = { [weak self] item, destination in self?.run(destination, on: item) }
         pocketModel.onClose = { [weak self] in self?.closePocket() }
         pocketModel.onAsk = { [weak self] question in self?.ask(question) }
+        pocketModel.onCancelAsk = { [weak self] in self?.cancelAsk() }
+        pocketModel.onBlurField = { [weak self] in self?.pocketPanel?.makeFirstResponder(nil) }
         pocketModel.onUndo = { [weak self] in self?.undoRemove() }
         pocketModel.onBringBack = { [weak self] id in
             guard let self else { return }
@@ -124,6 +126,13 @@ final class Coordinator {
         // 日付が変わると残り日数も変わる。1 時間ごとに見直す
         Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.license.refresh() }
+        }
+        // 翼の「やること」の数は時刻で変わる（期限を過ぎた支払い、古い物）。日付が変わったときと、1 分ごとに数え直す
+        NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.recountWings() }
+        }
+        Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.recountWings() }
         }
     }
 
@@ -268,10 +277,11 @@ final class Coordinator {
             pocket.onClose = { [weak self] in self?.closePocket() }
             pocket.onKey = { [weak self] event in self?.pocketKey(event) ?? false }
             pocket.onFieldKey = { [weak self] event in
-                // 欄の中では Esc だけ受ける。文か答えがあれば消し、無ければ欄から出る
+                // 欄の中では Esc だけ受ける。文か答えがあれば消し、無ければ欄から出る。
+                // 日本語の変換中（下線の付いた文がある）は入力メソッドに渡す。変換の取り消しで質問ごと消さない
                 guard let self, event.keyCode == 53 else { return false }
+                if let editor = pocketPanel?.firstResponder as? NSTextView, editor.hasMarkedText() { return false }
                 pocketModel.escapeField()
-                if !pocketModel.askFocused { pocketPanel?.makeFirstResponder(nil) }
                 return true
             }
             pocket.onEscape = { [weak self] in self?.pocketModel.escape() ?? false }
@@ -514,7 +524,7 @@ final class Coordinator {
             if current.extractedText == nil { current.extractedText = found.extractedText }
             current.understanding = reading
         }
-        show(pocket)
+        show(pocket, bump: true)
     }
 
     // MARK: 聞く
@@ -529,6 +539,9 @@ final class Coordinator {
         notchModel.thinking += 1
         defer { notchModel.thinking -= 1 }
         let text = (try? await Asker.ask(q, items: pocketModel.items) { _ in }) ?? String(localized: "読もうとしましたが、むずかしい。人間に任せます。")
+        // ポケットを開いたとき、何を聞いた答えか分かるように欄にも残す
+        cancelAsk()
+        pocketModel.question = q
         pocketModel.answer = .init(question: q, text: text, done: true)
         return text
     }
@@ -555,20 +568,37 @@ final class Coordinator {
         // 質問は欄に残す（ショートカットや開発用の口から聞いたときも、何を聞いたか見える）
         pocketModel.question = q
         pocketModel.answer = .init(question: q, text: "", done: false)
+        // 前の問いがまだ書いていれば止める。古い答えが新しい問いの下に出ないように、回ごとに番号を振る
+        cancelAsk()
+        askGeneration += 1
+        let generation = askGeneration
         notchModel.thinking += 1
         let items = pocketModel.items
-        Task {
+        askTask = Task {
             defer { notchModel.thinking -= 1 }
+            let text: String
             do {
-                let text = try await Asker.ask(q, items: items) { [weak self] partial in
-                    self?.pocketModel.answer = .init(question: q, text: partial, done: false)
+                text = try await Asker.ask(q, items: items) { [weak self] partial in
+                    guard let self, askGeneration == generation else { return }
+                    pocketModel.answer = .init(question: q, text: partial, done: false)
                 }
-                pocketModel.answer = .init(question: q, text: text, done: true)
             } catch {
-                pocketModel.answer = .init(question: q, text: String(localized: "読もうとしましたが、むずかしい。人間に任せます。"), done: true)
+                text = String(localized: "読もうとしましたが、むずかしい。人間に任せます。")
             }
+            guard askGeneration == generation, !Task.isCancelled else { return }
+            pocketModel.answer = .init(question: q, text: text, done: true)
             fitPocket(animated: true)
         }
+    }
+
+    private var askTask: Task<Void, Never>?
+    private var askGeneration = 0
+
+    /// 書いている途中の答えを止める。続きの文字も、終わりの答えも、もう画面に書かない
+    private func cancelAsk() {
+        askGeneration += 1
+        askTask?.cancel()
+        askTask = nil
     }
 
     // MARK: ウインドウを仕舞う
@@ -605,6 +635,10 @@ final class Coordinator {
     /// 文字のキーは欄に回さない（日本語入力の取りこぼしを避ける）。⌘ の付いたほかのキーはそのまま通す。
     private func pocketKey(_ event: NSEvent) -> Bool {
         let command = event.modifierFlags.contains(.command)
+        // 押しっぱなしの繰り返しは ↑↓ だけ。⌫ や Enter を押し続けて、何件も消したり実行したりしない
+        if event.isARepeat, event.keyCode != 125, event.keyCode != 126 { return event.type == .keyDown && !command }
+        // 全キーボード操作でボタンにフォーカスがあるときは、Tab と Space をそのボタンに渡す
+        if pocketPanel?.controlHasFocus == true, event.keyCode == 48 || event.keyCode == 49 { return false }
         switch event.keyCode {
         case 126: pocketModel.moveSelection(-1)                    // ↑
         case 125: pocketModel.moveSelection(1)                     // ↓
@@ -615,7 +649,8 @@ final class Coordinator {
         case 48: pocketModel.askFocused = true                     // Tab
         case 53: if !pocketModel.escape() { closePocket() }        // Esc
         default:
-            return !command && !event.modifierFlags.contains(.control)
+            // ⌘ のほかのキーはそのまま通す。文字のキーは欄に回さず飲む（全キーボード操作でボタンにフォーカスがあれば通す）
+            return !command && !event.modifierFlags.contains(.control) && pocketPanel?.controlHasFocus != true
         }
         return true
     }
@@ -672,7 +707,7 @@ final class Coordinator {
         guard let result else { return }
         // 読んでいる間にピン留めや翻訳が入っていても消さないよう、読みだけを今の物に当てる
         let pocket = await store.modify(id: item.id) { $0.understanding = result }
-        show(pocket)
+        show(pocket, bump: true)
         fitPocket(animated: true)
         if notchModel.residentVisible { notchModel.express(.happy, for: .milliseconds(1100)) }
     }
@@ -683,7 +718,8 @@ final class Coordinator {
             for item in DemoPocket.items(english: english).reversed() { _ = await store.add(item) }
         }
         if await store.isReadOnly {
-            pocketModel.toast = String(localized: "ポケットの保存を読めませんでした。上書きしないよう、この起動では保存しません")
+            // 消える知らせにしない。保存されないまま投げ続けて、終了で失うことになる
+            pocketModel.storeNotice = String(localized: "ポケットの保存を読めませんでした。上書きしないよう、この起動では保存しません")
         } else if await store.setAside != nil {
             pocketModel.toast = String(localized: "前のポケットを開けませんでした。消さずに残してあり、次に開けたら戻します")
         } else if case let n = await store.restoredCount, n > 0 {
@@ -705,8 +741,8 @@ final class Coordinator {
         if pocketPanel?.isShown == true { withAnimation(.easeOut(duration: 0.25), body) } else { body() }
     }
 
-    /// ポケットの中身を画面に。翼の数も合わせる
-    private func show(_ pocket: Pocket, bump: Bool = true) {
+    /// ポケットの中身を画面に。翼の数も合わせる。数字を弾ませるのは、読み終えたとき（bump: true）だけ
+    private func show(_ pocket: Pocket, bump: Bool = false) {
         pocketModel.apply(pocket)
         updateWings(pocket, bump: bump)
     }
@@ -714,17 +750,25 @@ final class Coordinator {
     /// 前に数えた「やること」の数。増えたら数字を弾ませ、0 になったら白く一閃
     private var lastTodoCount: Int?
 
-    /// 翼に出すのは「やること」の数 1 つだけ。読み終えて増えたときだけ弾む（起動時の読み込みでは弾まない）。
-    private func updateWings(_ pocket: Pocket, bump: Bool = true) {
+    /// 翼に出すのは「やること」の数 1 つだけ。読み終えて増えたときだけ弾む（起動時の読み込みや取り消しでは弾まない）。
+    /// 片付けや消すで 0 になったら白く一閃。
+    private func updateWings(_ pocket: Pocket, bump: Bool) {
         let recent = pocket.recent
         let todo = NextActions.list(recent).count
         notchModel.itemCount = recent.count
         notchModel.todoCount = todo
         notchModel.showGlyphs = AppSettings.glyphs
-        if let last = lastTodoCount, bump {
-            if todo > last { notchModel.bumpCount() }
+        if let last = lastTodoCount {
+            if bump, todo > last { notchModel.bumpCount() }
             if last > 0, todo == 0 { notchModel.flashHalo() }
         }
+        lastTodoCount = todo
+    }
+
+    /// 日付が進むと「やること」から外れる物がある（払い終えた日、14 日より前）。数え直すだけで、弾みも一閃もしない
+    private func recountWings() {
+        let todo = NextActions.list(pocketModel.items).count
+        notchModel.todoCount = todo
         lastTodoCount = todo
     }
 
@@ -739,6 +783,7 @@ final class Coordinator {
         guard let pocketPanel, let geometry else { return }
         firstRunPanel?.hide()
         notchModel.residentVisible = false
+        recountWings()
         pocketModel.prepareForOpen()
         pocketModel.askFocused = false
         fitPocket(animated: false)
