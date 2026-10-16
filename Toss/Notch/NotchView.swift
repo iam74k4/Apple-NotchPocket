@@ -20,7 +20,14 @@ struct NotchView: View {
                 .fill(model.hasNotch ? Color.black : Color.black.opacity(0.45))
                 .overlay(alignment: .top) { wings.padding(.horizontal, model.hasNotch ? Self.fillet : 0) }
                 .overlay(alignment: .bottom) { if model.residentVisible { ResidentView(model: model) } }
-                .overlay { NotchShape(radius: 14, fillet: model.hasNotch ? Self.fillet : 0).stroke(haloColor, lineWidth: 2).shadow(color: haloColor, radius: 5) }
+                .overlay {
+                    // 読んでいる間だけ、呼吸する部品を重ねる。終われば部品ごと消えるので、繰り返しのアニメーションも止まる
+                    if model.halo == .thinking {
+                        ThinkingHalo(shape: NotchShape(radius: 14, fillet: model.hasNotch ? Self.fillet : 0), color: haloColor)
+                    } else {
+                        NotchShape(radius: 14, fillet: model.hasNotch ? Self.fillet : 0).stroke(haloColor, lineWidth: 2).shadow(color: haloColor, radius: 5)
+                    }
+                }
                 .frame(width: bodyWidth + (model.hasNotch ? Self.fillet * 2 : 0), height: bodyHeight)
                 .scaleEffect(model.gulpScale, anchor: .top)
                 .scaleEffect(pressScale, anchor: .top)
@@ -30,7 +37,20 @@ struct NotchView: View {
                 .animation(.easeOut(duration: 0.45), value: haloKey)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true), value: model.thinking > 0)
+    }
+
+    /// 読んでいる間の青緑の呼吸。この部品がある間だけ動く。
+    struct ThinkingHalo: View {
+        let shape: NotchShape
+        let color: Color
+        @State private var dim = false
+
+        var body: some View {
+            shape.stroke(color, lineWidth: 2).shadow(color: color, radius: 5)
+                .opacity(dim ? 0.35 : 1)
+                .animation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true), value: dim)
+                .onAppear { dim = true }
+        }
     }
 
     /// 光の切り替えをなめらかにするための鍵
@@ -184,7 +204,8 @@ struct ResidentView: View {
         }
         .frame(height: NotchGeometry.residentHeight)
         .offset(y: mood == .happy ? -5 : (bob ? -1.5 : 0))
-        .animation(mood == .happy ? .spring(duration: 0.32, bounce: 0.6).repeatCount(3, autoreverses: true) : .easeInOut(duration: mood == .sleep ? 2.2 : 1.3).repeatForever(autoreverses: true), value: bob)
+        // 揺れは出てきたときの数回だけ。ずっと揺らすと、誰も見ていなくても描き続けて電池を使う。そのあとはまばたきだけ
+        .animation(mood == .happy ? .spring(duration: 0.32, bounce: 0.6).repeatCount(3, autoreverses: true) : .easeInOut(duration: mood == .sleep ? 2.2 : 1.3).repeatCount(5, autoreverses: true), value: bob)
         .animation(.spring(duration: 0.25, bounce: 0.3), value: mood)
         .onAppear { bob = true }
         .transition(.opacity)

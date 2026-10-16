@@ -39,6 +39,7 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
   下書きは揺れる（同じ版で 44〜47）。英語の入力は英語で返す。下書きの最後の手は holdingReply（何も約束しない返事）。
 - 聞く: AskContext（TossCore）が質問に関係する順に最大 5 件を約 2,200 字で渡す。Asker は greedy。計測は TossTests/AskEvalTests（13 問、13/13）。
 - PocketStore は開けない保存を pocket.unreadable-*.bin に残し、開ける鍵で起動したら取り込む。KeychainCipher は読めないときに新しい鍵を作らない。
+- 電池: repeatForever は、その間だけ存在する部品の中に閉じ込める（値が戻っても止まらないため）。待機中の CPU は ps で 0% を確かめる。
 - 期限の帯: Upcoming（TossCore）と UpcomingStrip。見た目の確認は `make snapshot`（ImageRenderer はスクロールの中身と入力欄を描けないので、行だけの絵も出す）。
 - 開発用: toss://act?dest=…&title=見出し で項目を名指しできる。ログは `/usr/bin/log show --predicate 'subsystem == "com.iam74k4.Toss"'`（zsh の log は別物）。
 - 未着手: Dock の最小化を奪う、Sparkle、実機での署名と公証（Developer ID の証明書がこの Mac にない。release.mk は用意済み）、

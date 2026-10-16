@@ -694,6 +694,13 @@ final class Coordinator {
             notchModel.residentVisible = false
             return
         }
+        // 画面がロックされている間は出さない（誰も見ていないのに描き続けない）
+        if Self.screenLocked() {
+            notchModel.residentVisible = false
+            blinkTimer?.invalidate()
+            blinkTimer = nil
+            return
+        }
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved)
         let hour = Calendar.current.component(.hour, from: Date())
         notchModel.night = hour >= 22 || hour < 6
@@ -710,6 +717,11 @@ final class Coordinator {
     }
 
     private var blinkTimer: Timer?
+
+    static func screenLocked() -> Bool {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return (session?["CGSSessionScreenIsLocked"] as? Bool) == true || (session?["CGSSessionScreenIsLocked"] as? Int) == 1
+    }
 
     private func blinkOnce() {
         guard notchModel.residentVisible else { return }
