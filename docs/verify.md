@@ -10,7 +10,7 @@ make run
 | # | 試すこと | 期待すること | ログの行 |
 |---|---|---|---|
 | 1 | マウスでノッチに勢いよく上から当てる | ポケットが開く | `check slam velocity=…` ✓ 2026-10-17 に確認（velocity=11.8） |
-| 2 | トラックパッドの二本指で、ノッチの上から下へ引く。上へ払う | 開く、閉じる | `check swipe down` / `check swipe up` |
+| 2 | トラックパッドの二本指で、ノッチの上から下へ引く。上へ払う | 開く、閉じる | `check swipe down` / `check swipe up` ✓ 上へ払うは 10/17 に確認。下へ引くは未確認 |
 | 3 | 10 分マウスを動かさずに置く（設定で住人がオンのとき） | ノッチの下から目が覗く。動かすと引っ込む | `check resident shown` / `check resident hidden` |
 | 4 | 画面をロックして解く | ロック中は住人が出ない | ロック中に `check resident shown` が出ない |
 | 5 | 任意のウインドウのタイトルバーをつかんでノッチへ投げる | 初回はアクセシビリティの許可を求める。許可後は最小化され、翼にアイコン | `check stash needs accessibility` → `check stash ok app=…` |

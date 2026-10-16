@@ -97,8 +97,8 @@ final class SlamMonitor {
             swipeFired = false
         case .changed:
             guard !swipeFired else { return }
-            // 自然なスクロールでは、指を下へ動かすと scrollingDeltaY は正
-            swipeTotal += event.scrollingDeltaY
+            // 指の向きで数える。ナチュラルなスクロールでは指を下へ動かすと scrollingDeltaY が正、切っていると負になる
+            swipeTotal += event.isDirectionInvertedFromDevice ? event.scrollingDeltaY : -event.scrollingDeltaY
             if swipeTotal > 24, overNotch {
                 swipeFired = true
                 onSwipe?(true)
