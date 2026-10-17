@@ -34,17 +34,46 @@ final class LicenseManager {
         if Self.usesAppStore {
             updates = AppStorePurchases.listen { [weak self] in self?.refresh() }
             refresh()
-            Task { [weak self] in
-                let price = try? await AppStorePurchases.products().first { $0.id == AppStorePurchases.fullID }?.displayPrice
-                guard let self, let price else { return }
-                fullPrice = price
-                onChange?()
-            }
         }
     }
 
-    /// 知らせに書く値段
-    var priceText: String { fullPrice ?? String(localized: "1,800 円") }
+    /// 解除の値段を App Store から読む。読めるまで、refresh のたびに取り直す
+    private func loadPrice() {
+        guard Self.usesAppStore, fullPrice == nil, !loadingPrice else { return }
+        loadingPrice = true
+        Task { [weak self] in
+            let price = try? await AppStorePurchases.products().first { $0.id == AppStorePurchases.fullID }?.displayPrice
+            guard let self else { return }
+            loadingPrice = false
+            guard let price else { return }
+            fullPrice = price
+            onChange?()
+        }
+    }
+    private var loadingPrice = false
+
+    /// 知らせに書く値段。App Store 版は App Store の表示の値段だけ（読めていなければ nil。国ごとに違うので決め打ちしない）
+    var priceText: String? { Self.usesAppStore ? fullPrice : (fullPrice ?? String(localized: "1,800 円")) }
+
+    /// 試用を始める前に読んだ件数のうち、いま読んでいる途中の物（読み始めと数えるまでの間に、4 件目を読み始めないように）
+    private var pendingFreeReads = 0
+
+    /// 1 件読む前に呼ぶ。読んでよければ true。試用前は無料の残りを先に押さえる
+    func reserveRead() -> Bool {
+        if case .notStarted = state {
+            guard freeReadsUsed + pendingFreeReads < Trial.freeReads else { return false }
+            pendingFreeReads += 1
+            return true
+        }
+        return canRead
+    }
+
+    /// 読み終えたら呼ぶ。読めたときだけ数える（読めなかった分は押さえを戻す）
+    func finishRead(succeeded: Bool) {
+        guard pendingFreeReads > 0 else { return }
+        pendingFreeReads -= 1
+        if succeeded { noteRead() }
+    }
 
     /// 読んだ 1 件を数える。試用を始める前だけ。無料の分を使い切ったら、知らせを出し直す
     func noteRead() {
@@ -79,14 +108,20 @@ final class LicenseManager {
     var notice: String? {
         switch state {
         case .licensed: return nil
-        case .trial(let d): return d <= 3 ? String(localized: "試用はあと \(d) 日。買い切り \(priceText) で続きます") : nil
+        case .trial(let d):
+            guard d <= 3 else { return nil }
+            if let price = priceText { return String(localized: "試用はあと \(d) 日。買い切り \(price) で続きます") }
+            return String(localized: "試用はあと \(d) 日。買い切りの購入で続きます")
         case .expired: return Self.usesAppStore
             ? String(localized: "14 日が過ぎました。読むには NotchPocket を購入してください。投げることはできます")
             : String(localized: "14 日が過ぎました。読むには鍵を入れてください。投げることはできます")
         // 最初の 3 件は黙って読む。使い切ったら、試用の中身（無料、終わると何が止まるか、続ける値段）を先に知らせる（審査ガイドライン 3.1.1）
         case .notStarted:
             guard freeReadsUsed >= Trial.freeReads else { return nil }
-            return String(localized: "無料で読むのは最初の 3 件まで。14 日間の無料試用で続きを読めます。試用が終わると読むことと聞くことは止まり、続けるには \(priceText)（買い切り）です")
+            if let price = priceText {
+                return String(localized: "無料で読むのは最初の 3 件まで。14 日間の無料試用で続きを読めます。試用が終わると読むことと聞くことは止まり、続けるには \(price)（買い切り）です")
+            }
+            return String(localized: "無料で読むのは最初の 3 件まで。14 日間の無料試用で続きを読めます。試用が終わると読むことと聞くことは止まり、続けるには買い切りの購入が要ります")
         }
     }
 
@@ -98,6 +133,7 @@ final class LicenseManager {
     }
 
     func refresh() {
+        loadPrice()
         if Self.usesAppStore {
             Task {
                 let new = await AppStorePurchases.state(localTrialStart: Self.trialStart(createIfMissing: false))

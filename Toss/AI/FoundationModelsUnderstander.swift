@@ -251,12 +251,13 @@ struct FoundationModelsUnderstander: Understander {
         if item.kind == .text, kind == "memo", asksClearly(content) { kind = "request" }
         let firstLine = content.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
         let stem = (item.title as NSString).deletingPathExtension
-        let title = item.kind == .text ? String(firstLine.prefix(40)) : stem
+        // メールは件名を見出しに（1 行目は「From: 差出人」）
+        let title = item.mail != nil ? item.title : (item.kind == .text ? String(firstLine.prefix(40)) : stem)
         var facts: [Fact] = []
         if let amount = AmountResolver.resolve(in: content) { facts.append(Fact(label: amount.label, value: amount.value)) }
         var due: Date?
         var timed = false
-        if let resolved = DateResolver.resolve(in: content), item.kind == .text || resolved.date > Date() {
+        if let resolved = DateResolver.resolve(in: content, now: item.mail?.date ?? Date()), item.kind == .text || resolved.date > Date() {
             due = resolved.date
             timed = resolved.hasTime
         }
@@ -283,12 +284,12 @@ struct FoundationModelsUnderstander: Understander {
     }
 
     /// 読みの指示。言葉ごとに例を変える（例の言葉で答えがちなので）。
-    func readingInstructions() -> String {
+    func readingInstructions(now: Date = Date()) -> String {
         let common = """
             You read things a person dropped into a pocket on their Mac and help them act on it. \
             The person is the RECIPIENT of any message in the input; the sender is someone else. \
             Never invent facts, names, files or numbers that are not in the input. \
-            \(Self.todayLine()) Resolve relative dates (来週の金曜, 明日, next Friday, tomorrow) from today and write them in ISO 8601 with this year. \
+            \(Self.todayLine(now)) Resolve relative dates (来週の金曜, 明日, next Friday, tomorrow) from today and write them in ISO 8601 with this year. \
             The title is a summary (who asks what, or what the document says) with the key number, person or date. \
             Never copy a sentence of the input into the title. Facts are short words copied from the input, never sentences.
             """
@@ -333,7 +334,9 @@ struct FoundationModelsUnderstander: Understander {
                 body = "ファイル名: \(item.title)（\(item.subtitle)）"
             }
         }
-        let session = LanguageModelSession(instructions: readingInstructions())
+        // メールは送られた日から数える（「明日まで」は送った日の翌日）。ほかは今日から
+        let now = item.mail?.date ?? Date()
+        let session = LanguageModelSession(instructions: readingInstructions(now: now))
         let r: Reading
         do {
             r = try await session.respond(to: body, generating: Reading.self, options: GenerationOptions(maximumResponseTokens: 320)).content
@@ -462,13 +465,13 @@ struct FoundationModelsUnderstander: Understander {
         // 時刻まで書いてあったか（モデルの ISO 8601 に T があるか、規則で読んだ時刻があるか）
         var dueHasTime = r.dueDate.contains("T")
         if let d = modelDate {
-            if DateResolver.isMentioned(d, in: body) { dueDate = d }
-            else if case let fixed = Self.fixYear(d), DateResolver.isMentioned(fixed, in: body) { dueDate = fixed }
+            if DateResolver.isMentioned(d, in: body, now: now) { dueDate = d }
+            else if case let fixed = Self.fixYear(d, now: now), DateResolver.isMentioned(fixed, in: body, now: now) { dueDate = fixed }
         }
-        if modelSawDate, dueDate == nil, let resolved = DateResolver.resolve(in: body) { dueDate = resolved.date; dueHasTime = resolved.hasTime }
+        if modelSawDate, dueDate == nil, let resolved = DateResolver.resolve(in: body, now: now) { dueDate = resolved.date; dueHasTime = resolved.hasTime }
         // 相対的な日付（来週の火曜、明日 10 時）はモデルが取り違える。文に日付の語があれば DateResolver が勝つ。
         // 長い文書（PDF の本文）は日付だらけなので、モデルが期限を出さなかった短い依頼の穴埋めだけにする
-        if let resolved = DateResolver.resolve(in: body),
+        if let resolved = DateResolver.resolve(in: body, now: now),
            item.kind == .text || item.kind == .url || (dueDate == nil && isRequest && body.count <= 400) {
             dueDate = resolved.date
             dueHasTime = resolved.hasTime

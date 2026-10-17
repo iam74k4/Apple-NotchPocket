@@ -95,9 +95,11 @@ final class DropCatcherView: NSView {
         // 写真 App や Safari の画像は、ドロップのあとでファイルが書き出される。届いたら投げる
         let receivers = PromisedFiles.receivers(in: sender.draggingPasteboard)
         if !receivers.isEmpty {
-            PromisedFiles.receive(receivers) { [weak self] urls in
+            // 届くのが遅いことがある。ビューではなく、受け取る閉包を持っておく
+            let onDrop = self.onDrop
+            PromisedFiles.receive(receivers) { urls in
                 guard !urls.isEmpty else { return }
-                self?.onDrop?(urls.map { .fileURL($0) })
+                onDrop?(urls.map { .fileURL($0) })
             }
             return true
         }
@@ -137,6 +139,7 @@ final class DropCatcherView: NSView {
         // ファイルプロミス（写真、Safari の画像、メール）は、受け取る物の型で決める
         let receivers = PromisedFiles.receivers(in: pb)
         if !receivers.isEmpty {
+            if receivers.allSatisfy({ PromisedFiles.isEmail($0.fileTypes) }) { return .text }
             return receivers.contains { PromisedFiles.isImage($0.fileTypes) } ? .image : .file
         }
         if (pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL])?.first != nil { return .url }

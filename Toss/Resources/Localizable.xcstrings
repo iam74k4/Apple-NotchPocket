@@ -1381,6 +1381,16 @@
         }
       }
     },
+    "受け取れませんでした。もう一度投げてください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't receive it. Please toss it again."
+          }
+        }
+      }
+    },
     "叩いてすぐ閉じた": {
       "localizations": {
         "en": {
@@ -1843,6 +1853,16 @@
         }
       }
     },
+    "無料で読むのは最初の 3 件まで。14 日間の無料試用で続きを読めます。試用が終わると読むことと聞くことは止まり、続けるには買い切りの購入が要ります": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your first 3 items are read for free. Start the free 14-day trial to keep going. When it ends, reading and asking stop unless you buy NotchPocket (one-time purchase)."
+          }
+        }
+      }
+    },
     "状態": {
       "localizations": {
         "en": {
@@ -2113,6 +2133,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld days left in your trial. Keep it for %2$@, one time."
+          }
+        }
+      }
+    },
+    "試用はあと %lld 日。買い切りの購入で続きます": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days left in your trial. Keep it with a one-time purchase."
           }
         }
       }

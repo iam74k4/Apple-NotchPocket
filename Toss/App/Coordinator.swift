@@ -75,6 +75,8 @@ final class Coordinator {
         notchModel.onCloseTab = { [weak self] id in self?.stash.close(id: id) }
         notchModel.onRestoreAllTabs = { [weak self] in self?.stash.restoreAll() }
         pocketModel.onAction = { [weak self] item, destination in self?.run(destination, on: item) }
+        // 写真 App や Mail のドラッグを受け取れなかったとき
+        PromisedFiles.onFailure = { [weak self] in self?.pocketModel.toast = String(localized: "受け取れませんでした。もう一度投げてください") }
         pocketModel.onClose = { [weak self] in self?.closePocket() }
         pocketModel.onAsk = { [weak self] question in self?.ask(question) }
         pocketModel.onCancelAsk = { [weak self] in self?.cancelAsk() }
@@ -446,8 +448,28 @@ final class Coordinator {
     }
 
     /// サービスメニュー「Toss に投げる」や ⌃⌥T から。ドロップと同じ道を通る。
+    /// 実体のファイルを使う行き先（ファイルが無いと失敗する。メールを文の物にしてはいけない）
+    static let fileDestinations: Set<String> = [Destinations.copy.id, Destinations.airdrop.id, Destinations.imageToJPEG.id,
+                                                Destinations.imageResize.id, Destinations.zip.id, Destinations.reveal.id, Destinations.open.id]
+
+    /// .eml を読んでメールの物にする（画面の外で）。読めなければ nil
+    nonisolated static func mailItem(at url: URL) async -> Item? {
+        await Task.detached(priority: .userInitiated) {
+            guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), let message = EmailMessage.parse(data) else { return nil }
+            return Item.mail(message)
+        }.value
+    }
+
+    /// 写真 App や Mail から受け取った写し（Received/<UUID>）を消す。メールは文の物にしたら写しは要らない
+    nonisolated static func discardReceived(_ url: URL) {
+        let folder = url.deletingLastPathComponent()
+        guard folder.deletingLastPathComponent().standardizedFileURL.path == PromisedFiles.root.standardizedFileURL.path else { return }
+        try? FileManager.default.removeItem(at: folder)
+    }
+
     func receive(_ dropped: [DropCatcherView.Dropped], then destination: Destination? = nil) {
         var items: [Item] = []
+        var mailFiles: [(index: Int, url: URL)] = []
         for d in dropped {
             switch d {
             case .text(let s):
@@ -456,16 +478,15 @@ final class Coordinator {
                 items.append(Item.url(u))
             case .fileURL(let u):
                 let size = (try? FileManager.default.attributesOfItem(atPath: u.path)[.size] as? Int64) ?? nil
-                // Mail の一覧から引いたメール（.eml）は、文の物にする（依頼なら返事の下書きと「メールで返信」）
-                if u.pathExtension.lowercased() == "eml", (size ?? 0) < 20_000_000,
-                   let data = try? Data(contentsOf: u, options: .mappedIfSafe),
-                   let message = EmailMessage.parse(data), let item = Item.mail(message) {
-                    items.append(item)
-                    continue
-                }
                 var item = Item.file(path: u.path, byteCount: size)
                 // 受け取った瞬間に覚える。サンドボックスでは、ここでしか許可を封じられない
                 item.bookmark = FileAccess.bookmark(for: u)
+                // Mail の一覧から引いたメール（.eml）は、読んでから文の物に置き換える（重いので画面の外で）。
+                // 扇のファイルの行き先（AirDrop、zip、Finder…）に落としたときは、ファイルのまま
+                if u.pathExtension.lowercased() == "eml", (size ?? 0) < 20_000_000,
+                   !(destination.map { Self.fileDestinations.contains($0.id) } ?? false) {
+                    mailFiles.append((items.count, u))
+                }
                 items.append(item)
             }
         }
@@ -483,7 +504,15 @@ final class Coordinator {
             AppSettings.firstRunShown = true
             firstRunPanel?.hide()
         }
+        let received = items
+        let mails = mailFiles
         Task {
+            var items = received
+            for (index, url) in mails {
+                guard let mail = await Self.mailItem(at: url) else { continue }
+                items[index] = mail
+                Self.discardReceived(url)
+            }
             var pocket = await store.snapshot()
             var toRead: [Item] = []
             var stored: [Item] = []   // 行き先はポケットに入っている物に（重複なら前からある物）
@@ -520,11 +549,11 @@ final class Coordinator {
 
     /// 規則だけで読む（モデルを使わない）。大量に投げたときの残り。
     private func understandPlainly(_ item: Item) async {
-        guard license.canRead else { return }
+        guard license.reserveRead() else { return }
         var updated = FileAccess.prepare(item) ?? item
         if updated.extractedText == nil, let text = await ContentExtractor.extract(updated) { updated.extractedText = text }
         let reading = FoundationModelsUnderstander.plainReading(updated, body: updated.text ?? updated.extractedText ?? "")
-        license.noteRead()
+        license.finishRead(succeeded: true)
         Self.log.notice("read plain kind=\(item.kind.rawValue, privacy: .public)")
         let found = updated
         let pocket = await store.modify(id: item.id) { current in
@@ -687,7 +716,7 @@ final class Coordinator {
     }
 
     private func understand(_ item: Item) async {
-        guard license.canRead else { return }
+        guard license.reserveRead() else { return }
         notchModel.thinking += 1
         pocketModel.thinkingIDs.insert(item.id)
         defer { notchModel.thinking -= 1; pocketModel.thinkingIDs.remove(item.id) }
@@ -713,8 +742,8 @@ final class Coordinator {
             if attempt < 2 { try? await Task.sleep(for: .seconds(2)) }
         }
         Self.log.notice("read kind=\(item.kind.rawValue, privacy: .public) ok=\(result != nil, privacy: .public) extracted=\(updated.extractedText != nil, privacy: .public)")
+        license.finishRead(succeeded: result != nil)
         guard let result else { return }
-        license.noteRead()
         // 読んでいる間にピン留めや翻訳が入っていても消さないよう、読みだけを今の物に当てる
         let pocket = await store.modify(id: item.id) { $0.understanding = result }
         show(pocket, bump: true)
@@ -738,6 +767,17 @@ final class Coordinator {
         let pocket = await store.purge()
         show(pocket, bump: false)
         fitPocket(animated: false)
+        Self.sweepReceived(keeping: (pocket.recent + pocket.past).compactMap(\.path))
+    }
+
+    /// 写真 App や Mail から受け取った写しのうち、ポケットのどの物も指していない物を消す（消した物、30 日で消えた物の写し）。起動のたび
+    nonisolated static func sweepReceived(keeping paths: [String], in folder: URL? = nil) {
+        let root = (folder ?? PromisedFiles.root).standardizedFileURL
+        guard let folders = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return }
+        let kept = Set(paths.map { URL(fileURLWithPath: $0).deletingLastPathComponent().standardizedFileURL.path })
+        for folder in folders where !kept.contains(folder.standardizedFileURL.path) {
+            try? FileManager.default.removeItem(at: folder)
+        }
     }
 
     /// その行を選んで、見える所までスクロールする
@@ -919,9 +959,7 @@ final class Coordinator {
         var item = item
         var moved = false
         // 実体を使う行き先だけ。済み、返事、リマインダー、予定、文字をコピー、消す、ピン留めは、ファイルが無くても動く
-        let touchesFile: Set<String> = [Destinations.copy.id, Destinations.airdrop.id, Destinations.imageToJPEG.id, Destinations.imageResize.id,
-                                        Destinations.zip.id, Destinations.reveal.id, Destinations.open.id]
-        if item.kind == .file || item.kind == .image, touchesFile.contains(destination.id) {
+        if item.kind == .file || item.kind == .image, Self.fileDestinations.contains(destination.id) {
             guard let ready = FileAccess.prepare(item) else {
                 pocketModel.toast = String(localized: "ファイルが見つかりません。動かしたか消した物は、もう一度投げてください")
                 return

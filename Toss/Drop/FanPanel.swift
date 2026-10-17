@@ -121,9 +121,10 @@ final class FanTileView: NSView {
         highlighted = false
         let receivers = PromisedFiles.receivers(in: sender.draggingPasteboard)
         if !receivers.isEmpty {
-            PromisedFiles.receive(receivers) { [weak self] urls in
+            let onDrop = self.onDrop
+            PromisedFiles.receive(receivers) { urls in
                 guard !urls.isEmpty else { return }
-                self?.onDrop?(urls.map { .fileURL($0) })
+                onDrop?(urls.map { .fileURL($0) })
             }
             return true
         }

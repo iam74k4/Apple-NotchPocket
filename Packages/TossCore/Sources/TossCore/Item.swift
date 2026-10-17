@@ -45,13 +45,20 @@ public struct Item: Identifiable, Codable, Sendable, Equatable {
     /// メールの差出人と件名
     public struct MailInfo: Codable, Sendable, Equatable {
         public var name: String?
+        /// 返す宛先。いくつもあれば「, 」でつなぐ
         public var address: String
         public var subject: String?
+        /// 送られた日時。「明日まで」のような相対の期限は、投げた日ではなくこの日から数える
+        public var date: Date?
+        /// 返事をスレッドにつなぐため（In-Reply-To）
+        public var messageID: String?
 
-        public init(name: String? = nil, address: String, subject: String? = nil) {
+        public init(name: String? = nil, address: String, subject: String? = nil, date: Date? = nil, messageID: String? = nil) {
             self.name = name
             self.address = address
             self.subject = subject
+            self.date = date
+            self.messageID = messageID
         }
     }
 
@@ -86,7 +93,7 @@ public struct Item: Identifiable, Codable, Sendable, Equatable {
             item.title = subject.count > 40 ? String(subject.prefix(40)) + "…" : subject
         }
         if let address = message.replyAddress {
-            item.mail = MailInfo(name: message.fromName, address: address, subject: message.subject)
+            item.mail = MailInfo(name: message.fromName, address: address, subject: message.subject, date: message.date, messageID: message.messageID)
         }
         return item
     }

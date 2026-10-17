@@ -174,12 +174,18 @@ enum DestinationRunner {
     static func replyURL(to mail: Item.MailInfo, body: String) -> URL? {
         var c = URLComponents()
         c.scheme = "mailto"
-        c.path = mail.address
+        // 宛先がいくつもあれば全部（Reply-To）。空白は詰める
+        c.path = mail.address.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: ",")
         var items: [URLQueryItem] = []
         if let subject = mail.subject, !subject.isEmpty {
             items.append(URLQueryItem(name: "subject", value: subject.lowercased().hasPrefix("re:") ? subject : "Re: \(subject)"))
         }
         items.append(URLQueryItem(name: "body", value: body))
+        // 元のメッセージにつなぐ（RFC 6068 のヘッダ。読むかどうかはメールのアプリ次第）
+        if let id = mail.messageID, !id.isEmpty {
+            items.append(URLQueryItem(name: "In-Reply-To", value: "<\(id)>"))
+            items.append(URLQueryItem(name: "References", value: "<\(id)>"))
+        }
         c.queryItems = items
         // + はメールのアプリが空白と読むことがあるので、そのまま %2B に
         c.percentEncodedQuery = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")

@@ -33,4 +33,26 @@ final class ReplyURLTests: XCTestCase {
         XCTAssertTrue(url.absoluteString.contains("%2B"), url.absoluteString)
         XCTAssertEqual(try components(url).queryItems?.first { $0.name == "body" }?.value, "1+1 = 2 & done")
     }
+
+    func test宛先をすべてとスレッドのヘッダ() throws {
+        let info = Item.MailInfo(name: "Mark", address: "a@acme.com, billing@acme.com", subject: "Quote", messageID: "abc@acme.com")
+        let c = try components(DestinationRunner.replyURL(to: info, body: "OK"))
+        XCTAssertEqual(c.path, "a@acme.com,billing@acme.com")
+        XCTAssertEqual(c.queryItems?.first { $0.name == "In-Reply-To" }?.value, "<abc@acme.com>")
+        XCTAssertEqual(c.queryItems?.first { $0.name == "References" }?.value, "<abc@acme.com>")
+    }
+
+    /// 受け取りの写しの片付け。本物の Application Support には触らず、一時フォルダで確かめる
+    func test指されていない受け取りの写しを消す() throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("np-sweep-\(UUID().uuidString)")
+        let keep = root.appendingPathComponent("keep"), drop = root.appendingPathComponent("drop")
+        for f in [keep, drop] {
+            try FileManager.default.createDirectory(at: f, withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: f.appendingPathComponent("a.png").path, contents: Data([0]))
+        }
+        Coordinator.sweepReceived(keeping: [keep.appendingPathComponent("a.png").path, "/elsewhere/x.pdf"], in: root)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: keep.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: drop.path))
+        try? FileManager.default.removeItem(at: root)
+    }
 }
