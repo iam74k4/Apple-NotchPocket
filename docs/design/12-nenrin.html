@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年輪の見本</title>
+<meta name="claude:search" content="Mac の壁紙の構想「年輪」を触って確かめる見本のページ。手を動かした一日が壁紙に一本の輪として刻まれ、一年で木の断面になる。画面の中で一年を早回しし、見た目（木、墨、星）と暮らし方（会社員、朝型、夜型）を切り替え、文字を打つと今日の輪の先が光る。生成アートの壁紙、ライブ壁紙、活動の可視化の試作。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 配置: 縦書きの題を左の柱に立て、右に動く画面を大きく置く。下は短い文を段組みで。色は冷たい灰緑の紙に墨、生きている所だけ若葉の緑。 */
+  --paper:#e7eae4;
+  --panel:#f2f4ef;
+  --ink:#1a201c;
+  --muted:#59645c;
+  --line:#c6cdc4;
+  --live:#2b7846;
+  --bezel:#0c0f0d;
+  --shadow:rgba(20,30,24,.38);
+  /* 画面の中（壁紙の明暗で決まる。ページの明暗とは別） */
+  --wpd-text:#eef2ea;
+  --wpd-bar:rgba(255,255,255,.07);
+  --wpd-win:rgba(22,27,24,.74);
+  --wpd-edge:rgba(255,255,255,.12);
+  --wpl-text:#1c211d;
+  --wpl-bar:rgba(255,255,255,.5);
+  --wpl-win:rgba(250,251,248,.8);
+  --wpl-edge:rgba(0,0,0,.12);
+  --tip-bg:rgba(10,13,11,.9);
+  --tip-ink:#eef2ea;
+  --display:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  --body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#101412; --panel:#171c19; --ink:#e3e8e0; --muted:#97a299; --line:#2b322d;
+    --live:#8bd190; --bezel:#040504; --shadow:rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#101412; --panel:#171c19; --ink:#e3e8e0; --muted:#97a299; --line:#2b322d;
+  --live:#8bd190; --bezel:#040504; --shadow:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:var(--body); font-size:15px; line-height:1.9;
+  -webkit-font-smoothing:antialiased;
+}
+main{max-width:1200px; margin:0 auto; padding:28px clamp(16px,3.2vw,40px) 72px; display:flex; flex-direction:column; gap:56px}
+h1,h2,h3,p,ul,ol{margin:0}
+h2,h3{font-family:var(--display); font-weight:700; text-wrap:balance; letter-spacing:.04em}
+a{color:inherit; text-underline-offset:3px}
+button{font:inherit; color:inherit; cursor:pointer}
+:focus-visible{outline:2px solid var(--live); outline-offset:3px}
+
+.top{display:flex; flex-wrap:wrap; gap:6px 28px; align-items:baseline; border-bottom:1px solid var(--line); padding-bottom:14px}
+.eyebrow{font-size:13px; letter-spacing:.14em; color:var(--muted); font-variant-numeric:tabular-nums}
+.lede{font-size:15px; max-width:44em}
+
+.hero{display:grid; grid-template-columns:auto minmax(0,1fr); gap:clamp(18px,3vw,40px); align-items:start}
+.tate{writing-mode:vertical-rl; display:flex; gap:22px; align-items:flex-start; padding-top:4px}
+.tate h1{font-family:var(--display); font-weight:800; font-size:clamp(64px,8.6vw,128px); line-height:1; letter-spacing:.1em}
+.tate p{font-family:var(--display); font-weight:500; font-size:17px; line-height:2.2; letter-spacing:.16em}
+.stage{display:flex; flex-direction:column; gap:14px; min-width:0}
+
+.screen{
+  position:relative; aspect-ratio:16/10; width:100%;
+  border:9px solid var(--bezel); border-radius:18px; background:var(--bezel);
+  box-shadow:0 34px 60px -34px var(--shadow);
+  overflow:hidden; container-type:inline-size;
+  --wp-text:var(--wpd-text); --wp-bar:var(--wpd-bar); --wp-win:var(--wpd-win); --wp-edge:var(--wpd-edge);
+}
+.screen[data-wp="light"]{--wp-text:var(--wpl-text); --wp-bar:var(--wpl-bar); --wp-win:var(--wpl-win); --wp-edge:var(--wpl-edge)}
+#wall{position:absolute; inset:0; width:100%; height:100%; display:block}
+.menubar{
+  position:absolute; inset:0 0 auto 0; height:max(20px,3cqw);
+  display:flex; align-items:center; gap:1.7cqw; padding:0 1.6cqw;
+  font-size:clamp(9px,1.22cqw,13px); line-height:1; color:var(--wp-text);
+  background:var(--wp-bar); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  white-space:nowrap; overflow:hidden;
+}
+.menubar b{font-weight:700}
+.menubar .sp{flex:1}
+.menubar .clock{font-variant-numeric:tabular-nums}
+.readout{position:absolute; left:3.6%; top:10%; color:var(--wp-text); pointer-events:none}
+.ro-date{font-family:var(--display); font-weight:700; font-size:clamp(16px,3.4cqw,38px); line-height:1.25; letter-spacing:.06em; font-variant-numeric:tabular-nums}
+.ro-sub{font-size:clamp(9px,1.25cqw,13px); line-height:1.6; opacity:.74; font-variant-numeric:tabular-nums}
+.win{
+  position:absolute; left:3.6%; bottom:6.5%; width:32%; height:36%;
+  display:flex; flex-direction:column;
+  border-radius:1.1cqw; background:var(--wp-win); color:var(--wp-text);
+  border:1px solid var(--wp-edge);
+  backdrop-filter:blur(20px) saturate(1.2); -webkit-backdrop-filter:blur(20px) saturate(1.2);
+  box-shadow:0 2cqw 5cqw rgba(0,0,0,.4);
+  transition:transform .55s cubic-bezier(.2,.8,.2,1), opacity .4s;
+}
+.screen.clear .win{transform:translateY(125%) scale(.92); opacity:0; pointer-events:none}
+.win-bar{display:flex; align-items:center; gap:.55cqw; padding:.9cqw 1.1cqw; font-size:clamp(9px,1.15cqw,12px); line-height:1; border-bottom:1px solid var(--wp-edge)}
+.win-bar i{width:.95cqw; height:.95cqw; min-width:7px; min-height:7px; border-radius:50%; background:currentColor; opacity:.28}
+.win-bar span{margin-left:.8cqw; opacity:.7}
+.win textarea{
+  flex:1; width:100%; min-height:0; resize:none; border:0; outline-offset:-3px;
+  background:transparent; color:inherit; font:inherit;
+  font-size:clamp(10px,1.35cqw,14px); line-height:1.8; padding:1cqw 1.2cqw;
+}
+.win textarea::placeholder{color:inherit; opacity:.55}
+.win textarea:focus-visible{outline:none}
+.win:focus-within{border-color:var(--wp-text)}
+.tipbox{
+  position:absolute; left:0; top:0; pointer-events:none; z-index:3;
+  background:var(--tip-bg); color:var(--tip-ink); border-radius:8px; padding:7px 10px;
+  font-size:clamp(10px,1.2cqw,12.5px); line-height:1.55; white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.tipbox b{font-family:var(--display); font-weight:700; font-size:1.15em; letter-spacing:.04em}
+.tipbox[hidden]{display:none}
+
+.caption{font-size:13px; color:var(--muted); line-height:1.8; max-width:60em}
+.controls{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center}
+.controls .lab{font-size:13px; color:var(--muted); letter-spacing:.08em}
+.seg{display:inline-flex; padding:3px; border:1px solid var(--line); border-radius:999px; background:var(--panel)}
+.seg button{border:0; background:none; padding:5px 18px; border-radius:999px; color:var(--muted); font-family:var(--display); font-weight:700; font-size:16px; line-height:1.5}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+.btn{border:1px solid var(--ink); background:var(--ink); color:var(--paper); border-radius:999px; padding:6px 20px; font-weight:500; line-height:1.6}
+.btn.ghost{background:transparent; color:var(--ink); border-color:var(--line)}
+
+.sec-head{display:flex; flex-direction:column; gap:6px; margin-bottom:22px}
+.sec-head h2{font-size:clamp(24px,3vw,32px); line-height:1.4}
+.sec-head p{color:var(--muted); max-width:42em}
+
+.shape-row{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,2vw,24px)}
+.shape{
+  display:flex; flex-direction:column; gap:10px; text-align:left;
+  border:1px solid var(--line); background:var(--panel); border-radius:14px; padding:12px;
+}
+.shape[aria-pressed="true"]{border-color:var(--live); box-shadow:0 0 0 1px var(--live)}
+.shape canvas{width:100%; aspect-ratio:1/1; border-radius:8px; display:block}
+.shape strong{font-family:var(--display); font-weight:700; font-size:19px; letter-spacing:.06em; line-height:1.4}
+.shape span{font-size:13px; color:var(--muted); line-height:1.7}
+
+.why{display:grid; grid-template-columns:minmax(220px,340px) minmax(0,1fr); gap:clamp(20px,4vw,56px); align-items:center}
+.poster{position:relative; aspect-ratio:4/5; border-radius:4px; overflow:hidden; box-shadow:0 30px 50px -30px var(--shadow); color:var(--wpd-text)}
+.poster[data-wp="light"]{color:var(--wpl-text)}
+.poster canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+.poster .yr{position:absolute; left:7%; top:5%; font-family:var(--display); font-weight:800; font-size:clamp(26px,3.4vw,40px); letter-spacing:.08em; line-height:1}
+.poster .st{position:absolute; left:7%; bottom:5.5%; font-size:12.5px; line-height:1.7; opacity:.82; font-variant-numeric:tabular-nums}
+.poster .mk{position:absolute; right:7%; bottom:5.5%; font-family:var(--display); font-weight:700; font-size:15px; letter-spacing:.3em; writing-mode:vertical-rl}
+.reasons{list-style:none; padding:0; display:flex; flex-direction:column; gap:22px; max-width:36em}
+.reasons li{display:grid; grid-template-columns:2.6em minmax(0,1fr); column-gap:10px; align-items:baseline}
+.reasons .n{font-family:var(--display); font-weight:800; font-size:30px; line-height:1.2; color:var(--live)}
+.reasons h3{font-size:21px; line-height:1.5}
+.reasons p{grid-column:2; color:var(--muted)}
+
+.cols{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(20px,3vw,44px); border-top:1px solid var(--line); padding-top:30px}
+.cols h3{font-size:19px; line-height:1.5; margin-bottom:10px}
+.cols ul{list-style:none; padding:0; display:flex; flex-direction:column; gap:9px}
+.cols li{padding-left:16px; position:relative; line-height:1.8}
+.cols li::before{content:""; position:absolute; left:0; top:.9em; width:8px; height:1px; background:var(--muted)}
+.cols li b{font-weight:700}
+.foot{font-size:13px; color:var(--muted); line-height:1.9; border-top:1px solid var(--line); padding-top:16px; max-width:70em}
+
+@media (max-width:860px){
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .tate{writing-mode:horizontal-tb; flex-direction:column; gap:6px}
+  .tate h1{font-size:60px; letter-spacing:.14em}
+  .tate p{line-height:1.9; letter-spacing:.06em}
+  .why{grid-template-columns:minmax(0,1fr)}
+  .poster{max-width:340px}
+  .cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:520px){
+  .shape-row{grid-template-columns:minmax(0,1fr)}
+  .shape{flex-direction:row; align-items:center}
+  .shape canvas{width:96px; flex:none}
+  .shape div{display:flex; flex-direction:column}
+  .win{width:52%}
+}
+@media (prefers-reduced-motion: reduce){ .win{transition:none} }
+</style>
+</head>
+<body>
+<main>
+
+<header class="top">
+  <p class="eyebrow">構想 12　2026-12-24</p>
+  <p class="lede">ノッチをやめて、映えから考え直した案です。下の画面は動きます。どこかで文字を打つと、今日の輪の先が光ります。</p>
+</header>
+
+<section class="hero" aria-label="年輪の見本">
+  <div class="tate">
+    <h1>年輪</h1>
+    <p>手を動かした一日が、壁紙に一本の輪を刻む。<br>一年で、一本の木になる。</p>
+  </div>
+
+  <div class="stage">
+    <div class="screen" id="screen" data-wp="dark">
+      <canvas id="wall" aria-label="壁紙に描かれた年輪。外側ほど最近の日。"></canvas>
+      <div class="menubar" aria-hidden="true">
+        <b>メモ</b><span>ファイル</span><span>編集</span><span>表示</span><span>ウインドウ</span>
+        <span class="sp"></span><span class="clock" id="clock"></span>
+      </div>
+      <div class="readout" aria-live="off">
+        <div class="ro-date" id="roDate"></div>
+        <div class="ro-sub" id="roSub"></div>
+      </div>
+      <div class="win" id="win">
+        <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span>メモ</span></div>
+        <textarea id="memo" aria-label="試し打ちの欄" placeholder="ここに何か打ってみてください。打った文字は読みません。数えるのは、手が動いたことだけです。"></textarea>
+      </div>
+      <div class="tipbox" id="tipbox" hidden></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="play" type="button">一年を早回しで見る</button>
+      <span class="lab" id="styleLab">見た目</span>
+      <div class="seg" role="group" aria-labelledby="styleLab">
+        <button type="button" id="st-wood" data-style="wood" aria-pressed="true">木</button>
+        <button type="button" id="st-sumi" data-style="sumi" aria-pressed="false">墨</button>
+        <button type="button" id="st-star" data-style="star" aria-pressed="false">星</button>
+      </div>
+      <button class="btn ghost" id="clear" type="button" aria-pressed="false">ウインドウをどける</button>
+    </div>
+    <p class="caption">読み方: 上が正午、下が真夜中。左が朝、右が夜。外へ行くほど最近の日です。手を動かした時間だけ、木はそちらへ太ります。輪にカーソルを乗せると、その日が出ます。金の点は、自分で印を打った日。見本は 358 日ぶんの作ったデータです。</p>
+  </div>
+</section>
+
+<section aria-labelledby="h-shape">
+  <div class="sec-head">
+    <h2 id="h-shape">木の形は、暮らしの形</h2>
+    <p>同じ一年でも、過ごし方で断面が変わります。押すと上の画面に入ります。</p>
+  </div>
+  <div class="shape-row">
+    <button class="shape" type="button" id="p-office" data-persona="office" aria-pressed="true">
+      <canvas id="th-office"></canvas>
+      <div><strong>会社員</strong><br><span>上と右、昼から夕方へ太る。真夜中の側は薄い。</span></div>
+    </button>
+    <button class="shape" type="button" id="p-morning" data-persona="morning" aria-pressed="false">
+      <canvas id="th-morning"></canvas>
+      <div><strong>朝型</strong><br><span>左、夜明けの側へ張り出す。夜の側はほとんど育たない。</span></div>
+    </button>
+    <button class="shape" type="button" id="p-night" data-persona="night" aria-pressed="false">
+      <canvas id="th-night"></canvas>
+      <div><strong>夜型</strong><br><span>下、真夜中の前後へ太る。朝の側が薄い。</span></div>
+    </button>
+  </div>
+</section>
+
+<section class="why" aria-labelledby="h-why">
+  <div class="poster" id="poster" data-wp="dark">
+    <canvas id="posterCv" aria-label="一年ぶんの年輪を一枚にした絵"></canvas>
+    <div class="yr" id="posterYear"></div>
+    <div class="st" id="posterStat"></div>
+    <div class="mk" aria-hidden="true">年輪</div>
+  </div>
+  <div>
+    <div class="sec-head"><h2 id="h-why">なぜ映えるか</h2></div>
+    <ol class="reasons">
+      <li><span class="n" aria-hidden="true">一</span><h3>動く</h3><p>いま打っている手に、輪の先が応えます。置いてあるだけの壁紙ではありません。</p></li>
+      <li><span class="n" aria-hidden="true">二</span><h3>貯まる</h3><p>一日一本。途中でやめると木が止まるので、消せなくなります。使い続ける理由が、機能ではなく積み重ねにあります。</p></li>
+      <li><span class="n" aria-hidden="true">三</span><h3>見せたくなる</h3><p>同じ木は二本ありません。年の終わりに、一枚の絵と早回しの動画として書き出せます。見た人が「それは何」と聞く絵が、そのまま広める道になります。</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="cols" aria-label="確かめておくこと">
+  <div>
+    <h3>読むもの、読まないもの</h3>
+    <ul>
+      <li>読むのは「いつ、どれくらい手が動いたか」だけ。</li>
+      <li>打った文字、開いたアプリ、画面の中身は読まない。</li>
+      <li>記録は Mac の中だけ。通信しない。</li>
+      <li>OS が数えている入力の回数を使えば、許可を求めずに済む見込み。実機ではまだ確かめていない。</li>
+    </ul>
+  </div>
+  <div>
+    <h3>正直な弱点</h3>
+    <ul>
+      <li>壁紙はウインドウに隠れる。見えるのは机を片付けたとき、ロック画面、書き出した絵。</li>
+      <li>役には立たない。置物として気に入られるかがすべてで、絵の出来で決まる。</li>
+      <li>動く壁紙のアプリは多い。「自分の一年が貯まる」物は見つからなかったが、調べたのは今日の 1 回だけ。</li>
+    </ul>
+  </div>
+  <div>
+    <h3>最初の一週間</h3>
+    <ul>
+      <li><b>作る:</b> 手の動きを 1 分ごとに数える、輪を描く、壁紙の高さに置く、一枚を書き出す。</li>
+      <li><b>持っていく:</b> 保存の仕組み、App Store の購入、署名と配布の手順。</li>
+      <li><b>置いていく:</b> ノッチ、投げる操作、文を読む仕組み、ノム。</li>
+      <li><b>決め方:</b> 自分の Mac で 14 日。毎日見たくなるか、誰かに見せたか。</li>
+    </ul>
+  </div>
+</section>
+
+<p class="foot">調べた範囲: 12 月 24 日に、Mac App Store（日本と米国）の検索と Web 検索を 1 回ずつ。近い物は、天気や予定から景色を作る <a href="https://pane.pedrothomaz.pt/">Pane</a>、打つと机のハムスターも打つ <a href="https://desktopengine.app/">DesktopEngine</a>、動く景色の <a href="https://www.orbl.app/blog/best-live-wallpaper-apps-mac">Orbl</a>、触ると応える <a href="https://reactivewallpaper.com/">Reactive Wallpaper</a>。どれも、自分の作業が日ごとに積もって一年の形になる物ではありませんでした。実物は試していません。</p>
+
+</main>
+
+<script>
+(function(){
+'use strict';
+var TAU=Math.PI*2, M=360, BINS=96, N=358;
+var $=function(id){return document.getElementById(id)};
+var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 日付 ---------- */
+var now0=new Date();
+var today=new Date(now0.getFullYear(),now0.getMonth(),now0.getDate());
+var start=new Date(today); start.setDate(start.getDate()-(N-1));
+function dateOf(d){var x=new Date(start); x.setDate(x.getDate()+d); return x}
+var WD=['日','月','火','水','木','金','土'];
+function fmtDate(x){return (x.getMonth()+1)+'月'+x.getDate()+'日（'+WD[x.getDay()]+'）'}
+function nowHours(){var n=new Date(); return n.getHours()+n.getMinutes()/60+n.getSeconds()/3600}
+function fmtDur(min){var h=Math.floor(min/60), m=Math.round(min-h*60); return h+' 時間 '+m+' 分'}
+
+/* ---------- 乱数 ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(n){var x=Math.imul((n|0)^0x9E3779B9,0x85EBCA6B); x^=x>>>13; x=Math.imul(x,0xC2B2AE35); x^=x>>>16; return (x>>>0)/4294967296}
+function clamp(x,a,b){return x<a?a:(x>b?b:x)}
+function smooth(a,b,x){var t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t)}
+
+/* ---------- 角度の表（上が正午、時計回り） ---------- */
+var SIN=new Float32Array(M), COS=new Float32Array(M);
+for(var i=0;i<M;i++){var ph=(i/M-0.5)*TAU; SIN[i]=Math.sin(ph); COS[i]=Math.cos(ph)}
+
+/* ---------- 見本のデータ（暮らし方ごとに 358 日） ---------- */
+function genDays(kind){
+  var r=mulberry32({office:11,morning:23,night:37}[kind]);
+  function g(){return (r()+r()+r()+r()-2)*1.732}
+  var crunch=[[68,80],[288,300]];
+  var out=[];
+  var nb=Math.floor(nowHours()*4);
+  for(var d=0;d<N;d++){
+    var dt=dateOf(d), wd=dt.getDay(), m=dt.getMonth()+1, dd=dt.getDate();
+    var hol=(m===1&&dd<=3)||(m===4&&dd>=29)||(m===5&&dd<=5)||(m===8&&dd>=11&&dd<=16)||(m===12&&dd>=29);
+    var wk=(wd===0||wd===6);
+    var cr=crunch.some(function(c){return d>=c[0]&&d<=c[1]});
+    var sick=r()<0.012;
+    var S=[];
+    if(kind==='office'){
+      if(hol||sick){ if(r()<0.12){var a0=10+r()*5; S.push([a0,a0+1+r(),0.35])} }
+      else if(wk){ if(r()<(cr?0.85:0.2)){var a1=10+r()*4; S.push([a1,a1+1.5+r()*2.5,cr?0.8:0.5])} }
+      else{
+        var s=9.2+g()*0.3, l=12+g()*0.15, ll=0.75+r()*0.3;
+        var e=cr?(21.5+r()*2.4):(18.2+Math.abs(g())*1.0);
+        S.push([s,l,0.85],[l+ll,Math.min(e,23.9),cr?0.95:0.82]);
+        if(!cr&&r()<0.16){var a2=21+r(); S.push([a2,a2+1+r()*0.8,0.45])}
+      }
+    }else if(kind==='morning'){
+      if(hol||sick){ if(r()<0.4){S.push([5.4+g()*0.3,6.6+r(),0.5])} }
+      else{
+        S.push([4.9+g()*0.5,7.9+g()*0.5,0.95]);
+        if(!wk){S.push([9.2+g()*0.2,11.8+g()*0.3,0.62],[13.2+g()*0.2,14.6+r()*1.2,0.42])}
+        else if(r()<0.35){S.push([9+r(),10+r()*1.5,0.3])}
+      }
+    }else{
+      var prevOff=(d>0&&out[d-1].off);
+      if(!prevOff){S.push([0,clamp(2.3+g()*0.8,0.4,4.5),0.92])}
+      if(hol||sick){ if(r()<0.25){S.push([22+r(),23.99,0.5])} }
+      else{
+        S.push([13.6+g()*0.4,(wk?16.2:18.1)+g()*0.5,wk?0.38:0.58]);
+        S.push([20.9+g()*0.45,23.99,0.95]);
+      }
+    }
+    var bins=new Float32Array(BINS);
+    for(var q=0;q<S.length;q++){
+      var b0=Math.max(0,Math.floor(S[q][0]*4)), b1=Math.min(BINS,Math.ceil(S[q][1]*4)), I=S[q][2], brk=0;
+      for(var b=b0;b<b1;b++){
+        if(brk>0){brk--; bins[b]=Math.max(bins[b],I*0.12*r()); continue}
+        if(r()<0.07){brk=1+((r()*2)|0)}
+        var edge=Math.min(1,(b-b0+1)/2,(b1-b)/2);
+        bins[b]=Math.max(bins[b],Math.min(1,I*(0.6+0.4*r())*edge));
+      }
+    }
+    if(d===N-1){for(var z=nb+1;z<BINS;z++)bins[z]=0}
+    out.push({bins:bins,off:(hol||sick)});
+  }
+  return out;
+}
+function activeMin(bins){var c=0; for(var b=0;b<BINS;b++){if(bins[b]>0.15)c++} return c*15}
+
+/* ---------- 木を育てる（半径の表を作る） ---------- */
+var BASE=0.86, GAIN=1.22;
+function blur(src,dst,rad,passes){
+  var a=src, tmp=new Float32Array(M);
+  for(var p=0;p<passes;p++){
+    var o=(p===passes-1)?dst:tmp, sum=0, w=rad*2+1;
+    for(var j=-rad;j<=rad;j++)sum+=a[(j+M)%M];
+    for(var i=0;i<M;i++){o[i]=sum/w; sum+=a[(i+rad+1)%M]-a[(i-rad+M)%M]}
+    if(p<passes-1){a=new Float32Array(o)}
+  }
+}
+function growthRow(tree,d,bins,outRow){
+  var raw=tree._raw, gf=tree._gf, at=tree._at;
+  for(var i=0;i<M;i++){
+    var x=i/M*BINS-0.5, b0=Math.floor(x), f=x-b0, b1=(b0+1+BINS)%BINS; b0=(b0+BINS)%BINS;
+    raw[i]=bins[b0]*(1-f)+bins[b1]*f;
+  }
+  blur(raw,gf,12,2); blur(raw,at,2,1);
+  var dv=0.86+0.28*hash(d*31+7);
+  for(i=0;i<M;i++){
+    var th=i/M*TAU;
+    var wob=1+0.07*Math.sin(2*th+0.6+d*0.031)+0.05*Math.sin(3*th+2.1-d*0.023)+0.04*Math.sin(5*th+4.0+d*0.044)+0.03*Math.sin(9*th+1.3+d*0.06);
+    outRow[i]=(BASE+GAIN*gf[i])*wob*dv;
+    tree.act[d*M+i]=at[i];
+  }
+}
+function buildTree(kind){
+  var days=genDays(kind);
+  var tree={kind:kind,days:days,act:new Float32Array(N*M),Ro:new Float32Array((N+1)*M),Rc:new Float32Array((N+1)*M),
+    _raw:new Float32Array(M),_gf:new Float32Array(M),_at:new Float32Array(M),scale:1,off:{x:0,y:0}};
+  var row=new Float32Array(M), i, d;
+  for(i=0;i<M;i++){tree.Ro[i]=3.2*(1+0.22*Math.sin(i/M*TAU*3+1)); tree.Rc[i]=0.02}
+  for(d=0;d<N;d++){
+    growthRow(tree,d,days[d].bins,row);
+    for(i=0;i<M;i++){tree.Ro[(d+1)*M+i]=tree.Ro[d*M+i]+row[i]; tree.Rc[(d+1)*M+i]=0.02+0.98*(d+1)/N}
+  }
+  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(i=0;i<M;i++){var rr=tree.Ro[N*M+i], x=rr*SIN[i], y=-rr*COS[i]; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y}
+  var half=Math.max(x1-x0,y1-y0)/2; tree.scale=1/half;
+  for(i=0;i<tree.Ro.length;i++)tree.Ro[i]*=tree.scale;
+  tree.off={x:(x0+x1)/2*tree.scale,y:(y0+y1)/2*tree.scale};
+  var tot=0; for(d=0;d<N;d++)tot+=activeMin(days[d].bins); tree.totalMin=tot;
+  return tree;
+}
+function regrowToday(tree){
+  var row=new Float32Array(M), d=N-1;
+  growthRow(tree,d,tree.days[d].bins,row);
+  for(var i=0;i<M;i++)tree.Ro[N*M+i]=tree.Ro[d*M+i]+row[i]*tree.scale;
+}
+
+/* ---------- 見た目 ---------- */
+var STYLES={
+  wood:{wp:'dark',live:'#a9eda2',geo:'Ro'},
+  sumi:{wp:'light',live:'#d4432d',geo:'Ro'},
+  star:{wp:'dark',live:'#ffe4a6',geo:'Rc'}
+};
+var STARPAL=[[207,224,255],[255,255,255],[255,236,200],[255,212,166],[176,200,255],[255,246,228]];
+
+/* 1 画素ずつ塗る。S は 1 単位あたりの画素数。 */
+function shade(tree,style,S){
+  var geo=tree[STYLES[style].geo], act=tree.act;
+  var off=(style==='star')?{x:0,y:0}:tree.off;
+  var half=Math.ceil(S)+4, size=half*2;
+  var cv=document.createElement('canvas'); cv.width=cv.height=size;
+  var c=cv.getContext('2d'), img=c.createImageData(size,size), px=img.data;
+  var pxh=half-off.x*S, pyh=half-off.y*S;
+  var NM=N*M, invS=1/S;
+  for(var y=0;y<size;y++){
+    var dy=(y+0.5-pyh)*invS;
+    for(var x=0;x<size;x++){
+      var dx=(x+0.5-pxh)*invS;
+      var r=Math.sqrt(dx*dx+dy*dy);
+      if(r>1.6)continue;
+      var t=(Math.atan2(dx,-dy)/TAU+0.5)*M; if(t>=M)t-=M;
+      var i0=t|0, fr=t-i0, i1=(i0+1===M)?0:i0+1;
+      var rN=geo[NM+i0]*(1-fr)+geo[NM+i1]*fr;
+      var edgeA=(rN-r)*S+0.5; if(edgeA<=0)continue; if(edgeA>1)edgeA=1;
+      var o=(y*size+x)*4;
+      var rp=geo[i0]*(1-fr)+geo[i1]*fr;
+      var lo=0, hi=N;
+      if(r>rp){
+        while(hi-lo>1){var mid=(lo+hi)>>1; var rm=geo[mid*M+i0]*(1-fr)+geo[mid*M+i1]*fr; if(rm>=r)hi=mid; else lo=mid}
+      }else{hi=1}
+      var ra=geo[lo*M+i0]*(1-fr)+geo[lo*M+i1]*fr, rb=geo[hi*M+i0]*(1-fr)+geo[hi*M+i1]*fr;
+      var w=rb-ra; if(w<1e-6)w=1e-6;
+      var f=clamp((r-ra)/w,0,1), wpx=w*S, d=lo;
+      var a=act[d*M+i0]*(1-fr)+act[d*M+i1]*fr;
+      if(style==='wood'){
+        var cr=238,cg=209,cb=168;
+        if(r<=rp){cr=96;cg=58;cb=36}
+        var df=clamp(0.0017/w,0.14,0.78);
+        var e=1/Math.max(wpx,0.001), ed=1-df;
+        var p=smooth(ed-Math.max(0.6*e,0.22*df),ed+Math.max(0.5*e,0.03),f);
+        var bl=clamp((wpx-1.1)/2.0,0,1);
+        var dark=df*(1-bl)+p*bl;
+        var lum=1-0.37*dark;
+        lum*=1+0.06*(hash(d*7+3)-0.5);
+        lum*=1+0.045*a;
+        lum*=1+0.04*(hash(((t*3)|0)+911)-0.5);
+        lum*=1+0.035*(hash(x*7919+y*104729)-0.5);
+        lum*=1+0.09*(-(dx-off.x)*0.5-(dy-off.y)*0.85);
+        if((rN-r)*S<2.2)lum*=0.8;
+        px[o]=clamp(cr*lum,0,255); px[o+1]=clamp(cg*lum,0,255); px[o+2]=clamp(cb*lum,0,255); px[o+3]=255*edgeA;
+      }else if(style==='sumi'){
+        if(r<=rp){px[o]=24;px[o+1]=21;px[o+2]=19;px[o+3]=235*edgeA;continue}
+        var lf=0.16+0.6*a;
+        var st=(0.07+0.88*Math.pow(a,0.72))*(0.7+0.5*hash(d*13+5));
+        var lw=lf*wpx, ds=(1-f)*wpx;
+        var res=clamp(lw+0.5-ds,0,1);
+        var b2=clamp((wpx-1.3)/1.8,0,1);
+        var cov=lf*(1-b2)+res*b2;
+        var al=clamp(cov*st,0,1)*(0.93+0.14*hash(x*7919+y*104729));
+        px[o]=22; px[o+1]=20; px[o+2]=18; px[o+3]=255*clamp(al,0,1)*edgeA;
+      }else{
+        if(a<0.05)continue;
+        var pc=STARPAL[(hash(d*17+1)*STARPAL.length)|0];
+        var B=Math.pow(a,1.15)*(0.3+1.0*hash(d*23+11));
+        var lf2=0.34, lw2=lf2*wpx, ds2=Math.abs(f-0.5)*wpx;
+        var res2=clamp(lw2*0.5+0.5-ds2,0,1);
+        var b3=clamp((wpx-1.2)/1.8,0,1);
+        var cov2=(lf2*1.15)*(1-b3)+res2*b3;
+        px[o]=pc[0]; px[o+1]=pc[1]; px[o+2]=pc[2]; px[o+3]=255*clamp(cov2*B*1.25,0,1)*edgeA;
+      }
+    }
+  }
+  c.putImageData(img,0,0);
+  var out={cv:cv,pxh:pxh,pyh:pyh,S:S,blur:null};
+  if(style==='star'){
+    var k2=6, sm=document.createElement('canvas'); sm.width=sm.height=Math.max(8,(size/k2)|0);
+    var sc=sm.getContext('2d'); sc.imageSmoothingEnabled=true; sc.drawImage(cv,0,0,sm.width,sm.height); out.blur=sm;
+  }
+  return out;
+}
+
+/* ---------- 壁紙の地 ---------- */
+function paintBg(c,w,h,style,cx,cy){
+  var g;
+  if(style==='wood'){
+    g=c.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*0.75);
+    g.addColorStop(0,'#2a3a32'); g.addColorStop(0.45,'#18231e'); g.addColorStop(1,'#0a100d');
+    c.fillStyle=g; c.fillRect(0,0,w,h);
+  }else if(style==='sumi'){
+    g=c.createLinearGradient(0,0,w,h);
+    g.addColorStop(0,'#f0f1ec'); g.addColorStop(1,'#dee2d9');
+    c.fillStyle=g; c.fillRect(0,0,w,h);
+    var r=mulberry32(5); c.lineWidth=Math.max(1,w/1400);
+    for(var i=0;i<420;i++){
+      var x=r()*w, y=r()*h, a=r()*TAU, l=(8+r()*30)*w/1200;
+      c.strokeStyle='rgba(70,80,66,'+(0.025+r()*0.035)+')';
+      c.beginPath(); c.moveTo(x,y); c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l); c.stroke();
+    }
+  }else{
+    g=c.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*0.8);
+    g.addColorStop(0,'#15203f'); g.addColorStop(0.5,'#0a1124'); g.addColorStop(1,'#03050a');
+    c.fillStyle=g; c.fillRect(0,0,w,h);
+    var r2=mulberry32(9);
+    for(var j=0;j<260;j++){
+      var sx=r2()*w, sy=r2()*h, sr=(0.3+r2()*0.9)*w/1300;
+      c.fillStyle='rgba(225,232,255,'+(0.12+r2()*0.5)+')';
+      c.beginPath(); c.arc(sx,sy,sr,0,TAU); c.fill();
+    }
+  }
+}
+
+/* ---------- 木を描く（地の上に、k 日目まで） ---------- */
+var BW=new Float32Array(M);
+for(i=0;i<M;i++){var th=i/M*TAU; BW[i]=0.04*(1+0.22*Math.sin(7*th+1)+0.16*Math.sin(13*th+4)+0.14*Math.sin(29*th+2)+0.42*(hash(i*3+1)-0.5))}
+var MARKS=[{d:72,h:16.5,label:'公開した日'},{d:243,h:10.25,label:'新しい机が来た日'}];
+
+function ringR(geo,k,i){
+  var k0=Math.min(N,Math.floor(k)), k1=Math.min(N,k0+1), f=k-k0, r=geo[k0*M+i];
+  return f>0?r+(geo[k1*M+i]-r)*f:r;
+}
+function trace(c,geo,k,T,extra){
+  var bs=extra?extra*(0.3+0.7*Math.min(1,k/N)):0;
+  for(var i=0;i<M;i++){
+    var r=ringR(geo,k,i); if(bs)r+=BW[i]*bs;
+    var x=T.x+r*T.S*SIN[i], y=T.y-r*T.S*COS[i];
+    if(i===0)c.moveTo(x,y); else c.lineTo(x,y);
+  }
+  c.closePath();
+}
+function paintTree(c,tree,sh,style,T,k,u){
+  var geo=tree[STYLES[style].geo];
+  if(k<0.02)return;
+  if(style==='wood'){
+    c.save();
+    c.shadowColor='rgba(0,0,0,.6)'; c.shadowBlur=T.S*0.13; c.shadowOffsetY=T.S*0.035;
+    c.fillStyle='#2b1e15'; c.beginPath(); trace(c,geo,k,T,1); c.fill();
+    c.restore();
+    c.save(); c.beginPath(); trace(c,geo,k,T,0); c.clip();
+    c.drawImage(sh.cv,T.x-sh.pxh,T.y-sh.pyh);
+    c.globalCompositeOperation='multiply';
+    var kh=k-0.30*N, band=0.14*N, j2, kk;
+    for(j2=1;j2<=8;j2++){kk=kh+band*(1-j2/8); if(kk<0.4)continue; c.fillStyle='rgb(248,239,233)'; c.beginPath(); trace(c,geo,kk,T,0); c.fill()}
+    for(j2=1;j2<=5;j2++){kk=kh*(1-j2/6); if(kk<0.4)continue; c.fillStyle='rgb(244,241,237)'; c.beginPath(); trace(c,geo,kk,T,0); c.fill()}
+    c.restore();
+    c.save(); c.beginPath(); trace(c,geo,k,T,1); trace(c,geo,k,T,0); c.clip('evenodd');
+    var r=mulberry32(77), bs=0.3+0.7*Math.min(1,k/N);
+    c.lineCap='round';
+    for(var j=0;j<520;j++){
+      var i=(r()*M)|0, rr=ringR(geo,k,i), a0=r()*0.75, a1=a0+0.25+r()*0.6;
+      var ra=rr+BW[i]*bs*a0, rb=rr+BW[i]*bs*a1, sk=((r()-0.5)*3)|0, i2=(i+sk+M)%M;
+      c.strokeStyle=r()<0.5?'rgba(112,84,60,.5)':'rgba(8,5,3,.62)';
+      c.lineWidth=T.S*(0.003+r()*0.006);
+      c.beginPath(); c.moveTo(T.x+ra*T.S*SIN[i],T.y-ra*T.S*COS[i]); c.lineTo(T.x+rb*T.S*SIN[i2],T.y-rb*T.S*COS[i2]); c.stroke();
+    }
+    c.restore();
+    c.strokeStyle='rgba(12,8,5,.85)'; c.lineWidth=Math.max(1,T.S*0.004);
+    c.beginPath(); trace(c,geo,k,T,0); c.stroke();
+  }else if(style==='sumi'){
+    c.save(); c.beginPath(); trace(c,geo,k,T,0); c.clip();
+    c.drawImage(sh.cv,T.x-sh.pxh,T.y-sh.pyh); c.restore();
+  }else{
+    c.save(); c.beginPath(); c.arc(T.x,T.y,ringR(geo,k,0)*T.S+1,0,TAU); c.clip();
+    c.globalCompositeOperation='lighter';
+    c.globalAlpha=0.9; c.drawImage(sh.blur,T.x-sh.pxh,T.y-sh.pyh,sh.cv.width,sh.cv.height);
+    c.globalAlpha=1; c.drawImage(sh.cv,T.x-sh.pxh,T.y-sh.pyh);
+    c.restore();
+    c.save(); c.shadowColor='#dfe8ff'; c.shadowBlur=T.S*0.05; c.fillStyle='#ffffff';
+    c.beginPath(); c.arc(T.x,T.y,Math.max(1.2,T.S*0.006),0,TAU); c.fill(); c.restore();
+  }
+  for(var q=0;q<MARKS.length;q++){
+    var mk=MARKS[q]; if(mk.d+1>k)continue;
+    var p=markPos(geo,mk,T);
+    c.save(); c.shadowColor='rgba(255,214,120,.95)'; c.shadowBlur=T.S*0.03;
+    c.fillStyle='#f6cf6a'; c.beginPath(); c.arc(p.x,p.y,Math.max(1.6,T.S*0.0085)*u,0,TAU); c.fill();
+    c.fillStyle='#fff6d8'; c.beginPath(); c.arc(p.x,p.y,Math.max(0.6,T.S*0.0035)*u,0,TAU); c.fill();
+    c.restore();
+  }
+}
+function markPos(geo,mk,T){
+  var i=Math.round(mk.h/24*M)%M, r=(geo[mk.d*M+i]+geo[(mk.d+1)*M+i])/2;
+  return {x:T.x+r*T.S*SIN[i],y:T.y-r*T.S*COS[i]};
+}
+
+/* ---------- 画面の状態 ---------- */
+var screenEl=$('screen'), wall=$('wall'), ctx=wall.getContext('2d');
+var trees={}, curKind='office', curStyle='wood';
+var DPR=1, W=0, H=0, T={x:0,y:0,S:1}, C={x:0,y:0}, shaded=null, still=null, bg=null;
+var tl=null, kNow=N, pulse=0, sparks=[], hover=null, dirtyToday=false, lastSub='', lastDate='';
+
+function tree(){return trees[curKind]}
+function geoNow(){return tree()[STYLES[curStyle].geo]}
+function layout(){
+  var rect=wall.getBoundingClientRect();
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=Math.max(2,Math.round(rect.width*DPR)); H=Math.max(2,Math.round(rect.height*DPR));
+  wall.width=W; wall.height=H;
+  var narrow=rect.width<520;
+  C={x:W*(narrow?0.62:0.615),y:H*0.545};
+  var S=H*(narrow?0.33:0.385);
+  var off=(curStyle==='star')?{x:0,y:0}:tree().off;
+  T={x:C.x-off.x*S,y:C.y-off.y*S,S:S};
+  bg=document.createElement('canvas'); bg.width=W; bg.height=H;
+  paintBg(bg.getContext('2d'),W,H,curStyle,C.x,C.y);
+  shaded=shade(tree(),curStyle,S);
+  makeStill();
+}
+function drawLabels(c){
+  var st=STYLES[curStyle], col=st.wp==='light'?'rgba(28,33,29,.5)':'rgba(238,242,234,.46)';
+  var pad=T.S*0.115, fs=Math.max(9*DPR,T.S*0.047);
+  c.save(); c.fillStyle=col; c.font='500 '+fs+'px "Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif';
+  c.textAlign='center'; c.textBaseline='middle';
+  c.fillText('正午',C.x,C.y-T.S-pad);
+  c.fillText('真夜中',C.x,C.y+T.S+pad);
+  c.textAlign='left'; c.fillText('夕',C.x+T.S+pad*0.75,C.y);
+  c.textAlign='right'; c.fillText('朝',C.x-T.S-pad*0.75,C.y);
+  c.restore();
+}
+function makeStill(){
+  still=document.createElement('canvas'); still.width=W; still.height=H;
+  var c=still.getContext('2d');
+  c.drawImage(bg,0,0);
+  paintTree(c,tree(),shaded,curStyle,T,N,DPR);
+  drawLabels(c);
+}
+function nowIdx(){return clamp(nowHours()/24*M,0,M-0.001)}
+function tipPos(){
+  var g=geoNow(), t=nowIdx(), i0=t|0, f=t-i0, i1=(i0+1)%M;
+  var r=g[N*M+i0]*(1-f)+g[N*M+i1]*f;
+  var ph=(t/M-0.5)*TAU;
+  return {x:T.x+r*T.S*Math.sin(ph),y:T.y-r*T.S*Math.cos(ph),nx:Math.sin(ph),ny:-Math.cos(ph)};
+}
+function drawLive(c){
+  var g=geoNow(), col=STYLES[curStyle].live, t=nowIdx(), n=t|0;
+  c.save();
+  c.strokeStyle=col; c.lineWidth=1.3*DPR; c.lineJoin='round'; c.lineCap='butt';
+  c.shadowColor=col; c.shadowBlur=6*DPR;
+  var p=tipPos(), step=6;
+  for(var a0=0;a0<=n;a0+=step){
+    var a1=Math.min(n,a0+step);
+    c.globalAlpha=0.07+0.83*Math.pow((a1+1)/(n+1),2.4);
+    c.beginPath();
+    for(var i=a0;i<=a1;i++){
+      var r=g[N*M+i]; var x=T.x+r*T.S*SIN[i], y=T.y-r*T.S*COS[i];
+      if(i===a0)c.moveTo(x,y); else c.lineTo(x,y);
+    }
+    if(a1===n)c.lineTo(p.x,p.y);
+    c.stroke();
+  }
+  c.globalAlpha=1; c.shadowBlur=(10+pulse*18)*DPR; c.fillStyle=col;
+  c.beginPath(); c.arc(p.x,p.y,(2.6+pulse*3.2)*DPR,0,TAU); c.fill();
+  c.shadowBlur=0; c.fillStyle='#ffffff';
+  c.beginPath(); c.arc(p.x,p.y,(1.0+pulse*1.2)*DPR,0,TAU); c.fill();
+  for(var s=0;s<sparks.length;s++){
+    var k=sparks[s]; c.globalAlpha=clamp(k.life,0,1); c.fillStyle=col;
+    c.beginPath(); c.arc(k.x,k.y,k.r*DPR,0,TAU); c.fill();
+  }
+  c.restore();
+}
+function drawHover(c){
+  if(!hover)return;
+  var g=geoNow(), col=STYLES[curStyle].live;
+  c.save(); c.strokeStyle=col; c.lineWidth=1.3*DPR; c.globalAlpha=0.9;
+  c.beginPath(); trace(c,g,hover.d+1,T,0); c.stroke(); c.restore();
+}
+function ease(u){return 0.12*u+0.88*Math.pow(u,1.9)}
+function setText(el,key,v){ if(v!==key.v){el.textContent=v; key.v=v} }
+var kDate={v:''}, kSub={v:''}, kClock={v:''};
+function frame(ts){
+  if(tl){
+    var u=clamp((ts-tl.t0)/tl.dur,0,1); kNow=Math.max(0.5,N*ease(u));
+    if(u>=1){tl=null; kNow=N}
+  }
+  if(dirtyToday){regrowToday(tree()); dirtyToday=false}
+  if(kNow<N){
+    ctx.drawImage(bg,0,0);
+    paintTree(ctx,tree(),shaded,curStyle,T,kNow,DPR);
+    drawLabels(ctx);
+  }else{
+    ctx.drawImage(still,0,0);
+    drawHover(ctx);
+    drawLive(ctx);
+  }
+  pulse*=0.9; if(pulse<0.004)pulse=0;
+  for(var s=sparks.length-1;s>=0;s--){
+    var k=sparks[s]; k.x+=k.vx; k.y+=k.vy; k.vx*=0.94; k.vy*=0.94; k.life-=0.03; if(k.life<=0)sparks.splice(s,1);
+  }
+  var di=Math.min(N-1,Math.max(0,Math.ceil(kNow)-1));
+  setText($('roDate'),kDate,fmtDate(dateOf(di)));
+  setText($('roSub'),kSub,(di+1)+' 本目'+(kNow>=N?'　今日 '+fmtDur(activeMin(tree().days[N-1].bins)):''));
+  var n=new Date();
+  setText($('clock'),kClock,(n.getMonth()+1)+'月'+n.getDate()+'日('+WD[n.getDay()]+')　'+n.getHours()+':'+('0'+n.getMinutes()).slice(-2));
+  if(!reduced||tl)requestAnimationFrame(frame);
+}
+function kick(){ if(reduced&&!tl)requestAnimationFrame(frame) }
+function play(dur){
+  hover=null; $('tipbox').hidden=true;
+  if(reduced){kNow=N; kick(); return}
+  tl={t0:performance.now(),dur:dur}; kNow=0.5;
+}
+
+/* ---------- 手の動き ---------- */
+function touch(amount,n){
+  var t=tree(), b=Math.min(BINS-1,Math.floor(nowHours()*4));
+  t.days[N-1].bins[b]=Math.min(1,t.days[N-1].bins[b]+amount);
+  dirtyToday=true; pulse=Math.min(1,pulse+0.5*n+0.2);
+  if(kNow>=N&&!reduced){
+    var p=tipPos();
+    for(var i=0;i<n;i++){
+      var a=Math.atan2(p.ny,p.nx)+(Math.random()-0.5)*2.0, v=(0.6+Math.random()*1.8)*DPR;
+      sparks.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:0.9+Math.random()*0.4,r:0.6+Math.random()*0.9});
+    }
+    if(sparks.length>140)sparks.splice(0,sparks.length-140);
+  }
+  kick();
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Shift'||e.key==='Meta'||e.key==='Control'||e.key==='Alt'||e.key==='Tab')return;
+  touch(0.05,3);
+});
+var lastMove=0;
+screenEl.addEventListener('pointermove',function(e){
+  var rect=wall.getBoundingClientRect();
+  var x=(e.clientX-rect.left)*DPR, y=(e.clientY-rect.top)*DPR;
+  var nowT=performance.now(); if(nowT-lastMove>90){lastMove=nowT; touch(0.004,0)}
+  if(kNow<N||e.target.closest('.win')){hover=null; $('tipbox').hidden=true; return}
+  var dx=(x-T.x)/T.S, dy=(y-T.y)/T.S, r=Math.sqrt(dx*dx+dy*dy);
+  var t=(Math.atan2(dx,-dy)/TAU+0.5)*M; if(t>=M)t-=M;
+  var i0=t|0, g=geoNow();
+  if(r>g[N*M+i0]||r<g[i0]){hover=null; $('tipbox').hidden=true; kick(); return}
+  var lo=0, hi=N; while(hi-lo>1){var mid=(lo+hi)>>1; if(g[mid*M+i0]>=r)hi=mid; else lo=mid}
+  var d=lo, am=activeMin(tree().days[d].bins), hh=t/M*24, hm=Math.floor(hh)+':'+('0'+Math.floor((hh%1)*60)).slice(-2);
+  var note=am<30?'休んだ日。輪は細い。':('この向きは '+hm+' ごろ');
+  var mark='';
+  for(var q=0;q<MARKS.length;q++){var p=markPos(g,MARKS[q],T); if(Math.abs(p.x-x)+Math.abs(p.y-y)<9*DPR||MARKS[q].d===d){mark='<br>金の印: '+MARKS[q].label}}
+  hover={d:d};
+  var tb=$('tipbox');
+  tb.innerHTML='<b>'+fmtDate(dateOf(d))+'</b>　'+(d+1)+' 本目<br>手が動いた時間 '+fmtDur(am)+'<br>'+note+mark;
+  tb.hidden=false;
+  var tx=e.clientX-rect.left+14, ty=e.clientY-rect.top+14;
+  var mw=tb.offsetWidth, mh=tb.offsetHeight;
+  if(tx+mw>rect.width-6)tx=e.clientX-rect.left-mw-12;
+  if(ty+mh>rect.height-6)ty=e.clientY-rect.top-mh-12;
+  tb.style.transform='translate('+Math.max(4,tx)+'px,'+Math.max(4,ty)+'px)';
+  kick();
+});
+screenEl.addEventListener('pointerleave',function(){hover=null; $('tipbox').hidden=true; kick()});
+
+/* ---------- 小さい絵（暮らし方の 3 つ、書き出しの 1 枚） ---------- */
+function paintCard(cv,t,style,frac){
+  var rect=cv.getBoundingClientRect(), d=Math.min(2,window.devicePixelRatio||1);
+  var w=Math.max(2,Math.round(rect.width*d)), h=Math.max(2,Math.round(rect.height*d));
+  cv.width=w; cv.height=h;
+  var c=cv.getContext('2d'), S=Math.min(w,h)*frac;
+  var off=(style==='star')?{x:0,y:0}:t.off;
+  var cx=w/2, cy=h/2, TT={x:cx-off.x*S,y:cy-off.y*S,S:S};
+  paintBg(c,w,h,style,cx,cy);
+  paintTree(c,t,shade(t,style,S),style,TT,N,d);
+}
+function paintSmall(){
+  ['office','morning','night'].forEach(function(k){paintCard($('th-'+k),trees[k],curStyle,0.41)});
+  paintCard($('posterCv'),tree(),curStyle,0.4);
+  $('poster').setAttribute('data-wp',STYLES[curStyle].wp);
+  var y0=start.getFullYear(), y1=today.getFullYear();
+  $('posterYear').textContent=(y0===y1)?String(y1):(y0+'–'+String(y1).slice(2));
+  $('posterStat').innerHTML=N+' 本の輪<br>'+Math.round(tree().totalMin/60).toLocaleString('ja-JP')+' 時間';
+}
+
+/* ---------- 操作 ---------- */
+function setStyle(s){
+  curStyle=s; screenEl.setAttribute('data-wp',STYLES[s].wp);
+  ['wood','sumi','star'].forEach(function(k){$('st-'+k).setAttribute('aria-pressed',String(k===s))});
+  layout(); paintSmall(); kick();
+}
+function setPersona(k){
+  curKind=k;
+  ['office','morning','night'].forEach(function(p){$('p-'+p).setAttribute('aria-pressed',String(p===k))});
+  layout(); paintCard($('posterCv'),tree(),curStyle,0.4);
+  $('posterStat').innerHTML=N+' 本の輪<br>'+Math.round(tree().totalMin/60).toLocaleString('ja-JP')+' 時間';
+  play(3800); kick();
+}
+['wood','sumi','star'].forEach(function(k){$('st-'+k).addEventListener('click',function(){setStyle(k)})});
+['office','morning','night'].forEach(function(k){$('p-'+k).addEventListener('click',function(){
+  setPersona(k);
+  var r=screenEl.getBoundingClientRect();
+  if(r.top<0||r.bottom>window.innerHeight){screenEl.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'})}
+})});
+$('play').addEventListener('click',function(){play(6500); kick()});
+$('clear').addEventListener('click',function(){
+  var on=!screenEl.classList.contains('clear');
+  screenEl.classList.toggle('clear',on);
+  this.setAttribute('aria-pressed',String(on));
+  this.textContent=on?'ウインドウを戻す':'ウインドウをどける';
+});
+
+/* ---------- 始める ---------- */
+['office','morning','night'].forEach(function(k){trees[k]=buildTree(k)});
+layout(); paintSmall();
+requestAnimationFrame(frame);
+var rz=null, lastW=wall.getBoundingClientRect().width;
+window.addEventListener('resize',function(){
+  clearTimeout(rz);
+  rz=setTimeout(function(){
+    var w=wall.getBoundingClientRect().width;
+    if(Math.abs(w-lastW)<2)return; lastW=w; layout(); paintSmall(); kick();
+  },160);
+});
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){makeStill(); kick()})}
+if(!reduced){setTimeout(function(){play(6500)},1100)}
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
