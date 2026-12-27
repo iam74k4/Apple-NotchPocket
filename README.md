@@ -1,45 +1,63 @@
+<img src="docs/images/icon.png" width="96" alt="">
+
 # NotchPocket
 
-MacBook のノッチに何でも投げると、Mac の中の AI が読んで、次にやることを並べてくれる棚。
-インターネットには何も送らない。
+**MacBook のノッチに投げたものを Mac の中の AI が読んで、次にやることを並べる棚。**
 
-- 投げる: 文、ファイル、画像をノッチへドロップ。ノッチが呑み込む。
-- 押す: ノッチをクリック、または ⌃⌥Space。ポケットが下に落ちてくる。
-- 叩く: マウスなら、上端中央に勢いよく当てても開く。ゆっくり乗せただけでは何も起きない。
-- ドラッグしにくい場所から: 右クリック →「サービス」→「NotchPocket に投げる」。コピーしてから ⌃⌥T でも投げられる。
-- ショートカットと Spotlight: 「NotchPocket に投げる」「ファイルを NotchPocket に投げる」「ポケットに聞く」「ポケットを開く」。
+![platform: macOS 26+](https://img.shields.io/badge/platform-macOS%2026%2B-222226?style=flat-square&logo=apple&logoColor=white)
+![language: Swift](https://img.shields.io/badge/language-Swift-F05138?style=flat-square&logo=swift&logoColor=white)
+![license: All Rights Reserved](https://img.shields.io/badge/license-All%20Rights%20Reserved-555555?style=flat-square)
 
-買い切り 1,800 円、14 日はすべて使える。鍵はこの Mac の中で確かめるだけで、何も送らない。
+![ノッチから開いたポケット。投げたメールや請求書から読み取った、やることが並ぶ](docs/images/screen.png)
 
-対応: Apple シリコンの Mac、macOS 26 以降。Apple Intelligence をオンにすると「読む」機能が使える。オフでも投げる機能は使える。
+## 機能
 
-## 作る
+- **投げる**: 文、ファイル、画像をノッチへドロップ
+- **押す**: ノッチをクリック、または ⌃⌥Space でポケットを開く
+- **叩く**: マウスなら、上端中央に勢いよく当てても開く。ゆっくり乗せただけでは何も起きない
+- **ドラッグしにくい場所から**: 右クリック →「サービス」→「NotchPocket に投げる」。コピーしてから ⌃⌥T でも投げられる
+- **ショートカットと Spotlight**: 「NotchPocket に投げる」「ファイルを NotchPocket に投げる」「ポケットに聞く」「ポケットを開く」
+
+## 動作要件
+
+- Apple シリコンの Mac、macOS 26 以降
+- 「読む」機能には Apple Intelligence。オフのときは、投げる機能だけが動く
+
+## インストール
+
+未公開。[ソースからビルド](#開発)する。
+
+## 価格
+
+買い切り 1,800 円。14 日の試用中は、すべての機能が使える。
+
+## プライバシー
+
+インターネットには何も送らない。鍵もこの Mac の中で確かめる。
+
+## 開発
+
+[XcodeGen](https://github.com/yonaskolb/XcodeGen) が必要。
 
 ```bash
 brew install xcodegen
-make build        # 署名なしでビルド（CI と同じ）
-make test         # TossCore のテスト（swift test）
-make run          # ビルドしてメニューバーに出す
-make run-signed   # Apple Development で署名して起動（鍵束の許可がビルドをまたいで残る）
-make open         # Xcode で開く
+make build    # 署名なしでビルド（CI と同じ）
+make test     # TossCore のテスト（swift test）
+make run      # ビルドしてメニューバーに出す
 ```
 
-## 構成
+ほかのコマンドとフォルダの構成は [docs/development.md](docs/development.md)。
 
-```
-project.yml            XcodeGen の定義（Toss.xcodeproj は生成物。コミットしない）
-Config/                Base.xcconfig（Bundle ID、版、署名）、ExportOptions.plist（Developer ID）
-Toss/                  アプリ本体（薄く保つ）
-  App/                 起動、配線（Coordinator）、ホットキー、設定
-  Notch/               ノッチの矩形、パネル、描画（黒い形、翼、Halo、住人）
-  Drop/                受け取り口（ドロップとクリック）
-  Pocket/              ポケットのパネルと行、行き先の実行
-  Slam/                叩くの監視
-  AI/                  Foundation Models で読む
-Packages/TossCore/     ロジック。項目、ポケット、スラムの判定、行き先の順。swift test で回す
-TossTests/             アプリ側のテスト（ノッチの矩形、読みの計測 make eval）
-tools/license/         鍵の発行（秘密鍵はリポジトリに入れない）
-docs/                  設計（番号順）、配布の手順、ランディング（docs/site）
-```
+## ドキュメント
 
-設計の入口: [docs/README.md](docs/README.md)
+| 文書 | 中身 |
+|---|---|
+| [docs/README.md](docs/README.md) | 設計の入口 |
+| [docs/development.md](docs/development.md) | コマンドとフォルダの構成 |
+| [docs/release.md](docs/release.md) | 配布の手順 |
+| [docs/verify.md](docs/verify.md) | 確かめること |
+| [CHANGELOG.md](CHANGELOG.md) | 変更の記録 |
+
+## ライセンス
+
+Copyright © 2026 iam74k4. All Rights Reserved. 詳細は [`LICENSE`](LICENSE)。
