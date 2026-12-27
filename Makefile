@@ -12,6 +12,7 @@
 #   make build-sandbox App Store 版と同じサンドボックスでビルド（ad-hoc 署名、Bundle ID は .sandbox、別の DerivedData）
 #   make run-sandbox  それを起動する（本番の Toss は先に終了する）
 #   make open         生成して Xcode で開く
+#   make version / check-version / check-tag / tag   版とタグ（scripts/version.sh。全リポジトリで同じ決まり）
 #   make clean        生成物とビルドの残りを消す
 #
 #   配布（release.mk）
@@ -28,10 +29,16 @@ APP          := $(DERIVED)/Build/Products/Debug/NotchPocket.app
 XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' \
               -derivedDataPath $(DERIVED) CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= -quiet
 
+# ビルド番号はいまの時刻（1970 年からの分）。後から作ったほうが必ず大きいので、同じ版を出し直しても重ならない。
+# 配るもの（archive）にだけ渡し、ふだんのビルドは Config/Base.xcconfig の 1 のまま
+ifeq ($(origin BUILD_NUMBER), undefined)
+BUILD_NUMBER := $(shell ./scripts/version.sh build-number)
+endif
+
 include release.mk
 include appstore.mk
 
-.PHONY: generate build test test-app ci run run-signed store-shots open clean check-version eval build-sandbox run-sandbox snapshot test-store test-store-signed device-log
+.PHONY: generate build test test-app ci run run-signed store-shots open clean version check-version check-tag tag eval build-sandbox run-sandbox snapshot test-store test-store-signed device-log
 
 SANDBOX_DERIVED := build/DerivedData-sandbox
 SANDBOX_APP     := $(SANDBOX_DERIVED)/Build/Products/Debug/NotchPocket.app
@@ -113,10 +120,18 @@ test:
 test-app: generate
 	$(XCODEBUILD) -configuration Debug test -skip-testing:TossTests/AppStorePurchasesTests
 
+version:
+	@./scripts/version.sh show
+
 check-version:
-	@v=$$(sed -n 's/^MARKETING_VERSION = \(.*\)$$/\1/p' Config/Base.xcconfig); \
-	c=$$(sed -n 's/^## \[\([0-9.]*\)\].*/\1/p' CHANGELOG.md | head -1); \
-	if [ "$$v" != "$$c" ]; then echo "MARKETING_VERSION ($$v) と CHANGELOG.md ($$c) が違う"; exit 1; fi; echo "version $$v ok"
+	@./scripts/version.sh files
+
+# origin/main の先頭に版のタグを打つ。check-tag は確かめるだけ。YES=1 で確認を省く
+check-tag:
+	@./scripts/version.sh check
+
+tag:
+	@./scripts/version.sh tag $(if $(filter 1 YES yes,$(YES)),--yes)
 
 ci: build test test-app check-version
 

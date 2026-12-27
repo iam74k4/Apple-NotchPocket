@@ -51,7 +51,7 @@ App Store に出すなら残りは、StoreKit の試用（0 円の「14 日間�
 
 ## 直販（Developer ID）
 
-流れは `make release` の 4 段。
+main に版のタグを打ってから（`make tag`）、そのコミットで `make release`。タグの無いコミットでは止まる。流れは 4 段。
 
 1. `make archive` — Release を署名ありでアーカイブ。Developer ID Application の証明書がキーチェーンに要る。
 2. `make export` — `Config/ExportOptions.plist`（method: developer-id）で `build/export/NotchPocket.app` を書き出す。
@@ -59,7 +59,16 @@ App Store に出すなら残りは、StoreKit の試用（0 円の「14 日間�
    事前に 1 回: `xcrun notarytool store-credentials toss --apple-id … --team-id NL9ZXK2SGR --password <app-specific>`。
 4. `make dmg` — `build/NotchPocket-<版>.dmg`。
 
-版は `Config/Base.xcconfig` の MARKETING_VERSION と `CHANGELOG.md` の先頭を揃える（`make check-version`）。
+## 版・タグ・ビルド番号（全リポジトリ共通）
+
+- 版は `Config/Base.xcconfig` の MARKETING_VERSION と `CHANGELOG.md` の先頭を揃える（`make check-version`）。審査や公開に出すときだけ上げる
+- 出すときは、main の先頭に `vX.Y.Z` を 1 回だけ打つ（`make check-tag` で確かめ、`make tag`）。連番だけ。打ち直さない、動かさない
+- タグを打ったコミットからビルドして出す。TestFlight で試すだけなら、版もタグも変えない
+- ビルド番号はいまの時刻（1970 年からの分）から自動で付く。同じ版を出し直しても重ならない
+- 出したら、配信を待たずに版を次へ上げる。世に出たら、そのタグに GitHub Release を作る
+- リジェクトされて直すときは、版を 1 つ上げて新しいタグで出し直す
+
+守るのは `scripts/version.sh`（全リポジトリで同じ中身。原本は Tool-AgentConfig の `templates/version.sh`）。設定は `scripts/version.conf`。
 
 ## 鍵の発行
 

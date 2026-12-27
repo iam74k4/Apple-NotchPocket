@@ -17,7 +17,7 @@ archive-appstore: generate
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -configuration Release -destination 'generic/platform=macOS' \
 	  -archivePath $(ARCHIVE_AS) -derivedDataPath build/DerivedData-appstore -allowProvisioningUpdates archive \
 	  APP_ENTITLEMENTS=$(CURDIR)/Config/Toss-AppStore.entitlements \
-	  SWIFT_ACTIVE_COMPILATION_CONDITIONS=APPSTORE -quiet
+	  SWIFT_ACTIVE_COMPILATION_CONDITIONS=APPSTORE CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) -quiet
 	@codesign -d --entitlements - $(ARCHIVE_AS)/Products/Applications/NotchPocket.app 2>/dev/null | grep -q app-sandbox && echo "archive: sandbox on"
 
 export-appstore: archive-appstore
@@ -25,6 +25,7 @@ export-appstore: archive-appstore
 	xcodebuild -exportArchive -archivePath $(ARCHIVE_AS) -exportOptionsPlist Config/ExportOptions-AppStore.plist \
 	  -exportPath $(EXPORT_AS) -allowProvisioningUpdates
 	@ls -la $(EXPORT_AS)
+	@./scripts/version.sh at-tag || echo "TestFlight で試すだけなら、このまま送ってよい。審査に出すものは、make tag の後に作り直す"
 
 validate-appstore:
 	xcrun altool --validate-app -f $(PKG_AS) -t macos --apiKey $(ASC_KEY_ID) --apiIssuer $(ASC_ISSUER_ID) 2>&1 | tail -5

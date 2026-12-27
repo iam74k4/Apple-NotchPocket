@@ -4,7 +4,7 @@
 #   make export        アーカイブから Toss.app を書き出す（Config/ExportOptions.plist）
 #   make notarize      書き出した app を zip にして notarytool に送り、公証が済んだら staple する
 #   make dmg           配布用の dmg を作る（公証済みの app から）
-#   make release       archive → export → notarize → dmg
+#   make release       archive → export → notarize → dmg（版のタグを打ったコミットからだけ）
 #
 # notarytool は App Store Connect の API キーを使う。手元の鍵は Config/Secrets.xcconfig ではなく、
 # notarytool のキーチェーンプロファイル（xcrun notarytool store-credentials toss）に置く。
@@ -13,14 +13,15 @@ ARCHIVE   := build/NotchPocket.xcarchive
 EXPORT    := build/export
 APP_OUT   := $(EXPORT)/NotchPocket.app
 ZIP       := build/NotchPocket.zip
-DMG       := build/NotchPocket-$(shell sed -n 's/^MARKETING_VERSION = \(.*\)$$/\1/p' Config/Base.xcconfig).dmg
+DMG       := build/NotchPocket-$(shell ./scripts/version.sh show).dmg
 PROFILE   ?= toss
 
-.PHONY: archive export notarize dmg release
+.PHONY: archive export notarize dmg release check-at-tag
 
 archive: generate
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -configuration Release -destination 'generic/platform=macOS' \
-	  -archivePath $(ARCHIVE) -derivedDataPath $(DERIVED) archive -quiet
+	  -archivePath $(ARCHIVE) -derivedDataPath $(DERIVED) archive \
+	  CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) -quiet
 
 export: archive
 	rm -rf $(EXPORT)
@@ -38,4 +39,8 @@ dmg:
 	hdiutil create -volname NotchPocket -srcfolder $(APP_OUT) -ov -format UDZO $(DMG)
 	@echo "wrote $(DMG)"
 
-release: notarize dmg
+# 世に出るものは、版のタグ（make tag）を打ったコミットから作る。後から同じものをたどれるように
+check-at-tag:
+	@./scripts/version.sh at-tag
+
+release: check-at-tag notarize dmg
