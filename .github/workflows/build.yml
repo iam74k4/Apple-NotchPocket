@@ -1,15 +1,20 @@
 name: build
 
 # ビルドとテスト（コアとアプリ）が通ることを見る CI。ジョブ名 build が status check の名前。
+#
+# 走らせるのは PR と手動実行だけ。main への push では走らせない。非公開のリポジトリでは macOS ランナーの時間が
+# そのまま Actions の無料枠を減らし、main へ push するたびに走らせると数日で使い切るため。
+# main へ直に push したものは手元の make test / make test-app で確かめ、CI でも見たいときは
+# Actions → build → Run workflow で走らせる。
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
+# 最新のものだけ見れば足りるので、同じ PR（ブランチ）の古い実行は打ち切る。
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
