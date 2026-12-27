@@ -2,13 +2,12 @@ name: build
 
 # ビルドとテスト（コアとアプリ）が通ることを見る CI。ジョブ名 build が status check の名前。
 #
-# 走らせるのは PR と手動実行だけ。main への push では走らせない。非公開のリポジトリでは macOS ランナーの時間が
-# そのまま Actions の無料枠を減らし、main へ push するたびに走らせると数日で使い切るため。
+# 走らせるのは PR と手動実行だけ。PR で通したものを、マージのあとの push でもう一度走らせない。
 # main へ直に push したものは手元の make test / make test-app で確かめ、CI でも見たいときは
 # Actions → build → Run workflow で走らせる。
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 # 最新のものだけ見れば足りるので、同じ PR（ブランチ）の古い実行は打ち切る。
