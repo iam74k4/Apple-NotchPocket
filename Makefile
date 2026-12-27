@@ -126,7 +126,7 @@ version:
 check-version:
 	@./scripts/version.sh files
 
-# origin/main の先頭に版のタグを打つ。check-tag は確かめるだけ。YES=1 で確認を省く
+# origin/main の先頭に版のタグを打つ。ふだんは auto-release.yml が main へのマージで打つ。check-tag は確かめるだけ。YES=1 で確認を省く
 check-tag:
 	@./scripts/version.sh check
 

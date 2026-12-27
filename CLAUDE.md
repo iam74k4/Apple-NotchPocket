@@ -75,7 +75,7 @@ macOS のノッチを「的」にするアプリ「Toss」。投げれば受け�
 - `make build` / `make test` / `make test-app` / `make run`。実機で毎日使うなら `make run-signed`（Apple Development で署名。ad-hoc はビルドごとに署名が変わり、鍵束の「常に許可」を毎回聞かれる）。xcodeproj は生成物で、設定は project.yml と Config/Base.xcconfig。
 - ロジックは Packages/TossCore に置き、`swift test` で秒単位に回す。AppKit に触るものだけ Toss/ に。
 - Swift 6、strict concurrency complete。UI は @MainActor、保存は actor（PocketStore）。
-- 版は審査や公開に出すときだけ上げ、main に連番のタグ `vX.Y.Z` を 1 回だけ打つ（`make tag`。頼まれていないのに打たない）。
+- 版は審査や公開に出すときだけ上げ、develop → main のマージで連番のタグ `vX.Y.Z` が 1 回だけ打たれる（`auto-release.yml`。頼まれていないのに main へマージしない・`make tag` を打たない）。
   ビルド番号は時刻から自動で付く。決まりは docs/release.md、守るのは scripts/version.sh（全リポジトリで同じ中身）。
 - コミットメッセージは日本語の conventional（feat: / fix: / chore: …）。main 直コミットは骨組みの間だけ。
 

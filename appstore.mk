@@ -25,7 +25,7 @@ export-appstore: archive-appstore
 	xcodebuild -exportArchive -archivePath $(ARCHIVE_AS) -exportOptionsPlist Config/ExportOptions-AppStore.plist \
 	  -exportPath $(EXPORT_AS) -allowProvisioningUpdates
 	@ls -la $(EXPORT_AS)
-	@./scripts/version.sh at-tag || echo "TestFlight で試すだけなら、このまま送ってよい。審査に出すものは、make tag の後に作り直す"
+	@./scripts/version.sh at-tag || echo "TestFlight で試すだけなら、このまま送ってよい。審査に出すものは、main へマージした後に作り直す"
 
 validate-appstore:
 	xcrun altool --validate-app -f $(PKG_AS) -t macos --apiKey $(ASC_KEY_ID) --apiIssuer $(ASC_ISSUER_ID) 2>&1 | tail -5
