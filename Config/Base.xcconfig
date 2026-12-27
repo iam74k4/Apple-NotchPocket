@@ -5,6 +5,7 @@ APP_BUNDLE_ID = $(ORG_PREFIX).NotchPocket
 
 // バージョンの正はここだけ。CHANGELOG.md の先頭の「## [X.Y.Z]」と一致させる（make check-version）。
 MARKETING_VERSION = 0.1.0
+// ビルド番号は手で上げない。配るもの（make archive / archive-appstore）には、いまの時刻から付ける（scripts/version.sh build-number）。
 CURRENT_PROJECT_VERSION = 1
 
 // 署名。Developer ID での配布は Config/ExportOptions.plist。手元で変えるときは Secrets.xcconfig で上書きする。
